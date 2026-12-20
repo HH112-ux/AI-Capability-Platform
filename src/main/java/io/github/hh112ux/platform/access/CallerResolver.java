@@ -1,0 +1,70 @@
+package io.github.hh112ux.platform.access;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import io.github.hh112ux.platform.common.ApiException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.stereotype.Component;
+
+@Component
+public class CallerResolver {
+
+    private final PlatformSecurityProperties properties;
+
+    public CallerResolver(PlatformSecurityProperties properties) {
+        this.properties = properties;
+    }
+
+    public Caller require(String requestedApplication, Authentication authentication) {
+        if (properties.development()) {
+            PlatformSecurityProperties.DevelopmentApplication application =
+                    properties.developmentApplications().get(requestedApplication);
+            if (application == null) {
+                throw ApiException.notFound("APPLICATION_NOT_FOUND", "The application is not registered.");
+            }
+            Set<String> scopes = new HashSet<>(Set.of("runs.create", "runs.read", "capabilities.read"));
+            scopes.add("run_owner_only");
+            scopes.addAll(application.scopes());
+            if (application.admin()) {
+                scopes.add("platform.catalog.manage");
+                scopes.add("runs.read.all");
+            }
+            return new Caller(application.tenantId(), requestedApplication,
+                    "local-development:" + requestedApplication, scopes);
+        }
+
+        if (!(authentication instanceof JwtAuthenticationToken jwtAuthentication)) {
+            throw new ApiException(org.springframework.http.HttpStatus.UNAUTHORIZED,
+                    "AUTH_INVALID", "A verified bearer token is required.");
+        }
+        var jwt = jwtAuthentication.getToken();
+        String tenantId = jwt.getClaimAsString("tenant_id");
+        String applicationId = jwt.getClaimAsString("app_id");
+        if (tenantId == null || tenantId.isBlank() || applicationId == null || !applicationId.equals(requestedApplication)
+                || jwt.getSubject() == null || jwt.getSubject().isBlank()) {
+            throw ApiException.forbidden("The verified token is not delegated to this application.");
+        }
+
+        Set<String> scopes = jwtAuthentication.getAuthorities().stream()
+                .map(authority -> authority.getAuthority().replaceFirst("^SCOPE_", ""))
+                .collect(Collectors.toCollection(HashSet::new));
+        if (!scopes.contains("runs.read.all")) {
+            scopes.add("run_owner_only");
+        }
+        Object additionalScopes = jwt.getClaim("platform_scopes");
+        if (additionalScopes instanceof String value) {
+            Arrays.stream(value.split("\\s+")).filter(scope -> !scope.isBlank()).forEach(scopes::add);
+        } else if (additionalScopes instanceof Iterable<?> values) {
+            for (Object value : values) {
+                if (value instanceof String scope) {
+                    scopes.add(scope);
+                }
+            }
+        }
+        return new Caller(tenantId, applicationId, jwt.getSubject(), Set.copyOf(scopes));
+    }
+}

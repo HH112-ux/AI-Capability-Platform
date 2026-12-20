@@ -1,0 +1,73 @@
+name: ai-capability-platform
+
+services:
+  postgres:
+    image: postgres:18.6
+    environment:
+      POSTGRES_DB: ai_platform
+      POSTGRES_USER: ai_platform_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      PLATFORM_DATABASE_RUNTIME_PASSWORD: ${PLATFORM_DATABASE_RUNTIME_PASSWORD:?Set PLATFORM_DATABASE_RUNTIME_PASSWORD in .env}
+      PLATFORM_DATABASE_MIGRATOR_PASSWORD: ${PLATFORM_DATABASE_MIGRATOR_PASSWORD:?Set PLATFORM_DATABASE_MIGRATOR_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./dev/init-database.sh:/docker-entrypoint-initdb.d/10-create-runtime-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_platform_owner -d ai_platform"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  api:
+    image: ai-capability-platform-api:latest
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ai_platform
+      SPRING_DATASOURCE_USERNAME: platform_runtime
+      SPRING_DATASOURCE_PASSWORD: ${PLATFORM_DATABASE_RUNTIME_PASSWORD:?Set PLATFORM_DATABASE_RUNTIME_PASSWORD in .env}
+      SPRING_FLYWAY_USER: platform_migrator
+      SPRING_FLYWAY_PASSWORD: ${PLATFORM_DATABASE_MIGRATOR_PASSWORD:?Set PLATFORM_DATABASE_MIGRATOR_PASSWORD in .env}
+      SPRING_FLYWAY_CREATE_SCHEMAS: "false"
+      SPRING_FLYWAY_SCHEMAS: public
+      SPRING_JDBC_TEMPLATE_FETCH_SIZE: 128
+      PLATFORM_SECURITY_MODE: ${PLATFORM_SECURITY_MODE:-development}
+      PLATFORM_SECURITY_ISSUER_URI: ${PLATFORM_SECURITY_ISSUER_URI:-}
+      PLATFORM_MODEL_MODE: ${PLATFORM_MODEL_MODE:-stub}
+      PLATFORM_MODEL_BASE_URL: ${PLATFORM_MODEL_BASE_URL:-https://api.openai.com/v1}
+      PLATFORM_MODEL_API_KEY: ${PLATFORM_MODEL_API_KEY:-}
+      PLATFORM_MODEL_NAME: ${PLATFORM_MODEL_NAME:-gpt-4.1-mini}
+      PLATFORM_WORKER_POLL_INTERVAL: PT1S
+      PLATFORM_RUNTIME_WORKER_ENABLED: ${PLATFORM_RUNTIME_WORKER_ENABLED:-false}
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  worker:
+    image: ai-capability-platform-api:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_MAIN_WEB_APPLICATION_TYPE: none
+      SPRING_MAIN_KEEP_ALIVE: "true"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ai_platform
+      SPRING_DATASOURCE_USERNAME: platform_runtime
+      SPRING_DATASOURCE_PASSWORD: ${PLATFORM_DATABASE_RUNTIME_PASSWORD:?Set PLATFORM_DATABASE_RUNTIME_PASSWORD in .env}
+      SPRING_FLYWAY_USER: platform_migrator
+      SPRING_FLYWAY_PASSWORD: ${PLATFORM_DATABASE_MIGRATOR_PASSWORD:?Set PLATFORM_DATABASE_MIGRATOR_PASSWORD in .env}
+      SPRING_FLYWAY_CREATE_SCHEMAS: "false"
+      SPRING_FLYWAY_SCHEMAS: public
+      PLATFORM_SECURITY_MODE: ${PLATFORM_SECURITY_MODE:-development}
+      PLATFORM_MODEL_MODE: ${PLATFORM_MODEL_MODE:-stub}
+      PLATFORM_MODEL_BASE_URL: ${PLATFORM_MODEL_BASE_URL:-https://api.openai.com/v1}
+      PLATFORM_MODEL_API_KEY: ${PLATFORM_MODEL_API_KEY:-}
+      PLATFORM_MODEL_NAME: ${PLATFORM_MODEL_NAME:-gpt-4.1-mini}
+      PLATFORM_RUNTIME_WORKER_ENABLED: "true"
+      PLATFORM_WORKER_POLL_INTERVAL: PT1S
+
+volumes:
+  postgres-data:

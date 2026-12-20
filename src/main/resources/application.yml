@@ -1,0 +1,87 @@
+spring:
+  application:
+    name: ai-capability-platform
+  datasource:
+    hikari:
+      maximum-pool-size: ${PLATFORM_DATABASE_POOL_SIZE:24}
+      minimum-idle: 2
+      auto-commit: false
+      connection-init-sql: SET TIME ZONE 'UTC'
+      leak-detection-threshold: 30000
+  flyway:
+    enabled: true
+    connect-retries: 30
+  jackson:
+    default-property-inclusion: non_null
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  task:
+    scheduling:
+      pool:
+        size: 2
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  error:
+    include-message: never
+    include-binding-errors: never
+  compression:
+    enabled: true
+    mime-types: application/json,text/event-stream
+    min-response-size: 1024
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  info:
+    env:
+      enabled: true
+info:
+  app:
+    name: ${spring.application.name}
+    version: '@project.version@'
+platform:
+  security:
+    mode: ${PLATFORM_SECURITY_MODE:development}
+    issuer-uri: ${PLATFORM_SECURITY_ISSUER_URI:}
+    development-applications:
+      product-a:
+        tenant-id: local-development-tenant
+        admin: true
+      product-b:
+        tenant-id: local-development-tenant
+        admin: false
+  model:
+    mode: ${PLATFORM_MODEL_MODE:stub}
+    base-url: ${PLATFORM_MODEL_BASE_URL:https://api.openai.com/v1}
+    api-key: ${PLATFORM_MODEL_API_KEY:}
+    default-model: ${PLATFORM_MODEL_NAME:gpt-4.1-mini}
+    connect-timeout: PT5S
+    request-timeout: PT90S
+    retry-attempts: 0
+    maximum-response-characters: 120000
+    maximum-concurrent-requests: 32
+  billing:
+    currency: ${PLATFORM_BILLING_CURRENCY:USD}
+    input-microunits-per-million-tokens: ${PLATFORM_BILLING_INPUT_RATE:0}
+    output-microunits-per-million-tokens: ${PLATFORM_BILLING_OUTPUT_RATE:0}
+  runtime:
+    run-timeout: PT5M
+    lease-duration: PT30S
+    worker-poll-interval: ${PLATFORM_WORKER_POLL_INTERVAL:PT1S}
+    event-retention: PT168H
+    idempotency-retention: P30D
+    maximum-input-characters: 48000
+    synchronous-wait: PT3S

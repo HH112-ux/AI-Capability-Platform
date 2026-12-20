@@ -1,0 +1,84 @@
+# AI-Capability-Platform
+
+面向多个产品的 AI 能力中台首个可运行交付。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI OpenAI 适配器、预算账本和租约式 Worker。
+
+## 本地启动
+
+需要 JDK 25、Docker Compose 和 OpenSSL。Maven 通过仓库中的 Wrapper 下载并固定版本，Java 源码和字节码目标为 21。
+
+```bash
+cp .env.example .env
+```
+
+将 `.env` 中三个密码替换为独立随机值。macOS 和 Linux 可以分别运行以下命令生成密码并粘贴到对应行。
+
+```bash
+openssl rand -hex 24
+```
+
+构建镜像并启动 PostgreSQL、API 和独立 Worker。
+
+```bash
+docker compose up --build -d
+docker compose ps
+```
+
+API 可在 `http://localhost:8080` 访问。健康状态位于 `/actuator/health`，业务健康检查位于 `/api/v1/health`。PostgreSQL 仅监听本机 `127.0.0.1:54329`。
+
+首次初始化时，Compose 会用独立迁移账号运行 Flyway。后续启动可执行 `docker compose up -d`。查看服务日志可执行 `docker compose logs -f api`，停止服务可执行 `docker compose down`。数据库文件保存在名为 `ai-capability-platform_postgres-data` 的 Docker 卷里，保留数据时不要执行 `docker compose down -v`。
+
+默认配置使用开发身份和确定性离线模型桩。开发身份仅供本地联调，两个示例应用是 `product-a` 和 `product-b`。切换到 JWT 之前需要设置 `PLATFORM_SECURITY_MODE=jwt`、有效的 `PLATFORM_SECURITY_ISSUER_URI` 和符合平台租户、应用、主体及 scope 契约的令牌。接入 OpenAI 兼容端点时设置 `PLATFORM_MODEL_MODE=openai`、`PLATFORM_MODEL_API_KEY`、`PLATFORM_MODEL_BASE_URL` 和 `PLATFORM_MODEL_NAME`。真实模型与目标 IdP 需分别在对应环境验证。
+
+首次部署后可以用 curl 验证离线模型路径。
+
+```bash
+curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities
+
+curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generation/versions/1/runs \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: local-text-run-001' \
+  -d '{"input":{"text":"为一笔订单生成简短确认语"},"mode":"sync"}'
+```
+
+能力目录和管理员接口仅对相应应用 scope 开放。示例开发身份赋予 `product-a` 管理权限，`product-b` 只包含普通能力调用权限。
+
+## HTTP 契约
+
+| 方法 | 路径 | 用途 |
+|---|---|---|
+| `GET` | `/api/v1/apps/{applicationId}/capabilities` | 查看应用可用能力与输入输出 Schema |
+| `GET` | `/api/v1/apps/{applicationId}/capabilities/{capabilityId}/versions/{version}` | 查看指定版本的有效契约 |
+| `POST` | `/api/v1/apps/{applicationId}/capabilities/{capabilityId}/versions/{version}/runs` | 提交 `SYNC` 或 `ASYNC` Run，必须提供 `Idempotency-Key` |
+| `GET` | `/api/v1/apps/{applicationId}/runs/{runId}` | 查询状态、结果、校验和用量 |
+| `GET` | `/api/v1/apps/{applicationId}/runs/{runId}/events` | 读取 SSE 事件，使用 `Last-Event-ID` 续接 |
+| `DELETE` | `/api/v1/apps/{applicationId}/runs/{runId}` | 取消排队或运行中的任务 |
+| `GET` | `/api/v1/apps/{applicationId}/admin/capabilities` | 查看租户已发布版本 |
+| `POST` | `/api/v1/apps/{applicationId}/admin/capabilities/releases` | 发布新的内建能力类型版本 |
+| `POST` | `/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/activate` | 为目标应用启用新的绑定修订 |
+| `POST` | `/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/rollback` | 回滚到指定绑定修订 |
+
+同一个键和规范化请求会返回同一 Run。请求体改变时返回 `409 IDEMPOTENCY_CONFLICT`。Run 结果通过 `status`、`outcome`、`validation`、`usage`、`errorCode` 表达。结构化提取包含原文偏移和字段级 `FOUND` 或 `MISSING` 依据。
+
+## 构建与验收
+
+在 JDK 25 环境执行构建和 PostgreSQL 集成测试。
+
+```bash
+./mvnw clean verify
+```
+
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚。本地 Colima 上最近一次结果为 11 项测试全部通过。
+
+打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
+
+## 当前范围
+
+- 已交付两个初始能力版本、两个应用、发布接口、应用绑定、激活与回滚、文本生成、结构化提取和字段级证据验证。
+- 已交付同步与异步 Run、数据库队列、Worker 租约、SSE 续读、取消、幂等、输入输出 JSON Schema 验证和结果审计事件。
+- 已交付租户、应用与能力绑定额度预留和结算、追加账本、迟到回执核对、PostgreSQL RLS 和分离的迁移账号。
+- 模型执行当前由内建文本生成和结构化提取执行器处理。可通过配置选择离线桩或 Spring AI OpenAI chat 适配器。
+- 版本发布只接受两个现有能力类型。执行计划随版本保存，首版执行仍使用对应的固定步骤实现。
+
+文件摄取与知识检索、工具调用、通用工作流与智能体、评测服务、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
+
+分阶段架构和目标环境验收要求见[架构与交付状态](docs/architecture.md)。
