@@ -15,6 +15,10 @@ import io.github.hh112ux.platform.runtime.RunMode;
 import io.github.hh112ux.platform.runtime.RunRequest;
 import io.github.hh112ux.platform.runtime.RunService;
 import io.github.hh112ux.platform.runtime.RunSnapshot;
+import io.github.hh112ux.platform.tools.ToolEffect;
+import io.github.hh112ux.platform.tools.ToolProposalRequest;
+import io.github.hh112ux.platform.tools.ToolProposalService;
+import io.github.hh112ux.platform.tools.ToolRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.core.JacksonException;
@@ -32,11 +36,15 @@ public class WorkflowService {
     private final TransactionTemplate transactions;
     private final WorkflowProperties properties;
     private final TenantScope tenantScope;
+    private final ToolRepository tools;
+    private final ToolProposalService proposals;
 
     public WorkflowService(WorkflowRepository repository, CapabilityRepository capabilities,
                            RunService runs, JsonSchemaService schemas, ObjectMapper mapper,
                            TransactionTemplate transactions, WorkflowProperties properties,
-                           TenantScope tenantScope) {
+                           TenantScope tenantScope, ToolRepository tools, ToolProposalService proposals) {
+        this.tools = tools;
+        this.proposals = proposals;
         this.repository = repository;
         this.capabilities = capabilities;
         this.runs = runs;
@@ -72,6 +80,9 @@ public class WorkflowService {
                                  String idempotencyKey, WorkflowRunRequest request) {
         caller.require("workflows.run");
         WorkflowView workflow = repository.require(caller, workflowKey, version);
+        if (workflow.steps().stream().anyMatch(step -> step.approval() != null)) {
+            caller.require("tools.propose");
+        }
         JsonSchemaService.ValidationResult valid = schemas.validate(workflow.inputSchema().toString(), request.input());
         if (!valid.valid()) {
             throw new ApiException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
@@ -158,8 +169,23 @@ public class WorkflowService {
                 finishStep(work, snapshot, definition, step, current);
                 return;
             }
+            if (step.approval() != null && snapshot.currentProposalId() == null) {
+                var gate = step.approval();
+                var author = new Caller(snapshot.tenantId(), snapshot.applicationId(), snapshot.submittedBy(),
+                        Set.of("tools.propose"));
+                transactions.executeWithoutResult(status -> {
+                    var proposal = proposals.createForStep(author, gate.toolKey(), gate.toolVersion(),
+                            new ToolProposalRequest(gate.target(), input, gate.ttlSeconds()),
+                            snapshot.workflowRunId(), step.stepKey());
+                    repository.awaitApproval(work, proposal);
+                });
+                return;
+            }
             // Losing the workflow lease must also roll back child admission and its budget reservation.
             RunSnapshot current = transactions.execute(status -> {
+                if (step.approval() != null) {
+                    requireApprovedInput(worker, snapshot, step, input);
+                }
                 var accepted = runs.submitPinned(worker, step.capabilityId(), step.capabilityVersion(), runKey,
                         new RunRequest(input, Map.of(), RunMode.ASYNC), step.bindingRevision());
                 repository.attachCurrentRun(work, accepted.snapshot().runId());
@@ -177,6 +203,20 @@ public class WorkflowService {
             failSafely(work, exception.code(), exception.getMessage());
         } catch (RuntimeException exception) {
             failSafely(work, "WORKFLOW_EXECUTION_FAILED", "The workflow stopped while applying its published step plan.");
+        }
+    }
+
+    private void requireApprovedInput(Caller worker, WorkflowRepository.WorkSnapshot snapshot,
+                                      WorkflowStepView step, JsonNode input) {
+        var gate = step.approval();
+        var reader = new Caller(worker.tenantId(), worker.applicationId(), worker.subject(), Set.of("tools.read"));
+        var proposal = proposals.get(reader, snapshot.currentProposalId());
+        var tool = tools.requireActive(reader, gate.toolKey(), gate.toolVersion());
+        if (!"APPROVED".equals(proposal.status()) || !snapshot.workflowRunId().equals(proposal.workflowRunId())
+                || !step.stepKey().equals(proposal.workflowStepKey()) || !gate.target().equals(proposal.target())
+                || tool.effect() != ToolEffect.PROPOSAL || !gate.toolKey().equals(proposal.toolKey())
+                || gate.toolVersion() != proposal.toolVersion() || !input.equals(proposal.input())) {
+            throw ApiException.conflict("APPROVAL_MISMATCH", "The step does not match its approval.");
         }
     }
 
@@ -279,6 +319,15 @@ public class WorkflowService {
             var release = capabilities.release(caller.tenantId(), step.capabilityId(), step.capabilityVersion())
                     .orElseThrow(() -> ApiException.notFound("VERSION_NOT_FOUND", "A workflow step capability is unavailable."));
             validateTemplateShape(step.inputTemplate(), release.inputSchema());
+            if (step.approval() != null) {
+                caller.require("tools.read");
+                var gate = step.approval();
+                var tool = tools.requireActive(caller, gate.toolKey(), gate.toolVersion());
+                if (tool.effect() != ToolEffect.PROPOSAL) {
+                    throw ApiException.badRequest("INVALID_APPROVAL_TOOL", "Approval steps require a PROPOSAL tool.");
+                }
+                validateTemplateShape(step.inputTemplate(), tool.inputSchema().toString());
+            }
         }
     }
 

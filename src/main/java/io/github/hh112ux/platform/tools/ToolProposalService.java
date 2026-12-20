@@ -7,6 +7,7 @@ import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.catalog.CapabilityRepository;
 import io.github.hh112ux.platform.common.ApiException;
 import io.github.hh112ux.platform.runtime.JsonSchemaService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,9 +20,11 @@ public class ToolProposalService {
     private final ToolProposalRepository proposals;
     private final JsonSchemaService schemas;
     private final ObjectMapper mapper;
+    private final ApplicationEventPublisher events;
 
     public ToolProposalService(ToolRepository tools, ToolProposalRepository proposals,
-                               JsonSchemaService schemas, ObjectMapper mapper) {
+                               JsonSchemaService schemas, ObjectMapper mapper, ApplicationEventPublisher events) {
+        this.events = events;
         this.tools = tools;
         this.proposals = proposals;
         this.schemas = schemas;
@@ -30,6 +33,18 @@ public class ToolProposalService {
 
     @Transactional
     public ToolProposalView create(Caller caller, String toolKey, int version, String key, ToolProposalRequest request) {
+        return create(caller, toolKey, version, key, request, null, null);
+    }
+
+    @Transactional
+    public ToolProposalView createForStep(Caller caller, String toolKey, int version, ToolProposalRequest request,
+                                          UUID runId, String stepKey) {
+        // The unique run/step constraint and workflow transition share the caller's transaction.
+        return create(caller, toolKey, version, UUID.randomUUID().toString(), request, runId, stepKey);
+    }
+
+    private ToolProposalView create(Caller caller, String toolKey, int version, String key, ToolProposalRequest request,
+                                    UUID runId, String stepKey) {
         caller.require("tools.propose");
         ToolView tool = tools.requireActive(caller, toolKey, version);
         if (tool.effect() != ToolEffect.PROPOSAL) {
@@ -46,9 +61,12 @@ public class ToolProposalService {
                 .put("subject", caller.subject()).put("target", request.target())
                 .put("idempotencyKey", key)
                 .put("ttlSeconds", request.ttlSeconds());
+        if (runId != null) {
+            payload.put("workflowRunId", runId.toString()).put("workflowStepKey", stepKey);
+        }
         payload.set("input", request.input());
         String hash = CapabilityRepository.sha256(CapabilityRepository.canonicalJson(payload));
-        return proposals.create(caller, tool, key, hash, request);
+        return proposals.create(caller, tool, key, hash, request, runId, stepKey);
     }
 
     @Transactional
@@ -76,7 +94,14 @@ public class ToolProposalService {
             return proposal;
         }
         return switch (proposal.status()) {
-            case "PENDING" -> proposals.decide(caller, proposal, request.decision());
+            case "PENDING" -> {
+                var receipt = proposals.decide(caller, proposal, request.decision());
+                if (receipt.workflowRunId() != null) {
+                    events.publishEvent(new ToolProposalDecided(caller, receipt));
+                }
+                yield receipt;
+            }
+            case "CANCELLED" -> throw ApiException.conflict("WORKFLOW_CLOSED", "The workflow no longer accepts decisions.");
             case "EXPIRED" -> throw ApiException.conflict("PROPOSAL_EXPIRED", "The proposal has expired.");
             case "DISABLED" -> throw ApiException.conflict("TOOL_DISABLED", "The proposed tool has been disabled.");
             default -> throw ApiException.conflict("PROPOSAL_ALREADY_DECIDED", "A decision has already been recorded.");

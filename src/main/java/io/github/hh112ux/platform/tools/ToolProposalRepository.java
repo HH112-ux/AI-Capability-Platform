@@ -27,20 +27,22 @@ class ToolProposalRepository {
         this.mapper = mapper;
     }
 
-    ToolProposalView create(Caller caller, ToolView tool, String key, String hash, ToolProposalRequest request) {
+    ToolProposalView create(Caller caller, ToolView tool, String key, String hash, ToolProposalRequest request,
+                            UUID workflowRunId, String stepKey) {
         tenantScope.activate(caller);
         var inserted = jdbc.sql("""
                 insert into platform_tool_proposals
                     (tenant_id, application_id, tool_id, requested_by, idempotency_key,
-                     request_hash, target, input_json, expires_at)
+                     request_hash, target, input_json, expires_at, workflow_run_id, workflow_step_key)
                 values (:tenant, :app, :tool, :actor, :key, :hash, :target, cast(:input as jsonb),
-                        statement_timestamp() + make_interval(secs => :ttl))
+                        statement_timestamp() + make_interval(secs => :ttl), :runId, :stepKey)
                 on conflict (tenant_id, application_id, tool_id, requested_by, idempotency_key)
                 do nothing returning proposal_id
                 """)
                 .param("tenant", caller.tenantId()).param("app", caller.applicationId())
                 .param("tool", tool.toolId()).param("actor", caller.subject()).param("key", key)
                 .param("hash", hash).param("target", request.target()).param("input", request.input().toString())
+                .param("runId", workflowRunId).param("stepKey", stepKey)
                 .param("ttl", request.ttlSeconds()).query(UUID.class).optional();
         UUID id = inserted.orElseGet(() -> jdbc.sql("""
                 select proposal_id from platform_tool_proposals
@@ -63,11 +65,14 @@ class ToolProposalRepository {
     List<PendingToolProposal> pending(Caller caller, int limit) {
         tenantScope.activate(caller);
         return jdbc.sql("""
-                select p.proposal_id, t.tool_key, t.version, p.requested_by, p.target, p.created_at, p.expires_at
+                select p.proposal_id, t.tool_key, t.version, p.requested_by, p.target, p.created_at, least(p.expires_at, r.deadline_at) as expires_at
                 from platform_tool_proposals p join platform_tools t using (tenant_id, application_id, tool_id)
+                left join platform_workflow_runs r on r.workflow_run_id = p.workflow_run_id
                 where p.tenant_id = :tenant and p.application_id = :app and p.decision is null
+                  and (p.workflow_run_id is null or (r.status = 'WAITING_APPROVAL'
+                       and r.current_proposal_id = p.proposal_id and r.deadline_at > statement_timestamp()))
                   and p.expires_at > statement_timestamp() and t.status = 'ACTIVE' and t.effect = 'PROPOSAL'
-                order by p.expires_at, p.proposal_id limit :limit
+                order by expires_at, p.proposal_id limit :limit
                 """)
                 .param("tenant", caller.tenantId()).param("app", caller.applicationId())
                 .param("limit", Math.clamp(limit, 1, 100))
@@ -82,12 +87,15 @@ class ToolProposalRepository {
         // Lock both rows while deciding so a concurrent disable cannot race approval.
         return jdbc.sql("""
                 select p.proposal_id, t.tool_key, t.version, p.requested_by, p.target, p.input_json::text,
-                       p.request_hash, p.created_at, p.expires_at, p.decided_by, p.decided_at,
+                       p.request_hash, p.created_at, least(p.expires_at, r.deadline_at) as expires_at,
+                       p.decided_by, p.decided_at, p.workflow_run_id, p.workflow_step_key,
                        case when p.decision is not null then p.decision
-                            when p.expires_at <= clock_timestamp() then 'EXPIRED'
+                            when r.status = 'CANCELLED' then 'CANCELLED'
+                            when least(p.expires_at, r.deadline_at) <= clock_timestamp() then 'EXPIRED'
                             when t.status <> 'ACTIVE' then 'DISABLED'
                             else 'PENDING' end as status
                 from platform_tool_proposals p join platform_tools t using (tenant_id, application_id, tool_id)
+                left join platform_workflow_runs r on r.workflow_run_id = p.workflow_run_id
                 where p.tenant_id = :tenant and p.application_id = :app and p.proposal_id = :id
                   and t.effect = 'PROPOSAL' and (p.requested_by = :actor or :review)
                 """ + (lock ? " for update of p for share of t" : ""))
@@ -100,7 +108,8 @@ class ToolProposalRepository {
                             mapper.readTree(row.getString("input_json")), row.getString("request_hash"),
                             row.getString("status"), row.getObject("created_at", OffsetDateTime.class).toInstant(),
                             row.getObject("expires_at", OffsetDateTime.class).toInstant(), row.getString("decided_by"),
-                            decidedAt == null ? null : decidedAt.toInstant());
+                            decidedAt == null ? null : decidedAt.toInstant(),
+                            row.getObject("workflow_run_id", UUID.class), row.getString("workflow_step_key"));
                 }).optional().orElseThrow(() -> ApiException.notFound("PROPOSAL_NOT_FOUND", "The proposal does not exist."));
     }
 

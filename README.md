@@ -109,13 +109,31 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
   -d '{"target":"ticket-14","input":{"text":"建议关闭已解决工单"},"ttlSeconds":900}'
 ```
 
-向对应的 `/tools/proposals/{proposalId}/decisions` 发送 `{"decision":"APPROVED","requestHash":"<详情中的 64 位摘要>"}` 即可批准，拒绝使用 `REJECTED`。开发身份 `product-a` 同时拥有提交和审批权限。需要分人复核时，应通过 IdP 将这两组权限授予不同主体。**批准仅保存决定与审计记录，不触发业务写入，也不会推进工作流。**
+向对应的 `/tools/proposals/{proposalId}/decisions` 发送 `{"decision":"APPROVED","requestHash":"<详情中的 64 位摘要>"}` 即可批准，拒绝使用 `REJECTED`。开发身份 `product-a` 同时拥有提交和审批权限。需要分人复核时，应通过 IdP 将这两组权限授予不同主体。**独立提案只记录决定。工作流提案获批后恢复指定步骤，两种提案都不会触发工具写入。**
 
 ### 固定工作流
 
 工作流在注册时固定每一步的能力版本和绑定修订。子 Run 的入队、预算预留和步骤关联在同一事务中提交。接管任务的 Worker 可通过 `currentRunId` 和步骤幂等键继续执行。`stepResults` 返回已完成步骤的结果，`lastEventId` 可用于 SSE 续读。取消或到期时，工作流终态与子 Run 取消请求一起提交。排队中的子 Run 立即释放预算，执行中的子 Run 由 Worker 处理取消请求。
 
-`workflows.read` 允许读取自己的运行与事件。跨主体读取还需要 `workflows.read.all`。取消自己的工作流需要 `workflows.run`，取消他人的工作流还需 `workflows.read.all` 和 `workflows.cancel.all`。当前不支持分支、并行、人工等待和智能体节点。
+`workflows.read` 允许读取自己的运行与事件。跨主体读取还需要 `workflows.read.all`。取消自己的工作流需要 `workflows.run`，取消他人的工作流还需 `workflows.read.all` 和 `workflows.cancel.all`。当前不支持分支、并行和智能体节点。
+
+#### 执行前人工审批
+
+步骤可选填 `approval`。下面的配置让审批人核对即将送入文本生成的内容。须先注册同应用下的 `PROPOSAL` 工具，输入 Schema 需接受该步骤的完整输入。
+
+```json
+{
+  "stepKey": "draft",
+  "capabilityId": "text-generation",
+  "capabilityVersion": 1,
+  "inputTemplate": {"text": {"$from": "input.text"}},
+  "approval": {"toolKey": "ticket-review", "toolVersion": 1, "target": "工单回复", "ttlSeconds": 300}
+}
+```
+
+发布含审批步骤的工作流需要 `workflows.manage` 和 `tools.read`，启动需要 `workflows.run` 和 `tools.propose`。进入 `WAITING_APPROVAL` 时，`currentProposalId` 指向待审提案，详情中的 `workflowRunId` 和 `workflowStepKey` 标明来源。审批沿用上面的决定接口。等待期间释放 Worker 租约，暂不创建子 Run 或预留该步预算。审批和工作流截止时间以较早者为准。
+
+批准会将原步骤重新排队。Worker 复核工具版本、参数和能力绑定后才提交子 Run。拒绝会以 `APPROVAL_REJECTED` 结束工作流，提案到期会以 `APPROVAL_EXPIRED` 超时，等待时停用审批工具会以 `APPROVAL_TOOL_DISABLED` 失败。取消后迟到的决定不会恢复工作流。SSE 会追加 `approval_requested`、`approval_granted` 或 `approval_rejected` 事件。
 
 ## 构建与验收
 
@@ -125,7 +143,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 ./mvnw clean verify
 ```
 
-集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流步骤恢复、取消与子 Run 入队竞争、工作流截止扫描。本地 Colima 上最近一次结果为 29 项测试全部通过，其中 27 项 PostgreSQL 集成测试、2 项输出校验单元测试。
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描。本地 Colima 上最近一次结果为 32 项测试全部通过，其中 30 项 PostgreSQL 集成测试、2 项输出校验单元测试。
 
 打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
 
@@ -142,6 +160,6 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 - 模型执行当前由内建文本生成和结构化提取执行器处理。可通过配置选择离线桩或 Spring AI OpenAI chat 适配器。
 - 版本发布只接受两个现有能力类型。执行计划随版本保存，首版执行仍使用对应的固定步骤实现。
 
-文件上传与解析、向量检索、重排与引用问答、外部审批凭据核验与写入工具、分支/并行/人工等待工作流、受限智能体、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。评测服务当前使用精确输出匹配和离线模型桩，人工评分、真实模型质量校准和自动灰度仍待后续阶段。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
+文件上传与解析、向量检索、重排与引用问答、外部审批凭据核验与写入工具、分支及并行工作流、受限智能体、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。评测服务当前使用精确输出匹配和离线模型桩，人工评分、真实模型质量校准和自动灰度仍待后续阶段。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
 
 分阶段架构和目标环境验收要求见[架构与交付状态](docs/architecture.md)。

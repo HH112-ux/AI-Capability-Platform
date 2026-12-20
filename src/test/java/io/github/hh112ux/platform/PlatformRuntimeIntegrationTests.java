@@ -50,6 +50,8 @@ import io.github.hh112ux.platform.tools.ToolInvocationRequest;
 import io.github.hh112ux.platform.tools.ToolRegistrationRequest;
 import io.github.hh112ux.platform.tools.ToolRepository;
 import io.github.hh112ux.platform.tools.ToolService;
+import io.github.hh112ux.platform.workflow.WorkflowApproval;
+import io.github.hh112ux.platform.workflow.WorkflowRunView;
 import io.github.hh112ux.platform.workflow.WorkflowRegistrationRequest;
 import io.github.hh112ux.platform.workflow.WorkflowRepository;
 import io.github.hh112ux.platform.workflow.WorkflowRunRequest;
@@ -761,6 +763,103 @@ class PlatformRuntimeIntegrationTests {
         return scoped(() -> jdbc.sql("""
                 select count(*) from platform_audit_events where resource_type = 'TOOL_PROPOSAL' and resource_id = :id
                 """).param("id", id).query(Long.class).single());
+    }
+
+    private final Caller workflowAuthor = new Caller(TENANT, "product-a", "workflow-author",
+            Set.of("workflows.manage", "workflows.read", "workflows.run", "tools.read", "tools.propose"));
+    private final Caller workflowReviewer = new Caller(TENANT, "product-a", "workflow-reviewer",
+            Set.of("tools.review", "tools.read"));
+
+    private WorkflowRunView awaitReview(ToolView tool, int ttl) {
+        String key = "review-" + UUID.randomUUID();
+        String schema = tool.inputSchema().toString();
+        var template = mapper.createObjectNode();
+        template.putObject("text").put("$from", "input.text");
+        var step = new WorkflowStepRequest("draft", "text-generation", 1, template,
+                new WorkflowApproval(tool.toolKey(), 1, "draft reply", ttl));
+        workflows.register(workflowAuthor, new WorkflowRegistrationRequest(key, "Review", "", schema, schema, List.of(step)));
+        var request = new WorkflowRunRequest(mapper.createObjectNode().put("text", "confirm contents"));
+        var unauthorized = new Caller(TENANT, "product-a", "other", Set.of("workflows.run"));
+        assertEquals("RESOURCE_FORBIDDEN", assertThrows(ApiException.class,
+                () -> workflows.start(unauthorized, key, 1, "no-scope", request)).code());
+        var started = workflows.start(workflowAuthor, key, 1, "start", request);
+        runWorkflowStep(workflowAuthor);
+        var waiting = workflows.getRun(workflowAuthor, started.workflowRunId());
+        assertEquals("WAITING_APPROVAL", waiting.status(), waiting.errorMessage());
+        assertNotNull(waiting.currentProposalId());
+        assertEquals(0, countRuns("workflow-" + started.workflowRunId() + "-1"));
+        assertTrue(workflowRepository.claim("idle-worker", 30).isEmpty());
+        return waiting;
+    }
+
+    @Test
+    void workflowApprovalResumesOnceAfterWorkerHandoff() {
+        var waiting = awaitReview(registerProposalTool(), 900);
+        var proposal = proposals.get(workflowReviewer, waiting.currentProposalId());
+        assertEquals(waiting.workflowRunId(), proposal.workflowRunId());
+        assertEquals("draft", proposal.workflowStepKey());
+        assertEquals("confirm contents", proposal.input().path("text").asString());
+        assertEquals("PROPOSAL_HASH_MISMATCH", assertThrows(ApiException.class, () -> proposals.decide(workflowReviewer,
+                proposal.proposalId(), new ToolDecisionRequest(Decision.APPROVED, "0".repeat(64)))).code());
+        assertEquals("WAITING_APPROVAL", workflows.getRun(workflowAuthor, waiting.workflowRunId()).status());
+
+        var choice = new ToolDecisionRequest(Decision.APPROVED, proposal.requestHash());
+        var receipt = proposals.decide(workflowReviewer, proposal.proposalId(), choice);
+        assertEquals("QUEUED", workflows.getRun(workflowAuthor, waiting.workflowRunId()).status());
+        var worker = workflowRepository.claim("replacement", 30).orElseThrow();
+        workflows.execute(worker);
+        assertEquals(receipt, proposals.decide(workflowReviewer, proposal.proposalId(), choice));
+        runWorkflowChild(workflowAuthor);
+        runWorkflowStep(workflowAuthor);
+        var result = workflows.getRun(workflowAuthor, waiting.workflowRunId());
+        assertEquals("SUCCEEDED", result.status(), result.errorMessage());
+        assertEquals(1, countRuns("workflow-" + waiting.workflowRunId() + "-1"));
+        assertEquals(List.of("queued", "approval_requested", "approval_granted", "completed"),
+                workflows.events(workflowAuthor, waiting.workflowRunId(), 0).stream().map(e -> e.type()).toList());
+        assertEquals(receipt, proposals.decide(workflowReviewer, proposal.proposalId(), choice));
+        assertTrue(workflowRepository.claim("replay", 30).isEmpty());
+    }
+
+    @Test
+    void workflowRejectionAndCancellationPreventLateDispatch() {
+        var tool = registerProposalTool();
+        var waiting = awaitReview(tool, 300);
+        var proposal = proposals.get(workflowReviewer, waiting.currentProposalId());
+        proposals.decide(workflowReviewer, proposal.proposalId(), new ToolDecisionRequest(Decision.REJECTED, proposal.requestHash()));
+        var rejected = workflows.getRun(workflowAuthor, waiting.workflowRunId());
+        assertEquals("FAILED", rejected.status());
+        assertEquals("APPROVAL_REJECTED", rejected.errorCode());
+
+        var other = awaitReview(tool, 300);
+        var second = proposals.get(workflowReviewer, other.currentProposalId());
+        assertEquals("CANCELLED", workflows.cancel(workflowAuthor, other.workflowRunId()).status());
+        assertEquals("CANCELLED", proposals.get(workflowReviewer, other.currentProposalId()).status());
+        assertTrue(proposals.pending(workflowReviewer, 100).stream().noneMatch(p -> p.toolKey().equals(tool.toolKey())));
+        assertEquals("WORKFLOW_CLOSED", assertThrows(ApiException.class, () -> proposals.decide(workflowReviewer,
+                second.proposalId(), new ToolDecisionRequest(Decision.APPROVED, second.requestHash()))).code());
+        assertTrue(workflowRepository.claim("late-worker", 30).isEmpty());
+    }
+
+    @Test
+    void waitingWorkflowExpiresOnEitherDeadlineOrToolDisable() throws Exception {
+        var tool = registerProposalTool();
+        var shortLived = awaitReview(tool, 1);
+        Thread.sleep(1050);
+        workflows.expireRuns();
+        assertEquals("APPROVAL_EXPIRED", workflows.getRun(workflowAuthor, shortLived.workflowRunId()).errorCode());
+
+        var deadline = awaitReview(tool, 900);
+        scoped(() -> jdbc.sql("update platform_workflow_runs set deadline_at = clock_timestamp() where workflow_run_id = :id")
+                .param("id", deadline.workflowRunId()).update());
+        workflows.expireRuns();
+        assertEquals("WORKFLOW_TIMEOUT", workflows.getRun(workflowAuthor, deadline.workflowRunId()).errorCode());
+        assertEquals("EXPIRED", proposals.get(workflowReviewer, deadline.currentProposalId()).status());
+
+        var disabled = awaitReview(tool, 900);
+        tools.disable(new Caller(TENANT, "product-a", "admin", Set.of("tools.manage")), tool.toolKey(), 1);
+        workflows.expireRuns();
+        assertEquals("APPROVAL_TOOL_DISABLED", workflows.getRun(workflowAuthor, disabled.workflowRunId()).errorCode());
+        assertTrue(workflowRepository.claim("late-worker", 30).isEmpty());
     }
 
     @Test

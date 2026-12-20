@@ -11,7 +11,12 @@ import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.access.TenantScope;
 import io.github.hh112ux.platform.catalog.CapabilityRepository;
 import io.github.hh112ux.platform.common.ApiException;
+import io.github.hh112ux.platform.tools.ToolProposalDecided;
+import io.github.hh112ux.platform.tools.ToolProposalView;
+import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.core.JacksonException;
@@ -56,13 +61,14 @@ public class WorkflowRepository {
             for (WorkflowStepRequest step : request.steps()) {
                 var binding = capabilities.requireActive(caller.tenantId(), caller.applicationId(),
                         step.capabilityId(), step.capabilityVersion());
-                jdbc.sql("insert into platform_workflow_steps (workflow_id, tenant_id, application_id, ordinal, step_key, capability_id, capability_version, binding_revision, input_template) "
-                                + "values (:workflowId, :tenantId, :applicationId, :ordinal, :stepKey, :capabilityId, :version, :bindingRevision, cast(:template as jsonb))")
+                jdbc.sql("insert into platform_workflow_steps (workflow_id, tenant_id, application_id, ordinal, step_key, capability_id, capability_version, binding_revision, input_template, approval) "
+                                + "values (:workflowId, :tenantId, :applicationId, :ordinal, :stepKey, :capabilityId, :version, :bindingRevision, cast(:template as jsonb), cast(:approval as jsonb))")
                         .param("workflowId", workflowId).param("tenantId", caller.tenantId())
                         .param("applicationId", caller.applicationId()).param("ordinal", ++ordinal)
                         .param("stepKey", step.stepKey()).param("capabilityId", step.capabilityId())
                         .param("version", step.capabilityVersion()).param("bindingRevision", binding.bindingRevision())
-                        .param("template", step.inputTemplate().toString()).update();
+                        .param("template", step.inputTemplate().toString())
+                        .param("approval", step.approval() == null ? null : write(step.approval())).update();
             }
             audit(caller, "WORKFLOW_REGISTERED", "WORKFLOW", workflowId.toString(),
                     Map.of("workflowKey", request.workflowKey(), "version", version, "stepCount", ordinal));
@@ -99,11 +105,13 @@ public class WorkflowRepository {
                         row.getString("output_schema"), row.getString("status"), row.getString("created_by"),
                         row.getObject("created_at", OffsetDateTime.class))).optional().orElseThrow(() ->
                         ApiException.notFound("WORKFLOW_NOT_FOUND", "The workflow is unavailable."));
-        List<WorkflowStepView> steps = jdbc.sql("select ordinal, step_key, capability_id, capability_version, binding_revision, input_template::text "
+        List<WorkflowStepView> steps = jdbc.sql("select ordinal, step_key, capability_id, capability_version, binding_revision, input_template::text, approval::text "
                         + "from platform_workflow_steps where workflow_id = :workflowId order by ordinal")
                 .param("workflowId", header.workflowId()).query((row, index) -> new WorkflowStepView(
                         row.getInt("ordinal"), row.getString("step_key"), row.getString("capability_id"),
-                        row.getInt("capability_version"), row.getLong("binding_revision"), read(row.getString("input_template")))).list();
+                        row.getInt("capability_version"), row.getLong("binding_revision"), read(row.getString("input_template")),
+                        row.getString("approval") == null ? null :
+                                mapper.readValue(row.getString("approval"), WorkflowApproval.class))).list();
         return new WorkflowView(header.workflowId(), header.workflowKey(), header.version(), header.name(),
                 header.description(), read(header.inputSchema()), read(header.outputSchema()), steps, header.status(),
                 header.createdBy(), header.createdAt().toInstant());
@@ -191,14 +199,14 @@ public class WorkflowRepository {
                     && !(caller.can("workflows.read.all") && caller.can("workflows.cancel.all"))) {
                 throw ApiException.notFound("WORKFLOW_RUN_NOT_FOUND", "The workflow run does not exist.");
             }
-            if (!target.status().equals("QUEUED") && !target.status().equals("RUNNING")) {
+            if (!Set.of("QUEUED", "RUNNING", "WAITING_APPROVAL").contains(target.status())) {
                 return new CancelResult(requireRun(caller, runId), target.submittedBy(), target.currentRunId(), false);
             }
             int changed = jdbc.sql("update platform_workflow_runs set status = 'CANCELLED', error_code = 'WORKFLOW_CANCELLED', "
                             + "error_message = 'The workflow run was cancelled.', lease_owner = null, lease_expires_at = null, "
                             + "completed_at = clock_timestamp(), updated_at = clock_timestamp() "
                             + "where workflow_run_id = :id and tenant_id = :tenantId and application_id = :applicationId "
-                            + "and status in ('QUEUED', 'RUNNING')")
+                            + "and status in ('QUEUED', 'RUNNING', 'WAITING_APPROVAL')")
                     .param("id", runId).param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId())
                     .update();
             if (changed == 1) {
@@ -226,7 +234,7 @@ public class WorkflowRepository {
     public WorkSnapshot snapshot(Work work) {
         return transactions.execute(status -> {
             tenantScope.activate(work.tenantId(), work.applicationId());
-            return jdbc.sql("select r.workflow_id, r.submitted_by, r.current_step, r.current_run_id, r.input_json::text, r.step_results_json::text, r.deadline_at, w.workflow_key, w.version "
+            return jdbc.sql("select r.workflow_id, r.submitted_by, r.current_step, r.current_run_id, r.current_proposal_id, r.input_json::text, r.step_results_json::text, r.deadline_at, w.workflow_key, w.version "
                         + "from platform_workflow_runs r join platform_workflows w on w.workflow_id = r.workflow_id "
                         + "where r.workflow_run_id = :id and r.tenant_id = :tenantId and r.application_id = :applicationId "
                         + "and r.status = 'RUNNING' and r.lease_owner = :owner and r.lease_epoch = :epoch and r.lease_expires_at > clock_timestamp()")
@@ -234,7 +242,7 @@ public class WorkflowRepository {
                 .param("owner", work.workerId()).param("epoch", work.leaseEpoch()).query((row, index) -> new WorkSnapshot(
                         work.workflowRunId(), row.getObject("workflow_id", UUID.class), work.tenantId(), work.applicationId(),
                         row.getString("submitted_by"), row.getString("workflow_key"), row.getInt("version"), row.getInt("current_step"),
-                        (UUID) row.getObject("current_run_id"), read(row.getString("input_json")),
+                        row.getObject("current_run_id", UUID.class), row.getObject("current_proposal_id", UUID.class), read(row.getString("input_json")),
                         objectMap(row.getString("step_results_json")), row.getObject("deadline_at", OffsetDateTime.class).toInstant())).optional()
                     .orElseThrow(() -> ApiException.unavailable("WORKFLOW_LEASE_LOST", "The workflow worker lease is no longer valid."));
         });
@@ -242,6 +250,60 @@ public class WorkflowRepository {
 
     public WorkflowView definition(Work work, String key, int version) {
         return require(new Caller(work.tenantId(), work.applicationId(), "workflow-worker", Set.of("workflows.read.all")), key, version);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void awaitApproval(Work work, ToolProposalView proposal) {
+        int changed = jdbc.sql("""
+                update platform_workflow_runs
+                   set status = 'WAITING_APPROVAL', current_proposal_id = :proposal,
+                       lease_owner = null, lease_expires_at = null, updated_at = clock_timestamp()
+                 where workflow_run_id = :id and status = 'RUNNING' and current_run_id is null
+                   and current_proposal_id is null and lease_owner = :owner and lease_epoch = :epoch
+                   and lease_expires_at > clock_timestamp() and deadline_at > clock_timestamp()
+                """)
+                .param("proposal", proposal.proposalId()).param("id", work.workflowRunId())
+                .param("owner", work.workerId()).param("epoch", work.leaseEpoch()).update();
+        if (changed != 1) {
+            throw ApiException.unavailable("WORKFLOW_LEASE_LOST", "The workflow worker lease is no longer valid.");
+        }
+        var actor = new Caller(work.tenantId(), work.applicationId(), "workflow-worker", Set.of());
+        var detail = Map.of("stepKey", proposal.workflowStepKey(), "proposalId", proposal.proposalId().toString());
+        insertEvent(actor, work.workflowRunId(), "approval_requested", mapper.valueToTree(detail));
+        audit(actor, "WORKFLOW_APPROVAL_REQUESTED", "WORKFLOW_RUN", work.workflowRunId().toString(), detail);
+    }
+
+    // A competing cancellation or deadline must roll back the proposal decision as well.
+    @EventListener
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void applyDecision(ToolProposalDecided event) {
+        var proposal = event.proposal();
+        Caller reviewer = event.reviewer();
+        tenantScope.activate(reviewer);
+        boolean approved = "APPROVED".equals(proposal.status());
+        int changed = jdbc.sql("""
+                update platform_workflow_runs r
+                   set status = case when :approved then 'QUEUED' else 'FAILED' end,
+                       error_code = case when :approved then null else 'APPROVAL_REJECTED' end,
+                       error_message = case when :approved then null else 'The proposed step was rejected.' end,
+                       completed_at = case when :approved then null else clock_timestamp() end,
+                       next_poll_at = clock_timestamp(), updated_at = clock_timestamp()
+                 where r.workflow_run_id = :id and r.current_proposal_id = :proposal
+                   and r.status = 'WAITING_APPROVAL' and r.deadline_at > clock_timestamp()
+                   and exists (select 1 from platform_tool_proposals p
+                                where p.proposal_id = :proposal and p.decision = :decision
+                                  and p.expires_at > clock_timestamp())
+                """)
+                .param("id", proposal.workflowRunId()).param("proposal", proposal.proposalId())
+                .param("decision", proposal.status()).param("approved", approved).update();
+        if (changed != 1) {
+            throw ApiException.conflict("WORKFLOW_CLOSED", "The workflow no longer accepts this decision.");
+        }
+        var detail = Map.of("stepKey", proposal.workflowStepKey(), "proposalId", proposal.proposalId().toString(),
+                "decision", proposal.status());
+        insertEvent(reviewer, proposal.workflowRunId(), approved ? "approval_granted" : "approval_rejected",
+                mapper.valueToTree(detail));
+        audit(reviewer, "WORKFLOW_STEP_" + proposal.status(), "WORKFLOW_RUN", proposal.workflowRunId().toString(), detail);
     }
 
     public void attachCurrentRun(Work work, UUID runId) {
@@ -265,7 +327,7 @@ public class WorkflowRepository {
             WorkSnapshot snapshot = snapshot(work);
             var results = (tools.jackson.databind.node.ObjectNode) mapper.valueToTree(snapshot.stepResults());
             results.set(stepKey, output.deepCopy());
-            int changed = jdbc.sql("update platform_workflow_runs set step_results_json = cast(:results as jsonb), output_json = case when :terminal then cast(:output as jsonb) else output_json end, current_step = :nextStep, current_run_id = null, status = case when :terminal then 'SUCCEEDED' else 'RUNNING' end, lease_owner = null, lease_expires_at = null, next_poll_at = clock_timestamp(), completed_at = case when :terminal then clock_timestamp() else null end, updated_at = clock_timestamp() where workflow_run_id = :id and tenant_id = :tenantId and application_id = :applicationId and status = 'RUNNING' and lease_owner = :owner and lease_epoch = :epoch and lease_expires_at > clock_timestamp() and deadline_at > clock_timestamp()")
+            int changed = jdbc.sql("update platform_workflow_runs set step_results_json = cast(:results as jsonb), output_json = case when :terminal then cast(:output as jsonb) else output_json end, current_step = :nextStep, current_run_id = null, current_proposal_id = null, status = case when :terminal then 'SUCCEEDED' else 'RUNNING' end, lease_owner = null, lease_expires_at = null, next_poll_at = clock_timestamp(), completed_at = case when :terminal then clock_timestamp() else null end, updated_at = clock_timestamp() where workflow_run_id = :id and tenant_id = :tenantId and application_id = :applicationId and status = 'RUNNING' and lease_owner = :owner and lease_epoch = :epoch and lease_expires_at > clock_timestamp() and deadline_at > clock_timestamp()")
                     .param("results", results.toString()).param("output", output.toString()).param("terminal", terminal)
                     .param("nextStep", nextStep).param("id", work.workflowRunId()).param("tenantId", work.tenantId())
                     .param("applicationId", work.applicationId()).param("owner", work.workerId())
@@ -325,30 +387,43 @@ public class WorkflowRepository {
     public Optional<UUID> expire(ExpiredWorkflow expired) {
         return transactions.execute(status -> {
             tenantScope.activate(expired.tenantId(), expired.applicationId());
-            var target = jdbc.sql("""
-                    update platform_workflow_runs set status = 'TIMED_OUT', error_code = 'WORKFLOW_TIMEOUT',
-                        error_message = 'The workflow deadline expired before all steps completed.',
+            var reason = jdbc.sql("""
+                    select case when r.deadline_at <= clock_timestamp() then 'WORKFLOW_TIMEOUT'
+                                when p.expires_at <= clock_timestamp() then 'APPROVAL_EXPIRED'
+                                when t.status <> 'ACTIVE' then 'APPROVAL_TOOL_DISABLED' end
+                      from platform_workflow_runs r
+                      left join platform_tool_proposals p on p.proposal_id = r.current_proposal_id
+                      left join platform_tools t on t.tool_id = p.tool_id
+                     where r.workflow_run_id = :id and r.status in ('QUEUED', 'RUNNING', 'WAITING_APPROVAL')
+                       and (r.deadline_at <= clock_timestamp() or r.status = 'WAITING_APPROVAL')
+                     for update of r
+                    """).param("id", expired.workflowRunId()).query(String.class).optional();
+            if (reason.isEmpty()) {
+                return Optional.empty();
+            }
+            String code = reason.get();
+            boolean disabled = code.equals("APPROVAL_TOOL_DISABLED");
+            var child = jdbc.sql("""
+                    update platform_workflow_runs set status = :status, error_code = :code, error_message = :message,
                         lease_owner = null, lease_expires_at = null, completed_at = clock_timestamp(),
                         updated_at = clock_timestamp()
-                    where workflow_run_id = :id and tenant_id = :tenantId and application_id = :applicationId
-                      and status in ('QUEUED', 'RUNNING') and deadline_at <= clock_timestamp()
-                    returning current_run_id
+                    where workflow_run_id = :id returning current_run_id
                     """)
-                    .param("id", expired.workflowRunId()).param("tenantId", expired.tenantId())
-                    .param("applicationId", expired.applicationId())
-                    .query((row, index) -> Optional.ofNullable(row.getObject("current_run_id", UUID.class))).optional();
-            if (target.isPresent()) {
-                var caller = new Caller(expired.tenantId(), expired.applicationId(), "workflow-worker", Set.of());
-                insertEvent(caller, expired.workflowRunId(), "timed_out",
-                        mapper.createObjectNode().put("errorCode", "WORKFLOW_TIMEOUT"));
-                audit(caller, "WORKFLOW_RUN_TIMED_OUT", "WORKFLOW_RUN", expired.workflowRunId().toString(), Map.of());
-            }
-            return target.orElseGet(Optional::empty);
+                    .param("id", expired.workflowRunId()).param("status", disabled ? "FAILED" : "TIMED_OUT")
+                    .param("code", code).param("message", disabled ? "The approval tool was disabled." :
+                            "The workflow or approval deadline expired.")
+                    .query((row, index) -> Optional.ofNullable(row.getObject("current_run_id", UUID.class))).single();
+            var caller = new Caller(expired.tenantId(), expired.applicationId(), "workflow-worker", Set.of());
+            insertEvent(caller, expired.workflowRunId(), disabled ? "failed" : "timed_out",
+                    mapper.createObjectNode().put("errorCode", code));
+            audit(caller, disabled ? "WORKFLOW_RUN_FAILED" : "WORKFLOW_RUN_TIMED_OUT", "WORKFLOW_RUN",
+                    expired.workflowRunId().toString(), Map.of("errorCode", code));
+            return child;
         });
     }
 
     private WorkflowRunView requireRun(Caller caller, UUID runId) {
-        return jdbc.sql("select r.workflow_run_id, w.workflow_key, w.version, r.event_sequence, r.status, r.current_step, r.current_run_id, r.output_json::text, r.step_results_json::text, r.error_code, r.error_message, r.created_at, r.updated_at, r.completed_at "
+        return jdbc.sql("select r.workflow_run_id, w.workflow_key, w.version, r.event_sequence, r.status, r.current_step, r.current_run_id, r.current_proposal_id, r.output_json::text, r.step_results_json::text, r.error_code, r.error_message, r.created_at, r.updated_at, r.completed_at "
                         + "from platform_workflow_runs r join platform_workflows w on w.workflow_id = r.workflow_id "
                         + "where r.workflow_run_id = :id and r.tenant_id = :tenantId and r.application_id = :applicationId "
                         + "and (:readAll or r.submitted_by = :actor)")
@@ -356,7 +431,7 @@ public class WorkflowRepository {
                 .param("id", runId).param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId())
                 .query((row, index) -> new WorkflowRunView(row.getObject("workflow_run_id", UUID.class), row.getString("workflow_key"),
                         row.getInt("version"), row.getString("status"), row.getInt("current_step"),
-                        row.getObject("current_run_id", UUID.class), nullable(row.getString("output_json")),
+                        row.getObject("current_run_id", UUID.class), row.getObject("current_proposal_id", UUID.class), nullable(row.getString("output_json")),
                         nodeMap(row.getString("step_results_json")), row.getLong("event_sequence"),
                         row.getString("error_code"), row.getString("error_message"),
                         row.getObject("created_at", OffsetDateTime.class).toInstant(),
@@ -433,7 +508,7 @@ public class WorkflowRepository {
 
     public record WorkSnapshot(UUID workflowRunId, UUID workflowId, String tenantId, String applicationId,
                                String submittedBy, String workflowKey, int version, int currentStep,
-                               UUID currentRunId, JsonNode input, Map<String, Object> stepResults,
+                               UUID currentRunId, UUID currentProposalId, JsonNode input, Map<String, Object> stepResults,
                                java.time.Instant deadlineAt) {
     }
 
