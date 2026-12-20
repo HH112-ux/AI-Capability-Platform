@@ -9,6 +9,7 @@ import io.github.hh112ux.platform.common.ApiException;
 import io.github.hh112ux.platform.runtime.JsonSchemaService;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -95,6 +96,25 @@ public class CapabilityService {
             tenantScope.activateTenantWide(caller.tenantId());
             return repository.rollback(caller.tenantId(), applicationId, capabilityId,
                     version, targetBindingRevision, expectedCurrentRevision, caller.subject());
+        });
+    }
+
+    public BindingView candidate(Caller caller, String applicationId, String capabilityId,
+                                 int version, BindingCandidateRequest request) {
+        caller.require("platform.catalog.manage");
+        return transactions.execute(status -> {
+            tenantScope.activateTenantWide(caller.tenantId());
+            return repository.createCandidate(caller.tenantId(), applicationId, capabilityId, version, request, caller.subject());
+        });
+    }
+
+    public BindingView promote(Caller caller, String applicationId, String capabilityId, int version,
+                               BindingPromotionRequest request) {
+        caller.require("platform.catalog.manage");
+        return transactions.execute(status -> {
+            tenantScope.activateTenantWide(caller.tenantId());
+            return repository.promoteCandidate(caller.tenantId(), applicationId, capabilityId, version,
+                    request.candidateBindingRevision(), request.evaluationRunId(), request.expectedCurrentRevision(), caller.subject());
         });
     }
 

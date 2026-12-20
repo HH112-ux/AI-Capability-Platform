@@ -11,7 +11,13 @@ public record EvaluationRunRequest(@NotBlank @Size(max = 128) String datasetKey,
                                    @NotBlank @Size(max = 128) String capabilityId,
                                    @Min(1) int version,
                                    @DecimalMin("0.0") @DecimalMax("1.0") Double minimumScore,
-                                   @Min(5) int timeoutSeconds) {
+                                   @Min(5) int timeoutSeconds,
+                                   @Min(1) Long bindingRevision) {
+    public EvaluationRunRequest(String datasetKey, int datasetRevision, String capabilityId, int version,
+                                double minimumScore, int timeoutSeconds) {
+        this(datasetKey, datasetRevision, capabilityId, version, minimumScore, timeoutSeconds, null);
+    }
+
     public EvaluationRunRequest {
         datasetRevision = datasetRevision <= 0 ? 1 : datasetRevision;
         if (minimumScore == null) {

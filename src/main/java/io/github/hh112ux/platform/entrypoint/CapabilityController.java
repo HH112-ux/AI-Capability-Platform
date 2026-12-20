@@ -9,6 +9,8 @@ import io.github.hh112ux.platform.access.CallerResolver;
 import io.github.hh112ux.platform.catalog.BindingRollbackRequest;
 import io.github.hh112ux.platform.catalog.BindingUpdate;
 import io.github.hh112ux.platform.catalog.BindingView;
+import io.github.hh112ux.platform.catalog.BindingCandidateRequest;
+import io.github.hh112ux.platform.catalog.BindingPromotionRequest;
 import io.github.hh112ux.platform.catalog.CapabilityDescriptor;
 import io.github.hh112ux.platform.catalog.CapabilityRelease;
 import io.github.hh112ux.platform.catalog.CapabilityService;
@@ -113,5 +115,21 @@ public class CapabilityController {
         caller.require("platform.catalog.manage");
         return service.rollback(caller, targetApplicationId, capabilityId, version,
                 request.targetBindingRevision(), request.expectedCurrentRevision());
+    }
+
+    @PostMapping("/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/candidates")
+    public BindingView candidate(@PathVariable String applicationId, @PathVariable String targetApplicationId,
+                                 @PathVariable String capabilityId, @PathVariable @Min(1) int version,
+                                 @Valid @RequestBody BindingCandidateRequest request, Authentication authentication) {
+        return service.candidate(callerResolver.require(applicationId, authentication), targetApplicationId,
+                capabilityId, version, request);
+    }
+
+    @PostMapping("/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/promote")
+    public BindingView promote(@PathVariable String applicationId, @PathVariable String targetApplicationId,
+                               @PathVariable String capabilityId, @PathVariable @Min(1) int version,
+                               @Valid @RequestBody BindingPromotionRequest request, Authentication authentication) {
+        return service.promote(callerResolver.require(applicationId, authentication), targetApplicationId,
+                capabilityId, version, request);
     }
 }

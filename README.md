@@ -56,6 +56,8 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 | `POST` | `/api/v1/apps/{applicationId}/admin/capabilities/releases` | 发布新的内建能力类型版本 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/activate` | 为目标应用启用新的绑定修订 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/rollback` | 回滚到指定绑定修订 |
+| `POST` | `/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/candidates` | 创建待评测绑定候选 |
+| `POST` | `/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/promote` | 通过评测门禁后提升候选为生效绑定 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/evaluations/datasets` | 创建应用隔离的版本化评测集 |
 | `GET` | `/api/v1/apps/{applicationId}/admin/evaluations/datasets` | 列出评测集版本 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/evaluations/runs` | 固定能力和绑定快照并启动评测 |
@@ -72,7 +74,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 ./mvnw clean verify
 ```
 
-集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚。本地 Colima 上最近一次结果为 15 项测试全部通过，其中 13 项 PostgreSQL 集成测试、2 项输出校验单元测试。
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁。本地 Colima 上最近一次结果为 16 项测试全部通过，其中 14 项 PostgreSQL 集成测试、2 项输出校验单元测试。
 
 打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
 
@@ -81,10 +83,10 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 - 已交付两个初始能力版本、两个应用、发布接口、应用绑定、激活与回滚、文本生成、结构化提取和字段级证据验证。
 - 已交付同步与异步 Run、数据库队列、Worker 租约、SSE 续读、取消、幂等、输入输出 JSON Schema 验证和结果审计事件。
 - 已交付租户、应用与能力绑定额度预留和结算、追加账本、迟到回执核对、PostgreSQL RLS 和分离的迁移账号。
-- 已交付应用隔离的版本化评测集、评测运行快照、独立评测 Worker、逐样本输出校验、加权得分和最低分发布资格判断。
+- 已交付应用隔离的版本化评测集、评测运行快照、独立评测 Worker、逐样本输出校验、加权得分、最低分发布资格判断和候选绑定 promote 门禁。
 - 模型执行当前由内建文本生成和结构化提取执行器处理。可通过配置选择离线桩或 Spring AI OpenAI chat 适配器。
 - 版本发布只接受两个现有能力类型。执行计划随版本保存，首版执行仍使用对应的固定步骤实现。
 
-文件摄取与知识检索、工具调用、通用工作流与智能体、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。评测服务当前使用精确输出匹配和离线模型桩，人工评分、真实模型质量门槛、自动灰度和绑定激活阻断仍待后续阶段。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
+文件摄取与知识检索、工具调用、通用工作流与智能体、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。评测服务当前使用精确输出匹配和离线模型桩，人工评分、真实模型质量校准和自动灰度仍待后续阶段。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
 
 分阶段架构和目标环境验收要求见[架构与交付状态](docs/architecture.md)。

@@ -101,12 +101,16 @@ public class EvaluationRepository {
     }
 
     public EvaluationRunResponse createRun(Caller caller, String datasetKey, int datasetRevision,
-                                           String capabilityId, int version, double minimumScore, int timeoutSeconds) {
+                                           String capabilityId, int version, double minimumScore, int timeoutSeconds,
+                                           Long requestedBindingRevision) {
         return transactions.execute(status -> {
             tenantScope.activate(caller);
             DatasetSnapshot dataset = dataset(caller, datasetKey, datasetRevision).orElseThrow(() ->
                     ApiException.notFound("EVALUATION_DATASET_NOT_FOUND", "The evaluation dataset is unavailable."));
-            ApplicationCapability binding = capabilities.requireActive(caller.tenantId(), caller.applicationId(), capabilityId, version);
+            ApplicationCapability binding = requestedBindingRevision == null
+                    ? capabilities.requireActive(caller.tenantId(), caller.applicationId(), capabilityId, version)
+                    : capabilities.bindingRevision(caller.tenantId(), caller.applicationId(), capabilityId, version,
+                    requestedBindingRevision);
             UUID runId = UUID.randomUUID();
             jdbc.sql("insert into platform_evaluation_runs (evaluation_run_id, tenant_id, application_id, dataset_id, capability_id, capability_version, binding_revision, contract_hash, total_cases, minimum_score, deadline_at, created_by) "
                             + "values (:id, :tenantId, :applicationId, :datasetId, :capabilityId, :version, :bindingRevision, :contractHash, :total, :minimum, clock_timestamp() + make_interval(secs => :timeout), :actor)")

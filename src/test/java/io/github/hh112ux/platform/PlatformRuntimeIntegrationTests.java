@@ -21,6 +21,8 @@ import java.util.concurrent.Executors;
 import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.access.TenantScope;
 import io.github.hh112ux.platform.catalog.BindingRollbackRequest;
+import io.github.hh112ux.platform.catalog.BindingCandidateRequest;
+import io.github.hh112ux.platform.catalog.BindingPromotionRequest;
 import io.github.hh112ux.platform.catalog.BindingUpdate;
 import io.github.hh112ux.platform.catalog.CapabilityKind;
 import io.github.hh112ux.platform.catalog.CapabilityRepository;
@@ -362,6 +364,37 @@ class PlatformRuntimeIntegrationTests {
         var expired = evaluations.get(caller, run.evaluationRunId());
         assertEquals("TIMED_OUT", expired.status());
         assertEquals("EVALUATION_TIMEOUT", expired.errorCode());
+    }
+
+    @Test
+    void candidateBindingRequiresPassingEvaluationBeforePromotion() throws Exception {
+        var caller = callerWithRunRead();
+        var current = scoped(() -> capabilities.active(TENANT, "product-a", "text-generation", 1).orElseThrow());
+        var candidate = capabilityService.candidate(caller, "product-a", "text-generation", 1,
+                new BindingCandidateRequest("local-deterministic", "local-deterministic",
+                        "Candidate evaluation prompt", 2048, 50000000, 50000000, 60));
+        assertEquals("CANDIDATE", candidate.status());
+        assertEquals(current.revision() + 1, candidate.revision());
+        assertEquals("ACTIVE", scoped(() -> capabilities.active(TENANT, "product-a", "text-generation", 1)
+                .orElseThrow().status()));
+
+        String key = "candidate-evaluation-" + UUID.randomUUID();
+        var dataset = evaluations.createDataset(caller, new EvaluationDatasetRequest(key, "candidate gate", List.of(
+                new io.github.hh112ux.platform.evaluation.EvaluationCaseRequest(
+                        mapper.readTree("{\"text\":\"candidate\"}"),
+                        mapper.readTree("{\"text\":\"离线模型桩已收到请求：candidate\"}"), "COMPLETE", 1))));
+        var evaluation = evaluations.start(caller, new EvaluationRunRequest(dataset.datasetKey(), 1,
+                "text-generation", 1, 0.8, 60, candidate.bindingRevision()));
+        var work = evaluationRepository.claim("candidate-evaluation-worker", 30).orElseThrow();
+        evaluations.execute(work, "candidate-evaluation-worker");
+        assertTrue(evaluations.get(caller, evaluation.evaluationRunId()).eligible());
+
+        var promoted = capabilityService.promote(caller, "product-a", "text-generation", 1,
+                new BindingPromotionRequest(candidate.bindingRevision(), evaluation.evaluationRunId(), current.revision()));
+        assertEquals("ACTIVE", promoted.status());
+        assertEquals(candidate.bindingRevision(), promoted.bindingRevision());
+        assertEquals(candidate.bindingRevision(), scoped(() -> capabilities.active(TENANT, "product-a", "text-generation", 1)
+                .orElseThrow().bindingRevision()));
     }
 
     @Test

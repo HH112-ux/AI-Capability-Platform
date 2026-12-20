@@ -85,7 +85,7 @@ public class EvaluationService {
                 }
             }
             return repository.createRun(caller, request.datasetKey(), request.datasetRevision(), request.capabilityId(),
-                    request.version(), request.minimumScore(), request.timeoutSeconds());
+                    request.version(), request.minimumScore(), request.timeoutSeconds(), request.bindingRevision());
         });
     }
 

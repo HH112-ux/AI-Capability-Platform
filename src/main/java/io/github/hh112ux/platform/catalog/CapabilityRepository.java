@@ -173,6 +173,24 @@ public class CapabilityRepository {
     @Transactional
     public BindingView activate(String tenantId, String applicationId, String capabilityId,
                                 int version, BindingUpdate update, String actor) {
+        return insertBinding(tenantId, applicationId, capabilityId, version, update.textModel(),
+                update.extractionModel(), update.systemPrompt(), update.maximumOutputTokens(), update.budgetLimit(),
+                update.dailyBudgetLimit(), update.timeoutSeconds(), update.expectedRevision(), "ACTIVE", actor);
+    }
+
+    @Transactional
+    public BindingView createCandidate(String tenantId, String applicationId, String capabilityId,
+                                       int version, BindingCandidateRequest request, String actor) {
+        ApplicationCapability active = requireActive(tenantId, applicationId, capabilityId, version);
+        return insertBinding(tenantId, applicationId, capabilityId, version, request.textModel(),
+                request.extractionModel(), request.systemPrompt(), request.maximumOutputTokens(), request.budgetLimit(),
+                request.dailyBudgetLimit(), request.timeoutSeconds(), active.revision(), "CANDIDATE", actor);
+    }
+
+    private BindingView insertBinding(String tenantId, String applicationId, String capabilityId,
+                                      int version, String textModel, String extractionModel, String systemPrompt,
+                                      int maximumOutputTokens, long budgetLimit, long dailyBudgetLimit,
+                                      int timeoutSeconds, int expectedRevision, String status, String actor) {
         tenantScope.activateTenantWide(tenantId);
         CapabilityRelease release = release(tenantId, capabilityId, version).orElseThrow(() ->
                 ApiException.notFound("VERSION_NOT_FOUND", "The capability version is not published."));
@@ -181,39 +199,87 @@ public class CapabilityRepository {
                         "and application_id = :applicationId and capability_id = :capabilityId and version = :version")
                 .param("tenantId", tenantId).param("applicationId", applicationId)
                 .param("capabilityId", capabilityId).param("version", version).query(Long.class).single();
-        String contractHash = sha256(serialize(Map.of("releaseHash", release.contentHash(), "binding", update)));
+        var bindingDefinition = Map.of("textModel", textModel, "extractionModel", extractionModel,
+                "systemPrompt", systemPrompt, "maximumOutputTokens", maximumOutputTokens,
+                "budgetLimit", budgetLimit, "dailyBudgetLimit", dailyBudgetLimit, "timeoutSeconds", timeoutSeconds);
+        String contractHash = sha256(serialize(Map.of("releaseHash", release.contentHash(), "binding", bindingDefinition)));
 
-        int changed = jdbc.sql("update application_capability_bindings set status = 'SUPERSEDED' " +
+        int changed = "ACTIVE".equals(status) ? jdbc.sql("update application_capability_bindings set status = 'SUPERSEDED' " +
                         "where tenant_id = :tenantId and application_id = :applicationId " +
                         "and capability_id = :capabilityId and status = 'ACTIVE' " +
                         "and revision = :expectedRevision")
                 .param("tenantId", tenantId).param("applicationId", applicationId)
-                .param("capabilityId", capabilityId).param("expectedRevision", update.expectedRevision()).update();
-        if (changed == 0 && update.expectedRevision() != 0) {
+                .param("capabilityId", capabilityId).param("expectedRevision", expectedRevision).update() : 0;
+        if ("ACTIVE".equals(status) && changed == 0 && expectedRevision != 0) {
             throw ApiException.conflict("BINDING_REVISION_CONFLICT", "The active binding changed. Read it again before updating.");
         }
 
         jdbc.sql("insert into application_capability_bindings (tenant_id, application_id, capability_id, version, " +
                         "binding_revision, status, text_model, extraction_model, system_prompt, maximum_output_tokens, " +
                         "budget_limit, daily_budget_limit, timeout_seconds, contract_hash, revision, activated_by, updated_by) " +
-                        "values (:tenantId, :applicationId, :capabilityId, :version, :bindingRevision, 'ACTIVE', " +
+                        "values (:tenantId, :applicationId, :capabilityId, :version, :bindingRevision, :status, " +
                         ":textModel, :extractionModel, :systemPrompt, :maximumOutputTokens, :budgetLimit, " +
                         ":dailyBudgetLimit, :timeoutSeconds, :contractHash, :revision, :actor, :actor)")
                 .param("tenantId", tenantId).param("applicationId", applicationId)
                 .param("capabilityId", capabilityId).param("version", version).param("bindingRevision", revision)
-                .param("textModel", update.textModel()).param("extractionModel", update.extractionModel())
-                .param("systemPrompt", update.systemPrompt()).param("maximumOutputTokens", update.maximumOutputTokens())
-                .param("budgetLimit", update.budgetLimit()).param("dailyBudgetLimit", update.dailyBudgetLimit())
-                .param("timeoutSeconds", update.timeoutSeconds()).param("contractHash", contractHash)
-                .param("revision", update.expectedRevision() + 1).param("actor", actor).update();
+                .param("status", status).param("textModel", textModel).param("extractionModel", extractionModel)
+                .param("systemPrompt", systemPrompt).param("maximumOutputTokens", maximumOutputTokens)
+                .param("budgetLimit", budgetLimit).param("dailyBudgetLimit", dailyBudgetLimit)
+                .param("timeoutSeconds", timeoutSeconds).param("contractHash", contractHash)
+                .param("revision", expectedRevision + 1).param("actor", actor).update();
         jdbc.sql("insert into platform_audit_events (tenant_id, application_id, actor, action, resource_type, resource_id, detail) " +
-                        "values (:tenantId, :applicationId, :actor, 'BINDING_ACTIVATED', 'CAPABILITY', :resourceId, " +
+                        "values (:tenantId, :applicationId, :actor, :action, 'CAPABILITY', :resourceId, " +
                         "jsonb_build_object('version', :version, 'bindingRevision', :bindingRevision, 'contractHash', :contractHash))")
                 .param("tenantId", tenantId).param("applicationId", applicationId).param("actor", actor)
-                .param("resourceId", capabilityId).param("version", version)
+                .param("resourceId", capabilityId).param("action", "ACTIVE".equals(status) ? "BINDING_ACTIVATED" : "BINDING_CANDIDATE_CREATED").param("version", version)
                 .param("bindingRevision", revision).param("contractHash", contractHash).update();
-        ApplicationCapability active = requireActive(tenantId, applicationId, capabilityId, version);
-        return view(active);
+        ApplicationCapability binding = "ACTIVE".equals(status) ? requireActive(tenantId, applicationId, capabilityId, version)
+                : bindingRevision(tenantId, applicationId, capabilityId, version, revision);
+        return view(binding);
+    }
+
+    @Transactional
+    public BindingView promoteCandidate(String tenantId, String applicationId, String capabilityId,
+                                        int version, long candidateRevision, java.util.UUID evaluationRunId,
+                                        int expectedCurrentRevision, String actor) {
+        tenantScope.activateTenantWide(tenantId);
+        ApplicationCapability candidate = bindingRevision(tenantId, applicationId, capabilityId, version, candidateRevision);
+        if (!"CANDIDATE".equals(candidate.status())) {
+            throw ApiException.conflict("BINDING_NOT_CANDIDATE", "Only a candidate binding can be promoted.");
+        }
+        EvaluationGate evaluation = jdbc.sql("select status, weighted_score, minimum_score, binding_revision from platform_evaluation_runs "
+                        + "where evaluation_run_id = :id and tenant_id = :tenantId and application_id = :applicationId "
+                        + "and capability_id = :capabilityId and capability_version = :version")
+                .param("id", evaluationRunId).param("tenantId", tenantId).param("applicationId", applicationId)
+                .param("capabilityId", capabilityId).param("version", version).query((row, index) -> new EvaluationGate(
+                        row.getString("status"), row.getBigDecimal("weighted_score"),
+                        row.getBigDecimal("minimum_score"), row.getLong("binding_revision")))
+                .optional().orElseThrow(() ->
+                        ApiException.notFound("EVALUATION_RUN_NOT_FOUND", "The evaluation run is unavailable."));
+        if (!"SUCCEEDED".equals(evaluation.status())
+                || evaluation.bindingRevision() != candidateRevision
+                || evaluation.score() == null
+                || evaluation.score().compareTo(evaluation.minimumScore()) < 0) {
+            throw ApiException.conflict("EVALUATION_GATE_FAILED", "The candidate has not passed its evaluation gate.");
+        }
+        int changed = jdbc.sql("update application_capability_bindings set status = 'SUPERSEDED' where tenant_id = :tenantId and application_id = :applicationId and capability_id = :capabilityId and status = 'ACTIVE' and revision = :revision")
+                .param("tenantId", tenantId).param("applicationId", applicationId).param("capabilityId", capabilityId)
+                .param("revision", expectedCurrentRevision).update();
+        if (changed != 1) {
+            throw ApiException.conflict("BINDING_REVISION_CONFLICT", "The active binding changed. Read it again before promoting.");
+        }
+        jdbc.sql("update application_capability_bindings set status = 'ACTIVE', revision = :revision, activated_at = clock_timestamp(), activated_by = :actor, updated_by = :actor where tenant_id = :tenantId and application_id = :applicationId and capability_id = :capabilityId and version = :version and binding_revision = :bindingRevision")
+                .param("revision", expectedCurrentRevision + 1).param("actor", actor).param("tenantId", tenantId)
+                .param("applicationId", applicationId).param("capabilityId", capabilityId).param("version", version)
+                .param("bindingRevision", candidateRevision).update();
+        jdbc.sql("insert into platform_audit_events (tenant_id, application_id, actor, action, resource_type, resource_id, detail) values (:tenantId, :applicationId, :actor, 'BINDING_PROMOTED', 'CAPABILITY', :resourceId, jsonb_build_object('candidateBindingRevision', :candidateRevision, 'evaluationRunId', :evaluationRunId))")
+                .param("tenantId", tenantId).param("applicationId", applicationId).param("actor", actor).param("resourceId", capabilityId)
+                .param("candidateRevision", candidateRevision).param("evaluationRunId", evaluationRunId.toString()).update();
+        return view(bindingRevision(tenantId, applicationId, capabilityId, version, candidateRevision));
+    }
+
+    private record EvaluationGate(String status, java.math.BigDecimal score,
+                                  java.math.BigDecimal minimumScore, long bindingRevision) {
     }
 
     @Transactional
@@ -264,7 +330,7 @@ public class CapabilityRepository {
     }
 
     private BindingView view(ApplicationCapability binding) {
-        return new BindingView(binding.revision(), binding.status(), binding.contractHash(), binding.textModel(),
+        return new BindingView(binding.bindingRevision(), binding.revision(), binding.status(), binding.contractHash(), binding.textModel(),
                 binding.extractionModel(), binding.maximumOutputTokens(), binding.budgetLimit(),
                 binding.dailyBudgetLimit(), binding.dailyBudgetSpent(), binding.timeoutSeconds(),
                 binding.activatedAt(), binding.activatedBy());
