@@ -91,6 +91,19 @@ public class CapabilityRepository {
                 ApiException.notFound("VERSION_NOT_FOUND", "The capability version is not available to this application."));
     }
 
+    public ApplicationCapability bindingRevision(String tenantId, String applicationId,
+                                                 String capabilityId, int version, long bindingRevision) {
+        return jdbc.sql("select b.*, r.content_hash from application_capability_bindings b "
+                        + "join capability_releases r using (tenant_id, capability_id, version) "
+                        + "where b.tenant_id = :tenantId and b.application_id = :applicationId "
+                        + "and b.capability_id = :capabilityId and b.version = :version "
+                        + "and b.binding_revision = :bindingRevision")
+                .param("tenantId", tenantId).param("applicationId", applicationId)
+                .param("capabilityId", capabilityId).param("version", version)
+                .param("bindingRevision", bindingRevision).query(BINDING_MAPPER).optional().orElseThrow(() ->
+                        ApiException.notFound("BINDING_REVISION_NOT_FOUND", "The evaluation binding snapshot is unavailable."));
+    }
+
     public List<CapabilityRelease> publishedForTenant(String tenantId) {
         return releases(tenantId);
     }

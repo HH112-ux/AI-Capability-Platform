@@ -13,6 +13,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Set;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -25,6 +26,11 @@ import io.github.hh112ux.platform.catalog.CapabilityKind;
 import io.github.hh112ux.platform.catalog.CapabilityRepository;
 import io.github.hh112ux.platform.catalog.CapabilityService;
 import io.github.hh112ux.platform.catalog.PublishRequest;
+import io.github.hh112ux.platform.evaluation.EvaluationCaseResult;
+import io.github.hh112ux.platform.evaluation.EvaluationDatasetRequest;
+import io.github.hh112ux.platform.evaluation.EvaluationRunRequest;
+import io.github.hh112ux.platform.evaluation.EvaluationRepository;
+import io.github.hh112ux.platform.evaluation.EvaluationService;
 import io.github.hh112ux.platform.runtime.RunRepository;
 import io.github.hh112ux.platform.runtime.RunRequest;
 import io.github.hh112ux.platform.runtime.RunSnapshot;
@@ -79,6 +85,12 @@ class PlatformRuntimeIntegrationTests {
 
     @Autowired
     CapabilityService capabilityService;
+
+    @Autowired
+    EvaluationService evaluations;
+
+    @Autowired
+    EvaluationRepository evaluationRepository;
 
     @Autowired
     CapabilityRepository capabilities;
@@ -270,6 +282,86 @@ class PlatformRuntimeIntegrationTests {
         assertEquals(java.util.List.of("product-a"), scoped(() -> jdbc.sql("select application_id from platform_applications")
                 .query(String.class).list()));
         assertEquals(0L, jdbc.sql("select count(*) from platform_applications").query(Long.class).single().longValue());
+    }
+
+    @Test
+    void evaluationDatasetRunsThroughWorkerAndStoresPerCaseResults() throws Exception {
+        var caller = callerWithRunRead();
+        var request = new EvaluationDatasetRequest("text-smoke-" + UUID.randomUUID(), "text generation smoke",
+                List.of(new io.github.hh112ux.platform.evaluation.EvaluationCaseRequest(
+                        mapper.readTree("{\"text\":\"evaluation case\"}"),
+                        mapper.readTree("{\"text\":\"离线模型桩已收到请求：evaluation case\"}"),
+                        "COMPLETE", 1)));
+        var dataset = evaluations.createDataset(caller, request);
+        assertEquals(1, dataset.revision());
+        var run = evaluations.start(caller, new EvaluationRunRequest(dataset.datasetKey(), 1,
+                "text-generation", 1, 0.8, 60));
+        assertEquals("QUEUED", run.status());
+        EvaluationRepository.EvaluationWork work = evaluationRepository.claim("evaluation-test-worker", 30).orElseThrow();
+        evaluations.execute(work, "evaluation-test-worker");
+        var completed = evaluations.get(caller, run.evaluationRunId());
+        assertEquals("SUCCEEDED", completed.status());
+        assertEquals(1, completed.passedCases());
+        assertEquals(1.0, completed.weightedScore());
+        assertTrue(completed.eligible());
+        List<EvaluationCaseResult> results = evaluations.results(caller, run.evaluationRunId());
+        assertEquals(1, results.size());
+        assertEquals("PASSED", results.get(0).status());
+    }
+
+    @Test
+    void evaluationDatasetsAreVersionedAndApplicationScoped() throws Exception {
+        var caller = callerWithRunRead();
+        String key = "versioned-" + UUID.randomUUID();
+        var first = evaluations.createDataset(caller, new EvaluationDatasetRequest(key, "first", List.of(
+                new io.github.hh112ux.platform.evaluation.EvaluationCaseRequest(
+                        mapper.readTree("{\"text\":\"one\"}"), mapper.readTree("{\"text\":\"离线模型桩已收到请求：one\"}"), "COMPLETE", 1))));
+        var second = evaluations.createDataset(caller, new EvaluationDatasetRequest(key, "second", List.of(
+                new io.github.hh112ux.platform.evaluation.EvaluationCaseRequest(
+                        mapper.readTree("{\"text\":\"two\"}"), mapper.readTree("{\"text\":\"离线模型桩已收到请求：two\"}"), "COMPLETE", 1))));
+        assertEquals(1, first.revision());
+        assertEquals(2, second.revision());
+        assertEquals(2, evaluations.datasets(caller).stream().filter(dataset -> dataset.datasetKey().equals(key)).count());
+        assertEquals(0, evaluations.datasets(new Caller(TENANT, "product-b", "other", Set.of("platform.catalog.manage")))
+                .stream().filter(dataset -> dataset.datasetKey().equals(key)).count());
+    }
+
+    @Test
+    void evaluationAdminApiCanPublishAndOrdinaryApplicationIsDenied() throws Exception {
+        String key = "http-evaluation-" + UUID.randomUUID();
+        String body = "{\"datasetKey\":\"" + key + "\",\"description\":\"HTTP smoke\",\"cases\":[{\"input\":{\"text\":\"hello\"},\"expectedOutput\":{\"text\":\"离线模型桩已收到请求：hello\"},\"expectedOutcome\":\"COMPLETE\",\"weight\":1}]}";
+        HttpRequest create = HttpRequest.newBuilder(uri("/api/v1/apps/product-a/admin/evaluations/datasets"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+        HttpResponse<String> created = HTTP.send(create, HttpResponse.BodyHandlers.ofString());
+        assertEquals(201, created.statusCode(), created.body());
+        assertEquals(1, mapper.readTree(created.body()).path("revision").asInt());
+
+        HttpRequest list = HttpRequest.newBuilder(uri("/api/v1/apps/product-a/admin/evaluations/datasets"))
+                .GET().build();
+        HttpResponse<String> listed = HTTP.send(list, HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, listed.statusCode(), listed.body());
+        assertTrue(listed.body().contains(key));
+
+        HttpRequest denied = HttpRequest.newBuilder(uri("/api/v1/apps/product-b/admin/evaluations/datasets"))
+                .GET().build();
+        assertEquals(403, HTTP.send(denied, HttpResponse.BodyHandlers.ofString()).statusCode());
+    }
+
+    @Test
+    void expiredQueuedEvaluationBecomesTimedOut() throws Exception {
+        var caller = callerWithRunRead();
+        String key = "expired-evaluation-" + UUID.randomUUID();
+        var dataset = evaluations.createDataset(caller, new EvaluationDatasetRequest(key, "expired", List.of(
+                new io.github.hh112ux.platform.evaluation.EvaluationCaseRequest(
+                        mapper.readTree("{\"text\":\"timeout\"}"), mapper.readTree("{\"text\":\"离线模型桩已收到请求：timeout\"}"), "COMPLETE", 1))));
+        var run = evaluations.start(caller, new EvaluationRunRequest(dataset.datasetKey(), 1, "text-generation", 1, 0.8, 60));
+        scoped(() -> jdbc.sql("update platform_evaluation_runs set deadline_at = clock_timestamp() - interval '1 second' where evaluation_run_id = :id")
+                .param("id", run.evaluationRunId()).update());
+        assertEquals(1, evaluationRepository.expireRuns());
+        var expired = evaluations.get(caller, run.evaluationRunId());
+        assertEquals("TIMED_OUT", expired.status());
+        assertEquals("EVALUATION_TIMEOUT", expired.errorCode());
     }
 
     @Test
