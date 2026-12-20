@@ -44,6 +44,18 @@ public class RunService {
 
     public RunRepository.EnqueueResult submit(Caller caller, String capabilityId, int version,
                                               String idempotencyKey, RunRequest request) {
+        return submit(caller, capabilityId, version, idempotencyKey, request, null);
+    }
+
+    public RunRepository.EnqueueResult submitPinned(Caller caller, String capabilityId, int version,
+                                                    String idempotencyKey, RunRequest request,
+                                                    long expectedBindingRevision) {
+        return submit(caller, capabilityId, version, idempotencyKey, request, expectedBindingRevision);
+    }
+
+    private RunRepository.EnqueueResult submit(Caller caller, String capabilityId, int version,
+                                               String idempotencyKey, RunRequest request,
+                                               Long expectedBindingRevision) {
         caller.require("runs.create");
         String text = request.input() == null ? "" : request.input().path("text").asString("");
         if (request.input() == null || request.input().isNull()
@@ -52,7 +64,8 @@ public class RunService {
         }
         validateOptions(request.options());
         try (QuotaService.Reservation ignored = quotas.reserve(properties.runTimeout())) {
-            return repository.enqueue(caller, capabilityId, version, idempotencyKey, request, billing.currency());
+            return repository.enqueue(caller, capabilityId, version, idempotencyKey, request, billing.currency(),
+                    expectedBindingRevision);
         }
     }
 

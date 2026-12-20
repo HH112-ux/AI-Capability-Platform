@@ -26,12 +26,19 @@ public class CallerResolver {
             if (application == null) {
                 throw ApiException.notFound("APPLICATION_NOT_FOUND", "The application is not registered.");
             }
-            Set<String> scopes = new HashSet<>(Set.of("runs.create", "runs.read", "capabilities.read"));
+            Set<String> scopes = new HashSet<>(Set.of("runs.create", "runs.read", "capabilities.read",
+                    "knowledge.read", "tools.read", "tools.execute", "tools.propose", "workflows.read", "workflows.run"));
             scopes.add("run_owner_only");
             scopes.addAll(application.scopes());
             if (application.admin()) {
                 scopes.add("platform.catalog.manage");
                 scopes.add("runs.read.all");
+                scopes.add("knowledge.manage");
+                scopes.add("tools.manage");
+                scopes.add("tools.review");
+                scopes.add("workflows.manage");
+                scopes.add("workflows.read.all");
+                scopes.add("workflows.cancel.all");
             }
             return new Caller(application.tenantId(), requestedApplication,
                     "local-development:" + requestedApplication, scopes);

@@ -1,0 +1,92 @@
+package io.github.hh112ux.platform.workflow;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import jakarta.annotation.PreDestroy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+@Component
+@ConditionalOnProperty(name = "platform.runtime.worker-enabled", havingValue = "true", matchIfMissing = true)
+public class WorkflowWorkerService {
+
+    private static final Logger log = LoggerFactory.getLogger(WorkflowWorkerService.class);
+    private final WorkflowRepository repository;
+    private final WorkflowService workflows;
+    private final WorkflowProperties properties;
+    private final String workerId;
+    private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+    private final Semaphore permits = new Semaphore(4, true);
+    private final AtomicBoolean accepting = new AtomicBoolean(true);
+
+    public WorkflowWorkerService(WorkflowRepository repository, WorkflowService workflows,
+                                 WorkflowProperties properties,
+                                 @Value("${HOSTNAME:local-worker}") String hostname) {
+        this.repository = repository;
+        this.workflows = workflows;
+        this.properties = properties;
+        this.workerId = hostname + "-workflow-" + java.util.UUID.randomUUID().toString().substring(0, 8);
+    }
+
+    @Scheduled(fixedDelayString = "${platform.workflow.poll-interval-milliseconds:1000}")
+    void poll() {
+        if (!accepting.get() || !permits.tryAcquire()) {
+            return;
+        }
+        try {
+            var claimed = repository.claim(workerId, properties.leaseSeconds());
+            if (claimed.isEmpty()) {
+                permits.release();
+                return;
+            }
+            executor.execute(() -> execute(claimed.orElseThrow()));
+        } catch (RuntimeException exception) {
+            permits.release();
+            log.error("Workflow worker could not claim a run", exception);
+        }
+    }
+
+    private void execute(WorkflowRepository.Work work) {
+        try {
+            workflows.execute(work);
+        } catch (RuntimeException exception) {
+            log.error("Workflow worker failed workflow run {}", work.workflowRunId(), exception);
+        } finally {
+            permits.release();
+        }
+    }
+
+    @Scheduled(fixedDelayString = "${platform.workflow.poll-interval-milliseconds:1000}")
+    void expireRuns() {
+        if (!accepting.get()) {
+            return;
+        }
+        try {
+            workflows.expireRuns();
+        } catch (RuntimeException exception) {
+            log.error("Workflow deadline processing failed", exception);
+        }
+    }
+
+    @PreDestroy
+    void shutdown() {
+        accepting.set(false);
+        executor.shutdown();
+        try {
+            if (!executor.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS)) {
+                executor.shutdownNow();
+                executor.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS);
+            }
+        } catch (InterruptedException exception) {
+            executor.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
+    }
+}

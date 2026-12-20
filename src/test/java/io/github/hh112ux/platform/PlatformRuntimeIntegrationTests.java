@@ -33,6 +33,28 @@ import io.github.hh112ux.platform.evaluation.EvaluationDatasetRequest;
 import io.github.hh112ux.platform.evaluation.EvaluationRunRequest;
 import io.github.hh112ux.platform.evaluation.EvaluationRepository;
 import io.github.hh112ux.platform.evaluation.EvaluationService;
+import io.github.hh112ux.platform.knowledge.KnowledgeDocumentRequest;
+import io.github.hh112ux.platform.knowledge.KnowledgeIndexActivationRequest;
+import io.github.hh112ux.platform.knowledge.KnowledgeRepository;
+import io.github.hh112ux.platform.knowledge.KnowledgeSearchRequest;
+import io.github.hh112ux.platform.knowledge.KnowledgeService;
+import io.github.hh112ux.platform.knowledge.KnowledgeSpaceRequest;
+import io.github.hh112ux.platform.common.ApiException;
+import io.github.hh112ux.platform.tools.ToolDecisionRequest;
+import io.github.hh112ux.platform.tools.ToolDecisionRequest.Decision;
+import io.github.hh112ux.platform.tools.ToolProposalRequest;
+import io.github.hh112ux.platform.tools.ToolProposalService;
+import io.github.hh112ux.platform.tools.ToolView;
+import io.github.hh112ux.platform.tools.ToolEffect;
+import io.github.hh112ux.platform.tools.ToolInvocationRequest;
+import io.github.hh112ux.platform.tools.ToolRegistrationRequest;
+import io.github.hh112ux.platform.tools.ToolRepository;
+import io.github.hh112ux.platform.tools.ToolService;
+import io.github.hh112ux.platform.workflow.WorkflowRegistrationRequest;
+import io.github.hh112ux.platform.workflow.WorkflowRepository;
+import io.github.hh112ux.platform.workflow.WorkflowRunRequest;
+import io.github.hh112ux.platform.workflow.WorkflowService;
+import io.github.hh112ux.platform.workflow.WorkflowStepRequest;
 import io.github.hh112ux.platform.runtime.RunRepository;
 import io.github.hh112ux.platform.runtime.RunRequest;
 import io.github.hh112ux.platform.runtime.RunSnapshot;
@@ -93,6 +115,27 @@ class PlatformRuntimeIntegrationTests {
 
     @Autowired
     EvaluationRepository evaluationRepository;
+
+    @Autowired
+    KnowledgeService knowledge;
+
+    @Autowired
+    KnowledgeRepository knowledgeRepository;
+
+    @Autowired
+    ToolService tools;
+
+    @Autowired
+    ToolProposalService proposals;
+
+    @Autowired
+    ToolRepository toolRepository;
+
+    @Autowired
+    WorkflowService workflows;
+
+    @Autowired
+    WorkflowRepository workflowRepository;
 
     @Autowired
     CapabilityRepository capabilities;
@@ -395,6 +438,555 @@ class PlatformRuntimeIntegrationTests {
         assertEquals(candidate.bindingRevision(), promoted.bindingRevision());
         assertEquals(candidate.bindingRevision(), scoped(() -> capabilities.active(TENANT, "product-a", "text-generation", 1)
                 .orElseThrow().bindingRevision()));
+    }
+
+    @Test
+    void knowledgeRevisionsAreIndexedWithSourceOffsetsAndDeletionIsImmediate() {
+        var caller = new Caller(TENANT, "product-a", "knowledge-test", Set.of("knowledge.read", "knowledge.manage"));
+        String spaceKey = "orders-" + UUID.randomUUID();
+        var space = knowledge.createSpace(caller, new KnowledgeSpaceRequest(spaceKey, "Order operations"));
+        assertEquals(1, space.activeIndexRevision());
+        var first = knowledge.upsertDocument(caller, spaceKey, new KnowledgeDocumentRequest(
+                "policies/order-1", "Cancellation policy", "https://example.test/orders/1",
+                "An order can be cancelled before fulfilment."));
+        assertEquals(1, first.revision());
+        var hits = knowledge.search(caller, spaceKey, new KnowledgeSearchRequest("cancelled", 10));
+        assertEquals(1, hits.size());
+        assertEquals(first.documentId(), hits.getFirst().documentId());
+        assertEquals(1, hits.getFirst().documentRevision());
+        assertEquals(first.title(), knowledge.documents(caller, spaceKey).getFirst().title());
+        var duplicate = knowledge.upsertDocument(caller, spaceKey, new KnowledgeDocumentRequest(
+                "policies/order-1", "Cancellation policy", "https://example.test/orders/1",
+                "An order can be cancelled before fulfilment."));
+        assertEquals(first.revision(), duplicate.revision());
+        assertTrue(hits.getFirst().startOffset() >= 0);
+        assertTrue(hits.getFirst().endOffset() > hits.getFirst().startOffset());
+
+        var second = knowledge.upsertDocument(caller, spaceKey, new KnowledgeDocumentRequest(
+                "policies/order-1", "Cancellation policy", "https://example.test/orders/1",
+                "An order can be cancelled only before packing."));
+        assertEquals(2, second.revision());
+        var revisedHits = knowledge.search(caller, spaceKey, new KnowledgeSearchRequest("packing", 10));
+        assertTrue(revisedHits.stream().anyMatch(hit -> hit.documentRevision() == 2));
+        assertTrue(revisedHits.stream().allMatch(hit -> hit.startOffset() >= 0 && hit.endOffset() > hit.startOffset()));
+        assertTrue(knowledge.search(caller, spaceKey, new KnowledgeSearchRequest("fulfilment", 10)).isEmpty());
+
+        knowledge.deleteDocument(caller, spaceKey, "policies/order-1");
+        assertTrue(knowledge.search(caller, spaceKey, new KnowledgeSearchRequest("packing", 10)).isEmpty());
+        assertEquals(4, knowledge.spaces(caller).stream().filter(item -> item.spaceKey().equals(spaceKey))
+                .findFirst().orElseThrow().activeIndexRevision());
+        knowledge.activateIndex(caller, spaceKey, 2, new KnowledgeIndexActivationRequest(4));
+        assertTrue(knowledge.search(caller, spaceKey, new KnowledgeSearchRequest("fulfilment", 10)).isEmpty(),
+                "A rolled-back index must still hide a currently deleted document.");
+        assertTrue(knowledge.search(caller, spaceKey, new KnowledgeSearchRequest("packing", 10)).isEmpty());
+
+        var concurrentActivation = assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+                () -> knowledge.activateIndex(caller, spaceKey, 1, new KnowledgeIndexActivationRequest(4)));
+        assertEquals("KNOWLEDGE_INDEX_CHANGED", concurrentActivation.code());
+
+        var restored = knowledge.upsertDocument(caller, spaceKey, new KnowledgeDocumentRequest(
+                "policies/order-1", "Cancellation policy", "https://example.test/orders/1",
+                "An order can be cancelled before fulfilment."));
+        assertEquals(3, restored.revision());
+        knowledge.activateIndex(caller, spaceKey, 2, new KnowledgeIndexActivationRequest(5));
+        assertTrue(knowledge.search(caller, spaceKey, new KnowledgeSearchRequest("packing", 10)).isEmpty(),
+                "A historical index must not expose an outdated revision of an active document.");
+        assertTrue(knowledge.search(caller, spaceKey, new KnowledgeSearchRequest("fulfilment", 10)).isEmpty(),
+                "A historical index must not expose content from an outdated active revision.");
+    }
+
+    @Test
+    void knowledgeSpaceAndSearchAreApplicationScoped() {
+        var caller = new Caller(TENANT, "product-a", "knowledge-test", Set.of("knowledge.read", "knowledge.manage"));
+        String key = "isolation-" + UUID.randomUUID();
+        knowledge.createSpace(caller, new KnowledgeSpaceRequest(key, "private to product-a"));
+        var otherApplication = new Caller(TENANT, "product-b", "knowledge-other", Set.of("knowledge.read", "knowledge.manage"));
+        assertTrue(knowledge.spaces(otherApplication).stream().noneMatch(space -> space.spaceKey().equals(key)));
+        assertEquals("KNOWLEDGE_SPACE_NOT_FOUND", assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+                () -> knowledge.search(otherApplication, key, new KnowledgeSearchRequest("private", 10))).code());
+    }
+
+    @Test
+    void knowledgeManagementHttpRequiresManageScope() throws Exception {
+        String key = "knowledge-http-" + UUID.randomUUID();
+        HttpRequest create = HttpRequest.newBuilder(uri("/api/v1/apps/product-a/admin/knowledge/spaces"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"spaceKey\":\"" + key + "\",\"description\":\"HTTP\"}"))
+                .build();
+        assertEquals(201, HTTP.send(create, HttpResponse.BodyHandlers.ofString()).statusCode());
+        HttpRequest denied = HttpRequest.newBuilder(uri("/api/v1/apps/product-b/admin/knowledge/spaces"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"spaceKey\":\"" + key + "-other\",\"description\":\"HTTP\"}"))
+                .build();
+        assertEquals(403, HTTP.send(denied, HttpResponse.BodyHandlers.ofString()).statusCode());
+    }
+
+    @Test
+    void readonlyToolsValidateContractsAndSerializeIdempotentInvocations() {
+        var admin = new Caller(TENANT, "product-a", "tool-test", Set.of(
+                "tools.manage", "tools.read", "tools.execute"));
+        String toolKey = "echo-" + UUID.randomUUID().toString().replace('-', 'a');
+        String inputSchema = "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"required\":[\"text\"],\"additionalProperties\":false,\"properties\":{\"text\":{\"type\":\"string\",\"minLength\":1}}}";
+        String outputSchema = inputSchema;
+        var registered = tools.register(admin, new ToolRegistrationRequest(toolKey, "Echo", "Local echo",
+                ToolEffect.READ_ONLY, "stub://echo", inputSchema, outputSchema, 5, 10000));
+        assertEquals(1, registered.version());
+        assertEquals(1, tools.list(admin).stream().filter(tool -> tool.toolKey().equals(toolKey)).count());
+
+        String key = "tool-call-" + UUID.randomUUID();
+        var request = new ToolInvocationRequest(mapper.createObjectNode().put("text", "hello tool"));
+        var first = tools.invoke(admin, toolKey, 1, key, request);
+        assertEquals("SUCCEEDED", first.status());
+        assertEquals("hello tool", first.output().path("text").asString());
+        assertTrue(first.validation().path("valid").asBoolean());
+        var replay = tools.invoke(admin, toolKey, 1, key, request);
+        assertEquals(first.invocationId(), replay.invocationId());
+        assertEquals(first.output(), replay.output());
+
+        var changed = tools.register(admin, new ToolRegistrationRequest(toolKey, "Echo v2", "Local echo revision",
+                ToolEffect.READ_ONLY, "stub://uppercase", inputSchema, outputSchema, 5, 10000));
+        assertEquals(2, changed.version());
+        var oldVersion = tools.invoke(admin, toolKey, 1, "version-one-" + UUID.randomUUID(), request);
+        var newVersion = tools.invoke(admin, toolKey, 2, "version-two-" + UUID.randomUUID(), request);
+        assertEquals("hello tool", oldVersion.output().path("text").asString());
+        assertEquals("HELLO TOOL", newVersion.output().path("text").asString());
+
+        var conflict = assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+                () -> tools.invoke(admin, toolKey, 1, key,
+                        new ToolInvocationRequest(mapper.createObjectNode().put("text", "changed"))));
+        assertEquals("IDEMPOTENCY_CONFLICT", conflict.code());
+
+        var invalid = assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+                () -> tools.invoke(admin, toolKey, 1, "invalid-" + UUID.randomUUID(),
+                        new ToolInvocationRequest(mapper.createObjectNode())));
+        assertEquals("INVALID_TOOL_INPUT", invalid.code());
+
+        assertEquals("RESOURCE_FORBIDDEN", assertThrows(ApiException.class, () -> tools.register(admin,
+                new ToolRegistrationRequest(toolKey + "-write", "Write", "", ToolEffect.WRITE, "stub://echo",
+                        inputSchema, outputSchema, 5, 10000))).code());
+        var proposal = tools.register(admin, new ToolRegistrationRequest(toolKey + "-proposal", "Proposal", "",
+                ToolEffect.PROPOSAL, "stub://echo", inputSchema, outputSchema, 5, 10000));
+        var forbidden = assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+                () -> tools.invoke(admin, proposal.toolKey(), proposal.version(), "proposal-" + UUID.randomUUID(), request));
+        assertEquals("RESOURCE_FORBIDDEN", forbidden.code());
+
+        var sameApplicationOtherSubject = new Caller(TENANT, "product-a", "tool-other-subject", Set.of("tools.read"));
+        assertEquals("TOOL_INVOCATION_NOT_FOUND", assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+                () -> tools.getInvocation(sameApplicationOtherSubject, first.invocationId())).code());
+
+        var other = new Caller(TENANT, "product-b", "tool-other", Set.of("tools.read", "tools.execute"));
+        assertTrue(tools.list(other).stream().noneMatch(tool -> tool.toolKey().equals(toolKey)));
+        assertEquals("TOOL_NOT_FOUND", assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+                () -> tools.get(other, toolKey, 1)).code());
+
+        String retryKey = "tool-retry-" + UUID.randomUUID();
+        var activeTool = tools.get(admin, toolKey, 1);
+        String retryHash = io.github.hh112ux.platform.catalog.CapabilityRepository.sha256(
+                io.github.hh112ux.platform.catalog.CapabilityRepository.canonicalJson(
+                        mapper.createObjectNode().put("toolKey", toolKey).put("version", 1)
+                                .set("input", request.input())));
+        var started = toolRepository.start(admin, activeTool, retryKey, retryHash, request.input());
+        transactions.executeWithoutResult(transaction -> {
+            tenantScope.activate(admin);
+            jdbc.sql("update platform_tool_invocations set lease_expires_at = clock_timestamp() - interval '1 second' "
+                            + "where invocation_id = :id")
+                    .param("id", started.response().invocationId()).update();
+        });
+        var retried = tools.invoke(admin, toolKey, 1, retryKey, request);
+        assertEquals("SUCCEEDED", retried.status());
+        var staleReceipt = assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+                () -> toolRepository.complete(admin, started.response().invocationId(), retried.output(),
+                        retried.validation(), 200, started.leaseEpoch()));
+        assertEquals("TOOL_INVOCATION_STATE_CHANGED", staleReceipt.code());
+
+        String hostDeniedKey = "host-denied-" + UUID.randomUUID().toString().replace('-', 'b');
+        var hostDenied = assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+                () -> tools.register(admin, new ToolRegistrationRequest(hostDeniedKey, "Unapproved host", "",
+                        ToolEffect.READ_ONLY, "https://example.org/api", inputSchema, outputSchema, 5, 10000)));
+        assertEquals("TOOL_HOST_NOT_ALLOWED", hostDenied.code());
+
+        tools.disable(admin, toolKey, 2);
+        assertEquals("TOOL_NOT_FOUND", assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+                () -> tools.get(admin, toolKey, 2)).code());
+    }
+
+    @Test
+    void proposalHttpReviewIsBoundToOriginalParametersAndDoesNotInvokeTool() throws Exception {
+        var tool = registerProposalTool();
+        String path = "/api/v1/apps/product-a/tools/" + tool.toolKey() + "/versions/1/proposals";
+        var request = mapper.createObjectNode().put("target", "ticket-14");
+        request.putObject("input").put("text", "review only");
+        var response = proposalPost(path, request);
+        assertEquals(201, response.statusCode(), response.body());
+        var created = mapper.readTree(response.body());
+        assertEquals("PENDING", created.path("status").asString());
+        assertEquals(created, mapper.readTree(proposalPost(path, request).body()));
+        request.put("target", "ticket-15");
+        assertEquals(409, proposalPost(path, request).statusCode());
+        request.putObject("input");
+        assertEquals(422, proposalPost(path, request).statusCode());
+
+        String resource = "/api/v1/apps/product-a/tools/proposals/" + created.path("proposalId").asString();
+        String decisions = resource + "/decisions";
+        var approval = mapper.createObjectNode().put("decision", "APPROVED").put("requestHash", "0".repeat(64));
+        assertEquals(409, proposalPost(decisions, approval).statusCode());
+        approval.put("requestHash", created.path("requestHash").asString());
+        assertEquals(400, proposalPost(decisions, approval.deepCopy().put("target", "ticket-99")).statusCode());
+        var approved = proposalPost(decisions, approval);
+        assertEquals(200, approved.statusCode(), approved.body());
+        var receipt = mapper.readTree(approved.body());
+        assertEquals("APPROVED", receipt.path("status").asString());
+        assertEquals("ticket-14", receipt.path("target").asString());
+        assertEquals(receipt, mapper.readTree(proposalPost(decisions, approval).body()));
+        assertEquals(409, proposalPost(decisions, approval.put("decision", "REJECTED")).statusCode());
+        var history = HTTP.send(HttpRequest.newBuilder(uri(resource)).GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(receipt, mapper.readTree(history.body()));
+        assertEquals(0L, scoped(() -> jdbc.sql("select count(*) from platform_tool_invocations where tool_id = :id")
+                .param("id", tool.toolId()).query(Long.class).single()));
+        assertEquals(2L, proposalAuditCount(created.path("proposalId").asString()));
+    }
+
+    @Test
+    void proposalReviewRejectsUnauthorizedExpiredAndDisabledRequests() throws Exception {
+        var tool = registerProposalTool();
+        var owner = new Caller(TENANT, "product-a", "owner", Set.of("tools.read", "tools.propose"));
+        var reviewer = new Caller(TENANT, "product-a", "reviewer", Set.of("tools.read", "tools.review", "tools.manage"));
+        var outsider = new Caller(TENANT, "product-a", "other", Set.of("tools.read"));
+        var otherApp = new Caller(TENANT, "product-b", "reviewer", reviewer.scopes());
+        var input = mapper.createObjectNode().put("text", "private");
+        var proposal = proposals.create(owner, tool.toolKey(), 1, "short", new ToolProposalRequest("ticket", input, 1));
+        UUID id = proposal.proposalId();
+        var approval = new ToolDecisionRequest(Decision.APPROVED, proposal.requestHash());
+        assertEquals("RESOURCE_FORBIDDEN", assertThrows(ApiException.class, () -> proposals.decide(owner, id, approval)).code());
+        assertEquals("PROPOSAL_NOT_FOUND", assertThrows(ApiException.class, () -> proposals.get(outsider, id)).code());
+        assertEquals("PROPOSAL_NOT_FOUND", assertThrows(ApiException.class, () -> proposals.decide(otherApp, id, approval)).code());
+        assertEquals("private", proposals.get(reviewer, id).input().path("text").asString());
+        assertFalse(scoped(() -> jdbc.sql("""
+                select has_column_privilege(current_user, 'platform_tool_proposals', 'input_json', 'UPDATE')
+                    or has_table_privilege(current_user, 'platform_tool_proposals', 'DELETE')
+                """).query(Boolean.class).single()));
+        Thread.sleep(1050);
+        assertEquals("EXPIRED", proposals.get(owner, id).status());
+        assertEquals("PROPOSAL_EXPIRED", assertThrows(ApiException.class, () -> proposals.decide(reviewer, id, approval)).code());
+        var pending = proposals.create(owner, tool.toolKey(), 1, "long", new ToolProposalRequest("ticket", input, null));
+        tools.disable(reviewer, tool.toolKey(), 1);
+        assertEquals("DISABLED", proposals.get(owner, pending.proposalId()).status());
+        assertEquals("TOOL_DISABLED", assertThrows(ApiException.class, () -> proposals.decide(reviewer, pending.proposalId(),
+                new ToolDecisionRequest(Decision.APPROVED, pending.requestHash()))).code());
+    }
+
+    @Test
+    void reviewQueueOmitsInputsAndIdenticalProposalsCannotShareApprovals() throws Exception {
+        var tool = registerProposalTool();
+        var owner = new Caller(TENANT, "product-a", "author", Set.of("tools.read", "tools.propose"));
+        var reviewer = new Caller(TENANT, "product-a", "reviewer", Set.of("tools.read", "tools.review"));
+        var request = new ToolProposalRequest("record", mapper.createObjectNode().put("text", "sensitive"), 900);
+        var first = proposals.create(owner, tool.toolKey(), 1, "first", request);
+        var second = proposals.create(owner, tool.toolKey(), 1, "second", request);
+        assertNotEquals(first.requestHash(), second.requestHash());
+        assertEquals("RESOURCE_FORBIDDEN", assertThrows(ApiException.class, () -> proposals.pending(owner, 1)).code());
+        var response = HTTP.send(HttpRequest.newBuilder(uri("/api/v1/apps/product-a/tools/proposals?limit=100"))
+                .GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains(first.proposalId().toString()));
+        assertFalse(response.body().contains("sensitive"));
+        assertFalse(response.body().contains("requestHash"));
+
+        var decision = new ToolDecisionRequest(Decision.APPROVED, first.requestHash());
+        proposals.decide(reviewer, first.proposalId(), decision);
+        assertEquals("PROPOSAL_HASH_MISMATCH", assertThrows(ApiException.class,
+                () -> proposals.decide(reviewer, second.proposalId(), decision)).code());
+        assertEquals(List.of(second.proposalId()), proposals.pending(reviewer, 100).stream()
+                .filter(item -> item.toolKey().equals(tool.toolKey())).map(item -> item.proposalId()).toList());
+        proposals.decide(reviewer, second.proposalId(), new ToolDecisionRequest(Decision.REJECTED, second.requestHash()));
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class, () -> scoped(() ->
+                jdbc.sql("update platform_tool_proposals set decision = 'APPROVED' where proposal_id = :id")
+                        .param("id", second.proposalId()).update()));
+        assertEquals("REJECTED", proposals.get(owner, second.proposalId()).status());
+    }
+
+    @Test
+    void concurrentProposalCreationAndOppositeDecisionsProduceOneReceipt() throws Exception {
+        var tool = registerProposalTool();
+        var owner = new Caller(TENANT, "product-a", "author", Set.of("tools.read", "tools.propose"));
+        var request = new ToolProposalRequest("ticket", mapper.createObjectNode().put("text", "review"), 600);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            CountDownLatch create = new CountDownLatch(1);
+            var attempts = java.util.stream.IntStream.range(0, 4).mapToObj(i -> executor.submit(() -> {
+                create.await();
+                return proposals.create(owner, tool.toolKey(), 1, "same", request);
+            })).toList();
+            create.countDown();
+            var proposal = attempts.getFirst().get();
+            for (var attempt : attempts) {
+                assertEquals(proposal, attempt.get());
+            }
+            CountDownLatch review = new CountDownLatch(1);
+            var decisions = List.of(Decision.APPROVED, Decision.REJECTED).stream().map(choice -> executor.submit(() -> {
+                review.await();
+                var caller = new Caller(TENANT, "product-a", "reviewer-" + choice, Set.of("tools.review", "tools.read"));
+                try {
+                    return proposals.decide(caller, proposal.proposalId(),
+                            new ToolDecisionRequest(choice, proposal.requestHash())).status();
+                } catch (ApiException conflict) {
+                    return conflict.code();
+                }
+            })).toList();
+            review.countDown();
+            var results = Set.of(decisions.getFirst().get(), decisions.getLast().get());
+            var finalState = proposals.get(owner, proposal.proposalId());
+            assertEquals(Set.of(finalState.status(), "PROPOSAL_ALREADY_DECIDED"), results);
+            assertEquals("reviewer-" + finalState.status(), finalState.decidedBy());
+            assertEquals(2L, proposalAuditCount(proposal.proposalId().toString()));
+        }
+    }
+
+    private ToolView registerProposalTool() {
+        String schema = """
+                {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","required":["text"],
+                 "properties":{"text":{"type":"string"}},"additionalProperties":false}
+                """;
+        var admin = new Caller(TENANT, "product-a", "tool-admin", Set.of("tools.manage"));
+        return tools.register(admin, new ToolRegistrationRequest("proposal-" + UUID.randomUUID(), "Review", "",
+                ToolEffect.PROPOSAL, "stub://echo", schema, schema, 5, 10000));
+    }
+
+    private HttpResponse<String> proposalPost(String path, JsonNode body) throws Exception {
+        return HTTP.send(HttpRequest.newBuilder(uri(path)).header("Content-Type", "application/json")
+                .header("Idempotency-Key", "proposal-test").timeout(Duration.ofSeconds(5))
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private long proposalAuditCount(String id) {
+        return scoped(() -> jdbc.sql("""
+                select count(*) from platform_audit_events where resource_type = 'TOOL_PROPOSAL' and resource_id = :id
+                """).param("id", id).query(Long.class).single());
+    }
+
+    @Test
+    void fixedWorkflowChainsPinnedRunsAndResumesFromPersistedStepState() throws Exception {
+        var admin = new Caller(TENANT, "product-a", "workflow-test", Set.of(
+                "workflows.manage", "workflows.read", "workflows.run", "workflows.read.all",
+                "runs.create", "runs.read", "runs.read.all"));
+        var inputSchema = "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"required\":[\"text\"],\"additionalProperties\":false,\"properties\":{\"text\":{\"type\":\"string\",\"minLength\":1}}}";
+        var outputSchema = inputSchema;
+        String workflowKey = "two-step-" + UUID.randomUUID();
+        var workflow = workflows.register(admin, new WorkflowRegistrationRequest(workflowKey, "Two step workflow", "",
+                inputSchema, outputSchema, List.of(
+                new WorkflowStepRequest("first", "text-generation", 1,
+                        mapper.readTree("{\"text\":{\"$from\":\"input.text\"}}")),
+                new WorkflowStepRequest("second", "text-generation", 1,
+                        mapper.readTree("{\"text\":{\"$from\":\"steps.first.text\"}}")))));
+        assertEquals(1, workflow.version());
+        assertEquals(2, workflow.steps().size());
+
+        String idempotencyKey = "workflow-run-" + UUID.randomUUID();
+        var request = new WorkflowRunRequest(mapper.createObjectNode().put("text", "workflow input"));
+        var started = workflows.start(admin, workflowKey, workflow.version(), idempotencyKey, request);
+        assertEquals("QUEUED", started.status());
+        assertEquals(started.workflowRunId(), workflows.start(admin, workflowKey, workflow.version(), idempotencyKey, request)
+                .workflowRunId());
+
+        runWorkflowStep(admin);
+        var waitingForFirstStep = workflows.getRun(admin, started.workflowRunId());
+        assertEquals("RUNNING", waitingForFirstStep.status());
+        assertEquals(0, waitingForFirstStep.currentStep());
+        assertNotNull(waitingForFirstStep.currentRunId());
+        runWorkflowChild(admin);
+        runWorkflowStep(admin);
+
+        var waitingForSecondStep = workflows.getRun(admin, started.workflowRunId());
+        assertEquals(1, waitingForSecondStep.currentStep());
+        assertTrue(waitingForSecondStep.currentRunId() == null);
+        runWorkflowStep(admin);
+        var secondChild = workflows.getRun(admin, started.workflowRunId());
+        assertNotNull(secondChild.currentRunId());
+        runWorkflowChild(admin);
+        runWorkflowStep(admin);
+
+        var completed = workflows.getRun(admin, started.workflowRunId());
+        assertEquals("SUCCEEDED", completed.status());
+        assertTrue(completed.stepResults().containsKey("first"));
+        assertTrue(completed.stepResults().containsKey("second"));
+        var workflowEvents = workflows.events(admin, started.workflowRunId(), 0);
+        assertFalse(workflowEvents.isEmpty());
+        assertEquals("queued", workflowEvents.getFirst().type());
+        assertTrue(workflows.events(admin, started.workflowRunId(), workflowEvents.getFirst().sequence()).stream()
+                .allMatch(event -> event.sequence() > workflowEvents.getFirst().sequence()));
+        assertEquals("INVALID_EVENT_CURSOR", assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+                () -> workflows.events(admin, started.workflowRunId(), Long.MAX_VALUE)).code());
+        HttpResponse<String> eventStream = HTTP.send(HttpRequest.newBuilder(uri(
+                        "/api/v1/apps/product-a/workflows/runs/" + started.workflowRunId() + "/events"))
+                .timeout(Duration.ofSeconds(5)).GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, eventStream.statusCode());
+        assertTrue(eventStream.body().contains("event:queued"));
+        assertTrue(eventStream.body().contains("event:snapshot"));
+        assertEquals(workflowEvents.getLast().sequence(), completed.lastEventId());
+        var eventsUri = uri("/api/v1/apps/product-a/workflows/runs/" + started.workflowRunId() + "/events");
+        var resumed = HTTP.send(HttpRequest.newBuilder(eventsUri).header("Last-Event-ID", "1")
+                .timeout(Duration.ofSeconds(5)).GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertFalse(resumed.body().contains("event:queued"));
+        assertTrue(resumed.body().contains("event:completed"));
+        var invalidCursor = HTTP.send(HttpRequest.newBuilder(eventsUri).header("Last-Event-ID", "9999")
+                .timeout(Duration.ofSeconds(5)).GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(400, invalidCursor.statusCode());
+        var outsider = new Caller(TENANT, "product-a", "workflow-stranger", Set.of("workflows.read"));
+        assertEquals("WORKFLOW_RUN_NOT_FOUND", assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+                () -> workflows.events(outsider, started.workflowRunId(), 0)).code());
+        assertEquals("离线模型桩已收到请求：离线模型桩已收到请求：workflow input",
+                completed.output().path("text").asString());
+
+        var other = new Caller(TENANT, "product-b", "workflow-other", Set.of("workflows.read", "workflows.run"));
+        assertEquals("WORKFLOW_NOT_FOUND", assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+                () -> workflows.get(other, workflowKey, 1)).code());
+    }
+
+    @Test
+    void workflowCompilerRejectsForwardAndUnknownReferences() throws Exception {
+        var admin = new Caller(TENANT, "product-a", "workflow-invalid-test", Set.of("workflows.manage"));
+        var inputSchema = "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"required\":[\"text\"],\"additionalProperties\":false,\"properties\":{\"text\":{\"type\":\"string\"}}}";
+        var outputSchema = inputSchema;
+        var invalid = assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+                () -> workflows.register(admin, new WorkflowRegistrationRequest("invalid-" + UUID.randomUUID(),
+                        "Invalid order", "", inputSchema, outputSchema, List.of(
+                        new WorkflowStepRequest("first", "text-generation", 1,
+                                mapper.createObjectNode().set("text", mapper.createObjectNode().put("$from", "steps.later.text"))),
+                        new WorkflowStepRequest("later", "text-generation", 1,
+                                mapper.createObjectNode().set("text", mapper.createObjectNode().put("$from", "input.missing")))))));
+        assertEquals("INVALID_WORKFLOW_TEMPLATE", invalid.code());
+    }
+
+    @Test
+    void cancellingWorkflowRunCancelsItsAttachedChildRun() throws Exception {
+        var admin = new Caller(TENANT, "product-a", "workflow-cancel", Set.of(
+                "workflows.manage", "workflows.read", "workflows.run", "workflows.read.all",
+                "runs.create", "runs.read", "runs.read.all"));
+        String inputSchema = "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"required\":[\"text\"],\"additionalProperties\":false,\"properties\":{\"text\":{\"type\":\"string\",\"minLength\":1}}}";
+        String workflowKey = "cancel-workflow-" + UUID.randomUUID();
+        var workflow = workflows.register(admin, new WorkflowRegistrationRequest(workflowKey, "Cancel workflow", "",
+                inputSchema, inputSchema, List.of(new WorkflowStepRequest("only", "text-generation", 1,
+                        mapper.readTree("{\"text\":{\"$from\":\"input.text\"}}")))));
+        var started = workflows.start(admin, workflowKey, workflow.version(),
+                "cancel-run-" + UUID.randomUUID(), new WorkflowRunRequest(mapper.createObjectNode().put("text", "cancel me")));
+        runWorkflowStep(admin);
+        var active = workflows.getRun(admin, started.workflowRunId());
+        assertEquals("RUNNING", active.status());
+        UUID childRunId = active.currentRunId();
+        assertNotNull(childRunId);
+
+        var observer = new Caller(TENANT, "product-a", "observer", Set.of(
+                "workflows.run", "workflows.read", "workflows.read.all"));
+        assertEquals("RUNNING", workflows.getRun(observer, started.workflowRunId()).status());
+        assertEquals("WORKFLOW_RUN_NOT_FOUND", assertThrows(ApiException.class,
+                () -> workflows.cancel(observer, started.workflowRunId())).code());
+
+        var cancelled = workflows.cancel(admin, started.workflowRunId());
+        assertEquals("CANCELLED", cancelled.status());
+        assertEquals("WORKFLOW_CANCELLED", cancelled.errorCode());
+        assertEquals("CANCELLED", runService.get(admin, childRunId).status().name());
+
+        HttpResponse<String> idempotent = HTTP.send(HttpRequest.newBuilder(
+                        uri("/api/v1/apps/product-a/workflows/runs/" + started.workflowRunId()))
+                .DELETE().build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, idempotent.statusCode());
+        assertEquals("CANCELLED", mapper.readTree(idempotent.body()).path("status").asString());
+
+        var other = new Caller(TENANT, "product-a", "workflow-cancel-other", Set.of("workflows.run", "runs.create"));
+        assertEquals("WORKFLOW_RUN_NOT_FOUND", assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+                () -> workflows.cancel(other, started.workflowRunId())).code());
+    }
+
+    @Test
+    void cancellationDuringChildAdmissionRollsBackTheRunAndReservation() throws Exception {
+        var owner = new Caller(TENANT, "product-a", "admission-race", Set.of(
+                "workflows.manage", "workflows.read", "workflows.run"));
+        String schema = """
+                {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object",
+                 "required":["text"],"properties":{"text":{"type":"string"}}}
+                """;
+        String key = "admission-" + UUID.randomUUID();
+        var step = new WorkflowStepRequest("first", "text-generation", 1,
+                mapper.readTree("{\"text\":{\"$from\":\"input.text\"}}"));
+        workflows.register(owner, new WorkflowRegistrationRequest(key, "Admission race", "", schema, schema, List.of(step)));
+        var started = workflows.start(owner, key, 1, key, new WorkflowRunRequest(mapper.createObjectNode().put("text", "race")));
+        var work = workflowRepository.claim("blocked-worker", 30).orElseThrow();
+        assertEquals(started.workflowRunId(), work.workflowRunId());
+        long reservations = scoped(() -> jdbc.sql("select count(*) from platform_budget_ledger where entry_type = 'RESERVATION'")
+                .query(Long.class).single());
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var worker = scoped(() -> {
+                // Hold the parent row until the child transaction tries to attach its newly admitted Run.
+                jdbc.sql("select workflow_run_id from platform_workflow_runs where workflow_run_id = :id for update")
+                        .param("id", work.workflowRunId()).query(UUID.class).single();
+                var task = executor.submit(() -> workflows.execute(work));
+                long end = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+                while (!jdbc.sql("""
+                        select exists (select from pg_locks where not granted
+                            and pg_backend_pid() = any(pg_blocking_pids(pid)))
+                        """).query(Boolean.class).single()) {
+                    assertTrue(System.nanoTime() < end && !task.isDone(), "The worker did not reach attachment");
+                    java.util.concurrent.locks.LockSupport.parkNanos(Duration.ofMillis(10).toNanos());
+                }
+                assertEquals("CANCELLED", workflows.cancel(owner, work.workflowRunId()).status());
+                return task;
+            });
+            worker.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        }
+        assertEquals("CANCELLED", workflows.getRun(owner, started.workflowRunId()).status());
+        assertEquals(0L, countRuns("workflow-" + work.workflowRunId() + "-1"));
+        assertEquals(reservations, scoped(() -> jdbc.sql("select count(*) from platform_budget_ledger where entry_type = 'RESERVATION'")
+                .query(Long.class).single()));
+    }
+
+    @Test
+    void workflowDeadlineScannerReadsRestrictedFunctionAliases() throws Exception {
+        var admin = new Caller(TENANT, "product-a", "workflow-expiry", Set.of(
+                "workflows.manage", "workflows.read", "workflows.run", "workflows.read.all"));
+        String schema = "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"required\":[\"text\"],\"additionalProperties\":false,\"properties\":{\"text\":{\"type\":\"string\",\"minLength\":1}}}";
+        String workflowKey = "expiry-workflow-" + UUID.randomUUID();
+        var workflow = workflows.register(admin, new WorkflowRegistrationRequest(workflowKey, "Expiry workflow", "",
+                schema, schema, List.of(new WorkflowStepRequest("only", "text-generation", 1,
+                        mapper.readTree("{\"text\":{\"$from\":\"input.text\"}}")))));
+        var started = workflows.start(admin, workflowKey, workflow.version(),
+                "expiry-run-" + UUID.randomUUID(), new WorkflowRunRequest(mapper.createObjectNode().put("text", "expire me")));
+        var stale = workflowRepository.claim("stale-worker", 30).orElseThrow();
+        scoped(() -> jdbc.sql("update platform_workflow_runs set lease_expires_at = clock_timestamp() - interval '1 second' "
+                        + "where workflow_run_id = :id")
+                .param("id", started.workflowRunId()).update());
+        runWorkflowStep(admin);
+        var childId = workflows.getRun(admin, started.workflowRunId()).currentRunId();
+        assertNotNull(childId);
+        workflows.execute(stale);
+        assertEquals("QUEUED", runStatus(childId).path("status").asString());
+
+        scoped(() -> jdbc.sql("update platform_workflow_runs set deadline_at = clock_timestamp() - interval '1 second' "
+                        + "where workflow_run_id = :id")
+                .param("id", started.workflowRunId()).update());
+
+        workflows.expireRuns();
+
+        var expired = workflows.getRun(admin, started.workflowRunId());
+        assertEquals("TIMED_OUT", expired.status());
+        assertEquals("WORKFLOW_TIMEOUT", expired.errorCode());
+        workflows.expireRuns();
+        assertEquals("CANCELLED", runStatus(childId).path("status").asString());
+        assertBudgetReleased(childId.toString());
+    }
+
+    private void runWorkflowStep(Caller caller) {
+        scoped(() -> jdbc.sql("update platform_workflow_runs set next_poll_at = clock_timestamp() "
+                        + "where status in ('QUEUED', 'RUNNING') and lease_owner is null")
+                .update());
+        var work = workflowRepository.claim("integration-workflow-worker", 30).orElseThrow(() -> {
+            return new AssertionError("Workflow queue did not return the accepted run.");
+        });
+        workflows.execute(work);
+    }
+
+    private void runWorkflowChild(Caller caller) {
+        RunSnapshot child = runs.claim("integration-workflow-child-worker").orElseThrow();
+        assertEquals("product-a", child.applicationId());
+        assertTrue(runService.execute(child, "integration-workflow-child-worker"));
     }
 
     @Test

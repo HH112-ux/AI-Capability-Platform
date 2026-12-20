@@ -50,9 +50,16 @@ management:
       enabled: true
 info:
   app:
-    name: ${spring.application.name}
+    name: AI Capability Platform
     version: '@project.version@'
 platform:
+  tools:
+    allowed-hosts: ${PLATFORM_TOOL_ALLOWED_HOSTS:}
+  workflow:
+    timeout-seconds: ${PLATFORM_WORKFLOW_TIMEOUT_SECONDS:600}
+    lease-seconds: ${PLATFORM_WORKFLOW_LEASE_SECONDS:30}
+    poll-interval-milliseconds: ${PLATFORM_WORKFLOW_POLL_INTERVAL_MILLISECONDS:1000}
+    retry-delay-milliseconds: ${PLATFORM_WORKFLOW_RETRY_DELAY_MILLISECONDS:1000}
   security:
     mode: ${PLATFORM_SECURITY_MODE:development}
     issuer-uri: ${PLATFORM_SECURITY_ISSUER_URI:}
@@ -85,3 +92,4 @@ platform:
     idempotency-retention: P30D
     maximum-input-characters: 48000
     synchronous-wait: PT3S
+    worker-enabled: ${PLATFORM_RUNTIME_WORKER_ENABLED:true}

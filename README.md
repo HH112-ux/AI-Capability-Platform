@@ -1,6 +1,6 @@
-# AI-Capability-Platform
+# AI Capability Platform
 
-面向多个产品的 AI 能力中台首个可运行交付。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI OpenAI 适配器、预算账本和租约式 Worker。
+面向多个产品的 AI 能力中台首个可运行交付。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI OpenAI 适配器、预算账本、租约式 Worker、文本知识检索、只读工具、工具提案审批和固定步骤工作流。
 
 ## 本地启动
 
@@ -63,8 +63,59 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 | `POST` | `/api/v1/apps/{applicationId}/admin/evaluations/runs` | 固定能力和绑定快照并启动评测 |
 | `GET` | `/api/v1/apps/{applicationId}/admin/evaluations/runs/{evaluationRunId}` | 查询评测状态、得分和发布资格 |
 | `GET` | `/api/v1/apps/{applicationId}/admin/evaluations/runs/{evaluationRunId}/results` | 查询逐样本评测结果 |
+| `POST` | `/api/v1/apps/{applicationId}/admin/knowledge/spaces` | 创建知识空间 |
+| `GET` | `/api/v1/apps/{applicationId}/knowledge/spaces` | 列出知识空间与生效索引代次 |
+| `POST` | `/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/documents` | 新增或更新文本文档修订 |
+| `GET` | `/api/v1/apps/{applicationId}/knowledge/{spaceKey}/documents` | 列出当前文档修订 |
+| `DELETE` | `/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/documents/{sourceKey}` | 删除文档并阻断后续检索 |
+| `POST` | `/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/indexes/{targetRevision}/activate` | 按预期当前代次切换生效索引 |
+| `POST` | `/api/v1/apps/{applicationId}/knowledge/{spaceKey}/search` | 在生效索引内做词项和短语检索 |
+| `POST` | `/api/v1/apps/{applicationId}/admin/tools` | 注册只读或提案工具版本 |
+| `GET` | `/api/v1/apps/{applicationId}/tools` | 列出可用工具和效果类型 |
+| `GET` | `/api/v1/apps/{applicationId}/tools/{toolKey}/versions/{version}` | 查看工具契约 |
+| `DELETE` | `/api/v1/apps/{applicationId}/admin/tools/{toolKey}/versions/{version}` | 停用工具版本 |
+| `POST` | `/api/v1/apps/{applicationId}/tools/{toolKey}/versions/{version}/invocations` | 幂等执行只读工具调用 |
+| `GET` | `/api/v1/apps/{applicationId}/tools/invocations/{invocationId}` | 查询工具调用回执 |
+| `POST` | `/api/v1/apps/{applicationId}/tools/{toolKey}/versions/{version}/proposals` | 创建提案，必须提供 `Idempotency-Key` |
+| `GET` | `/api/v1/apps/{applicationId}/tools/proposals?limit=25` | 按到期先后列出待审摘要，最多 100 条 |
+| `GET` | `/api/v1/apps/{applicationId}/tools/proposals/{proposalId}` | 查询提案参数、摘要、有效期和审批结果 |
+| `POST` | `/api/v1/apps/{applicationId}/tools/proposals/{proposalId}/decisions` | 记录批准或拒绝决定 |
+| `POST` | `/api/v1/apps/{applicationId}/admin/workflows` | 注册固定顺序工作流版本 |
+| `GET` | `/api/v1/apps/{applicationId}/workflows` | 列出工作流版本 |
+| `GET` | `/api/v1/apps/{applicationId}/workflows/{workflowKey}/versions/{version}` | 查看步骤、绑定修订和输入映射 |
+| `POST` | `/api/v1/apps/{applicationId}/workflows/{workflowKey}/versions/{version}/runs` | 启动工作流，必须提供 `Idempotency-Key` |
+| `GET` | `/api/v1/apps/{applicationId}/workflows/runs/{workflowRunId}` | 查询步骤进度、当前子 Run 和结果 |
+| `GET` | `/api/v1/apps/{applicationId}/workflows/runs/{workflowRunId}/events` | 使用 SSE 读取工作流事件，支持 `Last-Event-ID` 续接 |
+| `DELETE` | `/api/v1/apps/{applicationId}/workflows/runs/{workflowRunId}` | 取消工作流并取消当前子 Run |
 
 同一个键和规范化请求会返回同一 Run。请求体改变时返回 `409 IDEMPOTENCY_CONFLICT`。Run 结果通过 `status`、`outcome`、`validation`、`usage`、`errorCode` 表达。结构化提取包含原文偏移和字段级 `FOUND` 或 `MISSING` 依据。
+
+知识接口当前处理文本文档，按 800 字符切块并保留原文偏移，使用 PostgreSQL 词项索引和短语命中排序。文档更新会构建新索引代次，只有显式激活且预期代次匹配时才切换；删除文档会立即从后续搜索中排除。对象文件解析、向量检索、重排和引用问答尚未交付。
+
+### 工具与审批
+
+`READ_ONLY` 工具可以直接调用，`PROPOSAL` 工具只生成提案。平台拒绝登记 `WRITE` 工具。HTTPS 端点在登记和调用时都要通过 `PLATFORM_TOOL_ALLOWED_HOSTS` 校验，HTTP 客户端不跟随重定向。离线联调可使用 `stub://echo`。只读调用会校验输入输出 Schema，保存幂等回执，并检查租约代次及响应长度。
+
+1. 持有 `tools.propose` 的调用方为指定工具版本创建提案。请求体包含 `target`、符合工具 Schema 的 `input` 和可选的 `ttlSeconds`，有效期默认 900 秒，范围为 1 到 86400 秒。同一主体在同一工具版本下重试需沿用幂等键，改变目标、参数或有效期会返回 `409 IDEMPOTENCY_CONFLICT`。
+2. 创建人凭 `tools.read` 查看自己的提案。审批人需同时持有 `tools.read` 和 `tools.review`，可查询本应用的待审列表和详情。列表省略输入和摘要值。审批前应读取详情，核对工具版本、目标、完整参数和到期时间。
+3. 决定请求只接受 `decision` 和详情中的 `requestHash`。同一审批人重复提交相同决定会取得原回执。修改决定、重复使用其他提案的摘要、审批过期或已停用工具的待审提案都会返回 409。
+
+例如，假设已登记 `ticket-review` 第 1 版，效果为 `PROPOSAL`，输入 Schema 允许 `text` 字段。以下命令可在本地开发环境创建提案。
+
+```bash
+curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/versions/1/proposals \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: ticket-14-review-001' \
+  -d '{"target":"ticket-14","input":{"text":"建议关闭已解决工单"},"ttlSeconds":900}'
+```
+
+向对应的 `/tools/proposals/{proposalId}/decisions` 发送 `{"decision":"APPROVED","requestHash":"<详情中的 64 位摘要>"}` 即可批准，拒绝使用 `REJECTED`。开发身份 `product-a` 同时拥有提交和审批权限。需要分人复核时，应通过 IdP 将这两组权限授予不同主体。**批准仅保存决定与审计记录，不触发业务写入，也不会推进工作流。**
+
+### 固定工作流
+
+工作流在注册时固定每一步的能力版本和绑定修订。子 Run 的入队、预算预留和步骤关联在同一事务中提交。接管任务的 Worker 可通过 `currentRunId` 和步骤幂等键继续执行。`stepResults` 返回已完成步骤的结果，`lastEventId` 可用于 SSE 续读。取消或到期时，工作流终态与子 Run 取消请求一起提交。排队中的子 Run 立即释放预算，执行中的子 Run 由 Worker 处理取消请求。
+
+`workflows.read` 允许读取自己的运行与事件。跨主体读取还需要 `workflows.read.all`。取消自己的工作流需要 `workflows.run`，取消他人的工作流还需 `workflows.read.all` 和 `workflows.cancel.all`。当前不支持分支、并行、人工等待和智能体节点。
 
 ## 构建与验收
 
@@ -74,7 +125,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 ./mvnw clean verify
 ```
 
-集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁。本地 Colima 上最近一次结果为 16 项测试全部通过，其中 14 项 PostgreSQL 集成测试、2 项输出校验单元测试。
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流步骤恢复、取消与子 Run 入队竞争、工作流截止扫描。本地 Colima 上最近一次结果为 29 项测试全部通过，其中 27 项 PostgreSQL 集成测试、2 项输出校验单元测试。
 
 打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
 
@@ -84,9 +135,13 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 - 已交付同步与异步 Run、数据库队列、Worker 租约、SSE 续读、取消、幂等、输入输出 JSON Schema 验证和结果审计事件。
 - 已交付租户、应用与能力绑定额度预留和结算、追加账本、迟到回执核对、PostgreSQL RLS 和分离的迁移账号。
 - 已交付应用隔离的版本化评测集、评测运行快照、独立评测 Worker、逐样本输出校验、加权得分、最低分发布资格判断和候选绑定 promote 门禁。
+- 已交付应用隔离的文本知识空间、文档修订、索引代次构建与激活、词项和短语检索、删除后失效和索引切换并发保护。
+- 已交付版本化只读工具、HTTPS 主机白名单、输入输出 Schema 校验、幂等调用、响应上限和调用回执。
+- 已交付独立的工具提案、待审列表、审批回执、过期与停用检查、一次性决定及审计。
+- 已交付固定顺序工作流、能力版本与绑定修订固定、持久化步骤结果、租约恢复、截止时间扫描和取消接口。
 - 模型执行当前由内建文本生成和结构化提取执行器处理。可通过配置选择离线桩或 Spring AI OpenAI chat 适配器。
 - 版本发布只接受两个现有能力类型。执行计划随版本保存，首版执行仍使用对应的固定步骤实现。
 
-文件摄取与知识检索、工具调用、通用工作流与智能体、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。评测服务当前使用精确输出匹配和离线模型桩，人工评分、真实模型质量校准和自动灰度仍待后续阶段。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
+文件上传与解析、向量检索、重排与引用问答、外部审批凭据核验与写入工具、分支/并行/人工等待工作流、受限智能体、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。评测服务当前使用精确输出匹配和离线模型桩，人工评分、真实模型质量校准和自动灰度仍待后续阶段。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
 
 分阶段架构和目标环境验收要求见[架构与交付状态](docs/architecture.md)。

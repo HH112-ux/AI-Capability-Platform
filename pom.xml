@@ -11,8 +11,8 @@
     <groupId>io.github.hh112ux</groupId>
     <artifactId>ai-capability-platform</artifactId>
     <version>0.1.0-SNAPSHOT</version>
-    <name>AI-Capability-Platform</name>
-    <description>通用 AI 能力中台</description>
+    <name>AI Capability Platform</name>
+    <description>面向多产品复用的 AI 能力中台</description>
     <properties>
         <java.version>21</java.version>
         <maven.compiler.release>21</maven.compiler.release>

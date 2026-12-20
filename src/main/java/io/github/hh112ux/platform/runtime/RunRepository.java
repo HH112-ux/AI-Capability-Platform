@@ -49,6 +49,12 @@ public class RunRepository {
 
     public EnqueueResult enqueue(Caller caller, String capabilityId, int version,
                                  String idempotencyKey, RunRequest request, String currency) {
+        return enqueue(caller, capabilityId, version, idempotencyKey, request, currency, null);
+    }
+
+    public EnqueueResult enqueue(Caller caller, String capabilityId, int version,
+                                 String idempotencyKey, RunRequest request, String currency,
+                                 Long expectedBindingRevision) {
         return transactions.execute(transaction -> {
             tenantScope.activate(caller);
             String lockKey = caller.tenantId() + "\u001f" + caller.applicationId() + "\u001f" + capabilityId
@@ -68,7 +74,8 @@ public class RunRepository {
                                 "and application_id = :applicationId and run_id = :runId")
                         .param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId())
                         .param("runId", snapshot.runId()).query(String.class).single();
-                if (!existingHash.equals(requestHash)) {
+                if (!existingHash.equals(requestHash)
+                        || (expectedBindingRevision != null && snapshot.binding().bindingRevision() != expectedBindingRevision)) {
                     throw new IdempotencyConflictException();
                 }
                 return new EnqueueResult(snapshot, true);
@@ -76,6 +83,21 @@ public class RunRepository {
 
             ApplicationCapability binding = capabilities.requireActive(
                     caller.tenantId(), caller.applicationId(), capabilityId, version);
+            if (expectedBindingRevision != null && binding.bindingRevision() != expectedBindingRevision) {
+                throw ApiException.conflict("BINDING_REVISION_CHANGED", "The capability binding changed after the workflow was published.");
+            }
+            if (expectedBindingRevision != null) {
+                Long lockedBinding = jdbc.sql("select binding_revision from application_capability_bindings "
+                                + "where tenant_id = :tenantId and application_id = :applicationId "
+                                + "and capability_id = :capabilityId and version = :version "
+                                + "and binding_revision = :bindingRevision and status = 'ACTIVE' for update")
+                        .param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId())
+                        .param("capabilityId", capabilityId).param("version", version)
+                        .param("bindingRevision", expectedBindingRevision).query(Long.class).optional().orElse(null);
+                if (lockedBinding == null) {
+                    throw ApiException.conflict("BINDING_REVISION_CHANGED", "The capability binding changed after the workflow was published.");
+                }
+            }
             CapabilityRelease release = capabilities.release(caller.tenantId(), capabilityId, version)
                     .orElseThrow(() -> ApiException.notFound("VERSION_NOT_FOUND", "The capability version is unavailable."));
             JsonSchemaService.ValidationResult inputValidation = schemas.validate(release.inputSchema(), request.input());
@@ -447,6 +469,9 @@ public class RunRepository {
         return transactions.execute(transaction -> {
             tenantScope.activate(caller);
             require(caller, runId);
+            // Serialize cancellation with the worker's QUEUED -> RUNNING transition.
+            jdbc.sql("select run_id from ai_runs where run_id = :id for update")
+                    .param("id", runId).query(UUID.class).single();
             int requested = jdbc.sql("update ai_runs set cancel_requested_at = coalesce(cancel_requested_at, clock_timestamp()), " +
                             "updated_at = clock_timestamp() where tenant_id = :tenantId and application_id = :applicationId " +
                             "and run_id = :runId and status = 'RUNNING'")

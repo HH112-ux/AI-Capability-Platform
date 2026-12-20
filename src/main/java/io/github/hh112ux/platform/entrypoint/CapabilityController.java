@@ -46,7 +46,7 @@ public class CapabilityController {
 
     @GetMapping("/health")
     public Map<String, String> health() {
-        return Map.of("status", "UP", "service", "ai-capability-platform");
+        return Map.of("status", "UP", "service", "ai-capability-platform", "displayName", "AI Capability Platform");
     }
 
     @GetMapping("/apps/{applicationId}/capabilities")
