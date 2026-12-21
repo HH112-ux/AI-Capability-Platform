@@ -285,7 +285,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 
 ## 项目状态与参与
 
-- 许可证为 [MIT](LICENSE)，版权署名为 Caspian。第三方组件分别遵循其自身许可证。
+- 许可证为 [MIT](LICENSE)，版权署名为 Caspian。第三方组件分别遵循其自身许可证，清单与生成方式见[第三方开源组件声明](THIRD_PARTY_NOTICES.md)和[开源合规与依赖证明](docs/compliance/README.md)。
 - 贡献方式、风险分级验证和提交要求见[参与贡献](CONTRIBUTING.md)。
 - 安全问题请按[安全策略](SECURITY.md)私下报告，不要创建公开问题。
 - 开发阶段摘要见[变更记录](CHANGELOG.md)，阶段证据和未验证范围见[工程进度](docs/progress.md)。

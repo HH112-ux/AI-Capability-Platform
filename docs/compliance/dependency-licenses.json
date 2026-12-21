@@ -1,0 +1,6577 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "groupId": "io.github.hh112ux",
+    "artifactId": "ai-capability-platform",
+    "version": "0.1.0-SNAPSHOT",
+    "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.1.0-SNAPSHOT?type=jar",
+    "license": "MIT"
+  },
+  "snapshotTimestamp": "2026-12-21T04:32:24Z",
+  "generator": {
+    "sbom": "org.cyclonedx:cyclonedx-maven-plugin:2.9.3",
+    "dependencyTree": "org.apache.maven.plugins:maven-dependency-plugin:3.11.0",
+    "sbomSchemaVersion": "1.6",
+    "serialNumberIncluded": false
+  },
+  "scope": {
+    "includedMavenScopes": [
+      "compile",
+      "runtime",
+      "test"
+    ],
+    "excluded": [
+      "project itself",
+      "Maven build plugins",
+      "Docker images and operating-system packages",
+      "database extensions and external model or IdP services",
+      "unreviewed bytecode shaded into dependency jars"
+    ]
+  },
+  "summary": {
+    "totalComponents": 190,
+    "directComponents": 18,
+    "transitiveComponents": 172,
+    "scopeCounts": {
+      "compile": 139,
+      "runtime": 9,
+      "test": 42
+    },
+    "licenseCounts": {
+      "Apache-2.0": 159,
+      "BSD-2-Clause": 2,
+      "BSD-3-Clause": 8,
+      "CC0-1.0": 1,
+      "EPL-2.0": 9,
+      "GPL-2.0-with-classpath-exception": 1,
+      "LGPL-2.1-only": 2,
+      "LGPL-2.1-or-later": 1,
+      "MIT": 12,
+      "MIT-0": 1
+    }
+  },
+  "licenseNormalizations": [
+    {
+      "component": "com.tngtech.archunit:archunit:1.5.1",
+      "rawLicenses": [
+        {
+          "id": "Apache-2.0"
+        },
+        {
+          "id": "BSD-4-Clause"
+        }
+      ],
+      "normalizedLicenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        {
+          "id": "BSD-3-Clause",
+          "url": "https://spdx.org/licenses/BSD-3-Clause.html"
+        }
+      ],
+      "evidence": "ArchUnit POM 声明 Apache-2.0 及指向 ASM 的 BSD 许可证；https://asm.ow2.io/license.html 明确为三条款 BSD 许可证。"
+    },
+    {
+      "component": "org.antlr:ST4:4.3.4",
+      "rawLicenses": [
+        {
+          "id": "BSD-4-Clause"
+        }
+      ],
+      "normalizedLicenses": [
+        {
+          "id": "BSD-3-Clause",
+          "url": "https://spdx.org/licenses/BSD-3-Clause.html"
+        }
+      ],
+      "evidence": "CycloneDX 将旧 POM URL 映射为 BSD-4-Clause，但 ST4 4.3.4 源码文件头包含三条款 BSD 文本，且 POM URL http://www.antlr.org/license.html 指向三条款 BSD 许可证。"
+    },
+    {
+      "component": "org.antlr:antlr-runtime:3.5.3",
+      "rawLicenses": [
+        {
+          "name": "BSD licence",
+          "url": "http://antlr.org/license.html"
+        }
+      ],
+      "normalizedLicenses": [
+        {
+          "id": "BSD-3-Clause",
+          "url": "https://spdx.org/licenses/BSD-3-Clause.html"
+        }
+      ],
+      "evidence": "Maven POM 仅声明 'BSD licence'；antlr-runtime 3.5.3 源码文件头包含三条款 BSD 文本，https://www.antlr.org/license.html 亦声明三条款 BSD 许可证。"
+    }
+  ],
+  "reviewItems": [
+    {
+      "component": "ch.qos.logback:logback-classic:1.6.8",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        "EPL-2.0",
+        "LGPL-2.1-only"
+      ],
+      "categories": [
+        "copyleft-or-conditional",
+        "multiple-licenses"
+      ],
+      "review": "Maven POM 声明多个许可证；未核对上游适用关系前，不推定是任选其一还是分别适用于不同代码部分。分发或重组前需核对所选许可证、版权与来源提供义务及链接或分发方式。"
+    },
+    {
+      "component": "ch.qos.logback:logback-core:1.6.8",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        "EPL-2.0",
+        "LGPL-2.1-only"
+      ],
+      "categories": [
+        "copyleft-or-conditional",
+        "multiple-licenses"
+      ],
+      "review": "Maven POM 声明多个许可证；未核对上游适用关系前，不推定是任选其一还是分别适用于不同代码部分。分发或重组前需核对所选许可证、版权与来源提供义务及链接或分发方式。"
+    },
+    {
+      "component": "com.tngtech.archunit:archunit:1.5.1",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        "Apache-2.0",
+        "BSD-3-Clause"
+      ],
+      "categories": [
+        "multiple-licenses"
+      ],
+      "review": "Maven POM 声明多个许可证；未核对上游适用关系前，不推定是任选其一还是分别适用于不同代码部分。仅 test 作用域；需确认最终运行制品不包含该依赖。"
+    },
+    {
+      "component": "jakarta.annotation:jakarta.annotation-api:3.0.0",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        "EPL-2.0",
+        "GPL-2.0-with-classpath-exception"
+      ],
+      "categories": [
+        "copyleft-or-conditional",
+        "multiple-licenses"
+      ],
+      "review": "Maven POM 声明多个许可证；未核对上游适用关系前，不推定是任选其一还是分别适用于不同代码部分。分发或重组前需核对所选许可证、版权与来源提供义务及链接或分发方式。"
+    },
+    {
+      "component": "net.java.dev.jna:jna:5.18.1",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        "Apache-2.0",
+        "LGPL-2.1-or-later"
+      ],
+      "categories": [
+        "copyleft-or-conditional",
+        "multiple-licenses"
+      ],
+      "review": "Maven POM 声明多个许可证；未核对上游适用关系前，不推定是任选其一还是分别适用于不同代码部分。分发或重组前需核对所选许可证、版权与来源提供义务及链接或分发方式。仅 test 作用域；需确认最终运行制品不包含该依赖。"
+    },
+    {
+      "component": "org.hdrhistogram:HdrHistogram:2.2.2",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "runtime"
+        ]
+      },
+      "licenses": [
+        "BSD-2-Clause",
+        "CC0-1.0"
+      ],
+      "categories": [
+        "multiple-licenses"
+      ],
+      "review": "Maven POM 声明多个许可证；未核对上游适用关系前，不推定是任选其一还是分别适用于不同代码部分。"
+    },
+    {
+      "component": "org.junit.jupiter:junit-jupiter-api:6.1.3",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        "EPL-2.0"
+      ],
+      "categories": [
+        "copyleft-or-conditional"
+      ],
+      "review": "分发或重组前需核对所选许可证、版权与来源提供义务及链接或分发方式。仅 test 作用域；需确认最终运行制品不包含该依赖。"
+    },
+    {
+      "component": "org.junit.jupiter:junit-jupiter-engine:6.1.3",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        "EPL-2.0"
+      ],
+      "categories": [
+        "copyleft-or-conditional"
+      ],
+      "review": "分发或重组前需核对所选许可证、版权与来源提供义务及链接或分发方式。仅 test 作用域；需确认最终运行制品不包含该依赖。"
+    },
+    {
+      "component": "org.junit.jupiter:junit-jupiter-params:6.1.3",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        "EPL-2.0"
+      ],
+      "categories": [
+        "copyleft-or-conditional"
+      ],
+      "review": "分发或重组前需核对所选许可证、版权与来源提供义务及链接或分发方式。仅 test 作用域；需确认最终运行制品不包含该依赖。"
+    },
+    {
+      "component": "org.junit.jupiter:junit-jupiter:6.1.3",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        "EPL-2.0"
+      ],
+      "categories": [
+        "copyleft-or-conditional"
+      ],
+      "review": "分发或重组前需核对所选许可证、版权与来源提供义务及链接或分发方式。仅 test 作用域；需确认最终运行制品不包含该依赖。"
+    },
+    {
+      "component": "org.junit.platform:junit-platform-commons:6.1.3",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        "EPL-2.0"
+      ],
+      "categories": [
+        "copyleft-or-conditional"
+      ],
+      "review": "分发或重组前需核对所选许可证、版权与来源提供义务及链接或分发方式。仅 test 作用域；需确认最终运行制品不包含该依赖。"
+    },
+    {
+      "component": "org.junit.platform:junit-platform-engine:6.1.3",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        "EPL-2.0"
+      ],
+      "categories": [
+        "copyleft-or-conditional"
+      ],
+      "review": "分发或重组前需核对所选许可证、版权与来源提供义务及链接或分发方式。仅 test 作用域；需确认最终运行制品不包含该依赖。"
+    }
+  ],
+  "embeddedAudit": [
+    {
+      "hostComponent": "org.postgresql:postgresql:42.7.15",
+      "status": "reviewed",
+      "findings": [
+        {
+          "component": "com.ongres.scram:scram-client:3.2",
+          "license": "BSD-2-Clause",
+          "evidence": "META-INF/licenses/com.ongres.scram/scram-client-3.2/META-INF/LICENSE"
+        },
+        {
+          "component": "com.ongres.scram:scram-common:3.2",
+          "license": "BSD-2-Clause",
+          "evidence": "META-INF/licenses/com.ongres.scram/scram-common-3.2/META-INF/LICENSE"
+        },
+        {
+          "component": "com.ongres.stringprep:saslprep:2.2",
+          "license": "BSD-2-Clause",
+          "evidence": "META-INF/licenses/com.ongres.stringprep/saslprep-2.2/META-INF/LICENSE"
+        },
+        {
+          "component": "com.ongres.stringprep:stringprep:2.2",
+          "license": "BSD-2-Clause",
+          "evidence": "META-INF/licenses/com.ongres.stringprep/stringprep-2.2/META-INF/LICENSE"
+        }
+      ]
+    },
+    {
+      "hostComponent": "com.github.docker-java:docker-java-transport-zerodep:3.7.1",
+      "status": "reviewed",
+      "findings": [
+        {
+          "component": "org.apache.httpcomponents.client5:httpclient5:5.5.1",
+          "license": "Apache-2.0",
+          "evidence": "内嵌 META-INF/maven 坐标、重定位类包及 META-INF/NOTICE"
+        },
+        {
+          "component": "org.apache.httpcomponents.core5:httpcore5:5.3.6",
+          "license": "Apache-2.0",
+          "evidence": "内嵌 META-INF/maven 坐标、重定位类包及 META-INF/NOTICE"
+        },
+        {
+          "component": "org.apache.httpcomponents.core5:httpcore5-h2:5.3.6",
+          "license": "Apache-2.0",
+          "evidence": "内嵌 META-INF/maven 坐标、重定位类包及 META-INF/NOTICE"
+        }
+      ]
+    },
+    {
+      "hostComponent": "org.testcontainers:testcontainers:2.0.5",
+      "status": "needs-review",
+      "findings": [
+        {
+          "component": "shaded FastDoubleParser classes",
+          "license": "嵌入声明相互冲突",
+          "evidence": "META-INF/FastDoubleParser-LICENSE 为 Apache-2.0；META-INF/FastDoubleParser-NOTICE 称采用 MIT 并提及 BSL 派生部分；META-INF/thirdparty-LICENSE 含 MIT 与 BSD-2-Clause 文本。"
+        },
+        {
+          "component": "shaded BouncyCastle classes",
+          "license": "未见可读纯文本许可证文件",
+          "evidence": "jar 中存在 org/testcontainers/shaded/org/bouncycastle/** 类，但未发现可读的 BouncyCastle 纯文本许可证资源。"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "coordinate": "ch.qos.logback:logback-classic:1.6.8",
+      "group": "ch.qos.logback",
+      "artifact": "logback-classic",
+      "version": "1.6.8",
+      "purl": "pkg:maven/ch.qos.logback/logback-classic@1.6.8?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "EPL-2.0",
+          "url": "https://www.eclipse.org/legal/epl-2.0"
+        },
+        {
+          "id": "LGPL-2.1-only",
+          "url": "https://www.gnu.org/licenses/old-licenses/lgpl-2.1-standalone.html"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/qos-ch/logback/logback-classic"
+        },
+        {
+          "type": "website",
+          "url": "http://logback.qos.ch/logback-classic"
+        }
+      ]
+    },
+    {
+      "coordinate": "ch.qos.logback:logback-core:1.6.8",
+      "group": "ch.qos.logback",
+      "artifact": "logback-core",
+      "version": "1.6.8",
+      "purl": "pkg:maven/ch.qos.logback/logback-core@1.6.8?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "EPL-2.0",
+          "url": "https://www.eclipse.org/legal/epl-2.0"
+        },
+        {
+          "id": "LGPL-2.1-only",
+          "url": "https://www.gnu.org/licenses/old-licenses/lgpl-2.1-standalone.html"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/qos-ch/logback/logback-core"
+        },
+        {
+          "type": "website",
+          "url": "http://logback.qos.ch/logback-core"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.ethlo.time:itu:1.17.0",
+      "group": "com.ethlo.time",
+      "artifact": "itu",
+      "version": "1.17.0",
+      "purl": "pkg:maven/com.ethlo.time/itu@1.17.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/ethlo/itu"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/ethlo/itu"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.fasterxml.jackson.core:jackson-annotations:2.21",
+      "group": "com.fasterxml.jackson.core",
+      "artifact": "jackson-annotations",
+      "version": "2.21",
+      "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-annotations@2.21?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://central.sonatype.com/api/v1/publisher"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/FasterXML/jackson-annotations/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/FasterXML/jackson-annotations"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/FasterXML/jackson"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.fasterxml.jackson.core:jackson-core:2.21.9",
+      "group": "com.fasterxml.jackson.core",
+      "artifact": "jackson-core",
+      "version": "2.21.9",
+      "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-core@2.21.9?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://central.sonatype.com/api/v1/publisher"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/FasterXML/jackson-core/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/FasterXML/jackson-core"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/FasterXML/jackson-core"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.fasterxml.jackson.core:jackson-databind:2.21.9",
+      "group": "com.fasterxml.jackson.core",
+      "artifact": "jackson-databind",
+      "version": "2.21.9",
+      "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.21.9?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://central.sonatype.com/api/v1/publisher"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/FasterXML/jackson-databind/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/FasterXML/jackson-databind"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/FasterXML/jackson"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.21.9",
+      "group": "com.fasterxml.jackson.datatype",
+      "artifact": "jackson-datatype-jdk8",
+      "version": "2.21.9",
+      "purl": "pkg:maven/com.fasterxml.jackson.datatype/jackson-datatype-jdk8@2.21.9?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "runtime"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://central.sonatype.com/api/v1/publisher"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/FasterXML/jackson-modules-java8/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "http://github.com/FasterXML/jackson-modules-java8/jackson-datatype-jdk8"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/FasterXML/jackson-modules-java8/jackson-datatype-jdk8"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.21.9",
+      "group": "com.fasterxml.jackson.datatype",
+      "artifact": "jackson-datatype-jsr310",
+      "version": "2.21.9",
+      "purl": "pkg:maven/com.fasterxml.jackson.datatype/jackson-datatype-jsr310@2.21.9?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "runtime"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://central.sonatype.com/api/v1/publisher"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/FasterXML/jackson-modules-java8/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "http://github.com/FasterXML/jackson-modules-java8/jackson-datatype-jsr310"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/FasterXML/jackson-modules-java8/jackson-datatype-jsr310"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.fasterxml.jackson.module:jackson-module-kotlin:2.21.9",
+      "group": "com.fasterxml.jackson.module",
+      "artifact": "jackson-module-kotlin",
+      "version": "2.21.9",
+      "purl": "pkg:maven/com.fasterxml.jackson.module/jackson-module-kotlin@2.21.9?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "runtime"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://central.sonatype.com/api/v1/publisher"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/FasterXML/jackson-module-kotlin/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/FasterXML/jackson-module-kotlin"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/FasterXML/jackson-module-kotlin"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.fasterxml:classmate:1.8.0",
+      "group": "com.fasterxml",
+      "artifact": "classmate",
+      "version": "1.8.0",
+      "purl": "pkg:maven/com.fasterxml/classmate@1.8.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://central.sonatype.com/api/v1/publisher"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/FasterXML/classmate/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/FasterXML/java-classmate"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/FasterXML/java-classmate"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.github.docker-java:docker-java-api:3.7.1",
+      "group": "com.github.docker-java",
+      "artifact": "docker-java-api",
+      "version": "3.7.1",
+      "purl": "pkg:maven/com.github.docker-java/docker-java-api@3.7.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/docker-java/docker-java"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.github.docker-java:docker-java-transport-zerodep:3.7.1",
+      "group": "com.github.docker-java",
+      "artifact": "docker-java-transport-zerodep",
+      "version": "3.7.1",
+      "purl": "pkg:maven/com.github.docker-java/docker-java-transport-zerodep@3.7.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/docker-java/docker-java"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.github.docker-java:docker-java-transport:3.7.1",
+      "group": "com.github.docker-java",
+      "artifact": "docker-java-transport",
+      "version": "3.7.1",
+      "purl": "pkg:maven/com.github.docker-java/docker-java-transport@3.7.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/docker-java/docker-java"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.github.victools:jsonschema-generator:5.0.0",
+      "group": "com.github.victools",
+      "artifact": "jsonschema-generator",
+      "version": "5.0.0",
+      "purl": "pkg:maven/com.github.victools/jsonschema-generator@5.0.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/victools/jsonschema-generator/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/victools/jsonschema-generator/jsonschema-generator-parent/jsonschema-generator"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/victools/jsonschema-generator"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.github.victools:jsonschema-module-jackson:5.0.0",
+      "group": "com.github.victools",
+      "artifact": "jsonschema-module-jackson",
+      "version": "5.0.0",
+      "purl": "pkg:maven/com.github.victools/jsonschema-module-jackson@5.0.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/victools/jsonschema-generator/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/victools/jsonschema-generator/jsonschema-generator-parent/jsonschema-module-jackson"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/victools/jsonschema-generator"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.github.victools:jsonschema-module-swagger-2:5.0.0",
+      "group": "com.github.victools",
+      "artifact": "jsonschema-module-swagger-2",
+      "version": "5.0.0",
+      "purl": "pkg:maven/com.github.victools/jsonschema-module-swagger-2@5.0.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/victools/jsonschema-generator/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/victools/jsonschema-generator/jsonschema-generator-parent/jsonschema-module-swagger-2"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/victools/jsonschema-generator/jsonschema-module-swagger-2"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.google.errorprone:error_prone_annotations:2.33.0",
+      "group": "com.google.errorprone",
+      "artifact": "error_prone_annotations",
+      "version": "2.33.0",
+      "purl": "pkg:maven/com.google.errorprone/error_prone_annotations@2.33.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/google/error-prone/error_prone_annotations"
+        },
+        {
+          "type": "website",
+          "url": "https://errorprone.info/error_prone_annotations"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.jayway.jsonpath:json-path:3.0.0",
+      "group": "com.jayway.jsonpath",
+      "artifact": "json-path",
+      "version": "3.0.0",
+      "purl": "pkg:maven/com.jayway.jsonpath/json-path@3.0.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "scm:git:git://github.com/jayway/JsonPath.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/jayway/JsonPath"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.knuddels:jtokkit:1.1.0",
+      "group": "com.knuddels",
+      "artifact": "jtokkit",
+      "version": "1.1.0",
+      "purl": "pkg:maven/com.knuddels/jtokkit@1.1.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "MIT",
+          "url": "https://opensource.org/license/mit/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/knuddelsgmbh/jtokkit"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/knuddelsgmbh/jtokkit"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.networknt:json-schema-validator:3.0.9",
+      "group": "com.networknt",
+      "artifact": "json-schema-validator",
+      "version": "3.0.9",
+      "purl": "pkg:maven/com.networknt/json-schema-validator@3.0.9?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://central.sonatype.com/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/networknt/json-schema-validator/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/networknt/json-schema-validator.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/networknt/json-schema-validator"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.nimbusds:nimbus-jose-jwt:10.9.1",
+      "group": "com.nimbusds",
+      "artifact": "nimbus-jose-jwt",
+      "version": "10.9.1",
+      "purl": "pkg:maven/com.nimbusds/nimbus-jose-jwt@10.9.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://bitbucket.org/connect2id/nimbus-jose-jwt"
+        },
+        {
+          "type": "website",
+          "url": "https://bitbucket.org/connect2id/nimbus-jose-jwt"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.openai:openai-java-core:4.101.0",
+      "group": "com.openai",
+      "artifact": "openai-java-core",
+      "version": "4.101.0",
+      "purl": "pkg:maven/com.openai/openai-java-core@4.101.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/openai/openai-java"
+        },
+        {
+          "type": "website",
+          "url": "https://platform.openai.com/docs"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.squareup.okhttp3:okhttp:4.12.0",
+      "group": "com.squareup.okhttp3",
+      "artifact": "okhttp",
+      "version": "4.12.0",
+      "purl": "pkg:maven/com.squareup.okhttp3/okhttp@4.12.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/square/okhttp"
+        },
+        {
+          "type": "website",
+          "url": "https://square.github.io/okhttp/"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.squareup.okio:okio-jvm:3.6.0",
+      "group": "com.squareup.okio",
+      "artifact": "okio-jvm",
+      "version": "3.6.0",
+      "purl": "pkg:maven/com.squareup.okio/okio-jvm@3.6.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/square/okio/"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/square/okio/"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.squareup.okio:okio:3.6.0",
+      "group": "com.squareup.okio",
+      "artifact": "okio",
+      "version": "3.6.0",
+      "purl": "pkg:maven/com.squareup.okio/okio@3.6.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/square/okio/"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/square/okio/"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.tngtech.archunit:archunit:1.5.1",
+      "group": "com.tngtech.archunit",
+      "artifact": "archunit",
+      "version": "1.5.1",
+      "purl": "pkg:maven/com.tngtech.archunit/archunit@1.5.1?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        {
+          "id": "BSD-3-Clause",
+          "url": "https://spdx.org/licenses/BSD-3-Clause.html"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/TNG/ArchUnit"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/TNG/ArchUnit"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.vaadin.external.google:android-json:0.0.20131108.vaadin1",
+      "group": "com.vaadin.external.google",
+      "artifact": "android-json",
+      "version": "0.0.20131108.vaadin1",
+      "purl": "pkg:maven/com.vaadin.external.google/android-json@0.0.20131108.vaadin1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "http://oss.sonatype.org/content/repositories/vaadin-releases/"
+        },
+        {
+          "type": "vcs",
+          "url": "http://developer.android.com/sdk/"
+        },
+        {
+          "type": "website",
+          "url": "http://developer.android.com/sdk"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.zaxxer:HikariCP:7.1.0",
+      "group": "com.zaxxer",
+      "artifact": "HikariCP",
+      "version": "7.1.0",
+      "purl": "pkg:maven/com.zaxxer/HikariCP@7.1.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/brettwooldridge/HikariCP/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/brettwooldridge/HikariCP"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/brettwooldridge/HikariCP"
+        }
+      ]
+    },
+    {
+      "coordinate": "com.zaxxer:SparseBitSet:1.3",
+      "group": "com.zaxxer",
+      "artifact": "SparseBitSet",
+      "version": "1.3",
+      "purl": "pkg:maven/com.zaxxer/SparseBitSet@1.3?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/brettwooldridge/SparseBitSet.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/brettwooldridge/SparseBitSet"
+        }
+      ]
+    },
+    {
+      "coordinate": "commons-codec:commons-codec:1.22.1",
+      "group": "commons-codec",
+      "artifact": "commons-codec",
+      "version": "1.22.1",
+      "purl": "pkg:maven/commons-codec/commons-codec@1.22.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "build-system",
+          "url": "https://github.com/apache/commons-codec/actions"
+        },
+        {
+          "type": "distribution-intake",
+          "url": "https://repository.apache.org/service/local/staging/deploy/maven2"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://issues.apache.org/jira/browse/CODEC"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://mail-archives.apache.org/mod_mbox/commons-user/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/apache/commons-codec"
+        },
+        {
+          "type": "website",
+          "url": "https://commons.apache.org/proper/commons-codec/"
+        }
+      ]
+    },
+    {
+      "coordinate": "commons-io:commons-io:2.21.0",
+      "group": "commons-io",
+      "artifact": "commons-io",
+      "version": "2.21.0",
+      "purl": "pkg:maven/commons-io/commons-io@2.21.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "build-system",
+          "url": "https://github.com/apache/commons-io/actions"
+        },
+        {
+          "type": "distribution-intake",
+          "url": "https://repository.apache.org/service/local/staging/deploy/maven2"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://issues.apache.org/jira/browse/IO"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://mail-archives.apache.org/mod_mbox/commons-user/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://gitbox.apache.org/repos/asf?p=commons-io.git"
+        },
+        {
+          "type": "website",
+          "url": "https://commons.apache.org/proper/commons-io/"
+        }
+      ]
+    },
+    {
+      "coordinate": "commons-logging:commons-logging:1.4.0",
+      "group": "commons-logging",
+      "artifact": "commons-logging",
+      "version": "1.4.0",
+      "purl": "pkg:maven/commons-logging/commons-logging@1.4.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "build-system",
+          "url": "https://github.com/apache/commons-logging/actions"
+        },
+        {
+          "type": "distribution-intake",
+          "url": "https://repository.apache.org/service/local/staging/deploy/maven2"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://issues.apache.org/jira/browse/LOGGING"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://mail-archives.apache.org/mod_mbox/commons-user/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://gitbox.apache.org/repos/asf/commons-logging"
+        },
+        {
+          "type": "website",
+          "url": "https://commons.apache.org/proper/commons-logging/"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.micrometer:context-propagation:1.2.1",
+      "group": "io.micrometer",
+      "artifact": "context-propagation",
+      "version": "1.2.1",
+      "purl": "pkg:maven/io.micrometer/context-propagation@1.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/micrometer-metrics/context-propagation"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.micrometer:micrometer-commons:1.18.1",
+      "group": "io.micrometer",
+      "artifact": "micrometer-commons",
+      "version": "1.18.1",
+      "purl": "pkg:maven/io.micrometer/micrometer-commons@1.18.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/micrometer-metrics/micrometer"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.micrometer:micrometer-core:1.18.1",
+      "group": "io.micrometer",
+      "artifact": "micrometer-core",
+      "version": "1.18.1",
+      "purl": "pkg:maven/io.micrometer/micrometer-core@1.18.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/micrometer-metrics/micrometer"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.micrometer:micrometer-jakarta9:1.18.1",
+      "group": "io.micrometer",
+      "artifact": "micrometer-jakarta9",
+      "version": "1.18.1",
+      "purl": "pkg:maven/io.micrometer/micrometer-jakarta9@1.18.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/micrometer-metrics/micrometer"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.micrometer:micrometer-observation:1.18.1",
+      "group": "io.micrometer",
+      "artifact": "micrometer-observation",
+      "version": "1.18.1",
+      "purl": "pkg:maven/io.micrometer/micrometer-observation@1.18.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/micrometer-metrics/micrometer"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.micrometer:micrometer-registry-prometheus:1.18.1",
+      "group": "io.micrometer",
+      "artifact": "micrometer-registry-prometheus",
+      "version": "1.18.1",
+      "purl": "pkg:maven/io.micrometer/micrometer-registry-prometheus@1.18.1?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/micrometer-metrics/micrometer"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.micrometer:micrometer-tracing:1.8.1",
+      "group": "io.micrometer",
+      "artifact": "micrometer-tracing",
+      "version": "1.8.1",
+      "purl": "pkg:maven/io.micrometer/micrometer-tracing@1.8.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/micrometer-metrics/tracing"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.opentelemetry:opentelemetry-api:1.68.0",
+      "group": "io.opentelemetry",
+      "artifact": "opentelemetry-api",
+      "version": "1.68.0",
+      "purl": "pkg:maven/io.opentelemetry/opentelemetry-api@1.68.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/open-telemetry/opentelemetry-java"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.opentelemetry:opentelemetry-common:1.68.0",
+      "group": "io.opentelemetry",
+      "artifact": "opentelemetry-common",
+      "version": "1.68.0",
+      "purl": "pkg:maven/io.opentelemetry/opentelemetry-common@1.68.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/open-telemetry/opentelemetry-java"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.opentelemetry:opentelemetry-context:1.68.0",
+      "group": "io.opentelemetry",
+      "artifact": "opentelemetry-context",
+      "version": "1.68.0",
+      "purl": "pkg:maven/io.opentelemetry/opentelemetry-context@1.68.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/open-telemetry/opentelemetry-java"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.opentelemetry:opentelemetry-sdk-common:1.68.0",
+      "group": "io.opentelemetry",
+      "artifact": "opentelemetry-sdk-common",
+      "version": "1.68.0",
+      "purl": "pkg:maven/io.opentelemetry/opentelemetry-sdk-common@1.68.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/open-telemetry/opentelemetry-java"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.opentelemetry:opentelemetry-sdk-logs:1.68.0",
+      "group": "io.opentelemetry",
+      "artifact": "opentelemetry-sdk-logs",
+      "version": "1.68.0",
+      "purl": "pkg:maven/io.opentelemetry/opentelemetry-sdk-logs@1.68.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/open-telemetry/opentelemetry-java"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.opentelemetry:opentelemetry-sdk-metrics:1.68.0",
+      "group": "io.opentelemetry",
+      "artifact": "opentelemetry-sdk-metrics",
+      "version": "1.68.0",
+      "purl": "pkg:maven/io.opentelemetry/opentelemetry-sdk-metrics@1.68.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/open-telemetry/opentelemetry-java"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.opentelemetry:opentelemetry-sdk-trace:1.68.0",
+      "group": "io.opentelemetry",
+      "artifact": "opentelemetry-sdk-trace",
+      "version": "1.68.0",
+      "purl": "pkg:maven/io.opentelemetry/opentelemetry-sdk-trace@1.68.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/open-telemetry/opentelemetry-java"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.opentelemetry:opentelemetry-sdk:1.68.0",
+      "group": "io.opentelemetry",
+      "artifact": "opentelemetry-sdk",
+      "version": "1.68.0",
+      "purl": "pkg:maven/io.opentelemetry/opentelemetry-sdk@1.68.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/open-telemetry/opentelemetry-java"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.projectreactor:reactor-core:3.9.1",
+      "group": "io.projectreactor",
+      "artifact": "reactor-core",
+      "version": "3.9.1",
+      "purl": "pkg:maven/io.projectreactor/reactor-core@3.9.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/reactor/reactor-core/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/reactor/reactor-core"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/reactor/reactor-core"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.prometheus:prometheus-metrics-config:1.10.0",
+      "group": "io.prometheus",
+      "artifact": "prometheus-metrics-config",
+      "version": "1.10.0",
+      "purl": "pkg:maven/io.prometheus/prometheus-metrics-config@1.10.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "website",
+          "url": "http://github.com/prometheus/client_java/client_java/prometheus-metrics-config"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.prometheus:prometheus-metrics-core:1.10.0",
+      "group": "io.prometheus",
+      "artifact": "prometheus-metrics-core",
+      "version": "1.10.0",
+      "purl": "pkg:maven/io.prometheus/prometheus-metrics-core@1.10.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "website",
+          "url": "http://github.com/prometheus/client_java/client_java/prometheus-metrics-core"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.prometheus:prometheus-metrics-exposition-formats:1.10.0",
+      "group": "io.prometheus",
+      "artifact": "prometheus-metrics-exposition-formats",
+      "version": "1.10.0",
+      "purl": "pkg:maven/io.prometheus/prometheus-metrics-exposition-formats@1.10.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "runtime"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "website",
+          "url": "http://github.com/prometheus/client_java/client_java/prometheus-metrics-exposition-formats"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.prometheus:prometheus-metrics-exposition-textformats:1.10.0",
+      "group": "io.prometheus",
+      "artifact": "prometheus-metrics-exposition-textformats",
+      "version": "1.10.0",
+      "purl": "pkg:maven/io.prometheus/prometheus-metrics-exposition-textformats@1.10.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "runtime"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "website",
+          "url": "http://github.com/prometheus/client_java/client_java/prometheus-metrics-exposition-textformats"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.prometheus:prometheus-metrics-model:1.10.0",
+      "group": "io.prometheus",
+      "artifact": "prometheus-metrics-model",
+      "version": "1.10.0",
+      "purl": "pkg:maven/io.prometheus/prometheus-metrics-model@1.10.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "website",
+          "url": "http://github.com/prometheus/client_java/client_java/prometheus-metrics-model"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.prometheus:prometheus-metrics-tracer-common:1.10.0",
+      "group": "io.prometheus",
+      "artifact": "prometheus-metrics-tracer-common",
+      "version": "1.10.0",
+      "purl": "pkg:maven/io.prometheus/prometheus-metrics-tracer-common@1.10.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "website",
+          "url": "http://github.com/prometheus/client_java/client_java/prometheus-metrics-tracer/prometheus-metrics-tracer-common"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.swagger.core.v3:swagger-annotations-jakarta:2.2.38",
+      "group": "io.swagger.core.v3",
+      "artifact": "swagger-annotations-jakarta",
+      "version": "2.2.38",
+      "purl": "pkg:maven/io.swagger.core.v3/swagger-annotations-jakarta@2.2.38?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/swagger-api/swagger-core/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://groups.google.com/forum/#!forum/swagger-swaggersocket"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-annotations-jakarta"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-annotations-jakarta"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.swagger.core.v3:swagger-annotations:2.2.31",
+      "group": "io.swagger.core.v3",
+      "artifact": "swagger-annotations",
+      "version": "2.2.31",
+      "purl": "pkg:maven/io.swagger.core.v3/swagger-annotations@2.2.31?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/swagger-api/swagger-core/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://groups.google.com/forum/#!forum/swagger-swaggersocket"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-annotations"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-annotations"
+        }
+      ]
+    },
+    {
+      "coordinate": "jakarta.activation:jakarta.activation-api:2.1.4",
+      "group": "jakarta.activation",
+      "artifact": "jakarta.activation-api",
+      "version": "2.1.4",
+      "purl": "pkg:maven/jakarta.activation/jakarta.activation-api@2.1.4?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "BSD-3-Clause",
+          "url": "https://spdx.org/licenses/BSD-3-Clause.html"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://jakarta.oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/jakartaee/jaf-api/issues/"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://dev.eclipse.org/mhonarc/lists/jakarta.ee-community/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/jakartaee/jaf-api"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/jakartaee/jaf-api"
+        }
+      ]
+    },
+    {
+      "coordinate": "jakarta.annotation:jakarta.annotation-api:3.0.0",
+      "group": "jakarta.annotation",
+      "artifact": "jakarta.annotation-api",
+      "version": "3.0.0",
+      "purl": "pkg:maven/jakarta.annotation/jakarta.annotation-api@3.0.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "EPL-2.0",
+          "url": "https://www.eclipse.org/legal/epl-2.0/"
+        },
+        {
+          "id": "GPL-2.0-with-classpath-exception",
+          "url": "https://www.gnu.org/software/classpath/license.html"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://jakarta.oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/jakartaee/common-annotations-api/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://dev.eclipse.org/mhonarc/lists/ca-dev"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/jakartaee/common-annotations-api"
+        },
+        {
+          "type": "website",
+          "url": "https://projects.eclipse.org/projects/ee4j.ca"
+        }
+      ]
+    },
+    {
+      "coordinate": "jakarta.validation:jakarta.validation-api:3.1.1",
+      "group": "jakarta.validation",
+      "artifact": "jakarta.validation-api",
+      "version": "3.1.1",
+      "purl": "pkg:maven/jakarta.validation/jakarta.validation-api@3.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://jakarta.oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://hibernate.atlassian.net/projects/BVAL/"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://dev.eclipse.org/mhonarc/lists/jakarta.ee-community/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/jakartaee/validation"
+        },
+        {
+          "type": "website",
+          "url": "https://beanvalidation.org"
+        }
+      ]
+    },
+    {
+      "coordinate": "jakarta.xml.bind:jakarta.xml.bind-api:4.0.5",
+      "group": "jakarta.xml.bind",
+      "artifact": "jakarta.xml.bind-api",
+      "version": "4.0.5",
+      "purl": "pkg:maven/jakarta.xml.bind/jakarta.xml.bind-api@4.0.5?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "BSD-3-Clause",
+          "url": "https://spdx.org/licenses/BSD-3-Clause.html"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://jakarta.oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/jakartaee/jaxb-api/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://dev.eclipse.org/mhonarc/lists/jaxb-dev"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/jakartaee/jaxb-api.git/jakarta.xml.bind-api"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/jakartaee/jaxb-api/jakarta.xml.bind-api"
+        }
+      ]
+    },
+    {
+      "coordinate": "net.bytebuddy:byte-buddy-agent:1.18.17",
+      "group": "net.bytebuddy",
+      "artifact": "byte-buddy-agent",
+      "version": "1.18.17",
+      "purl": "pkg:maven/net.bytebuddy/byte-buddy-agent@1.18.17?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/raphw/byte-buddy/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/raphw/byte-buddy/byte-buddy-agent"
+        },
+        {
+          "type": "website",
+          "url": "https://bytebuddy.net/byte-buddy-agent"
+        }
+      ]
+    },
+    {
+      "coordinate": "net.bytebuddy:byte-buddy:1.18.17",
+      "group": "net.bytebuddy",
+      "artifact": "byte-buddy",
+      "version": "1.18.17",
+      "purl": "pkg:maven/net.bytebuddy/byte-buddy@1.18.17?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/raphw/byte-buddy/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/raphw/byte-buddy/byte-buddy"
+        },
+        {
+          "type": "website",
+          "url": "https://bytebuddy.net/byte-buddy"
+        }
+      ]
+    },
+    {
+      "coordinate": "net.java.dev.jna:jna:5.18.1",
+      "group": "net.java.dev.jna",
+      "artifact": "jna",
+      "version": "5.18.1",
+      "purl": "pkg:maven/net.java.dev.jna/jna@5.18.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        {
+          "id": "LGPL-2.1-or-later",
+          "url": "https://www.gnu.org/licenses/old-licenses/lgpl-2.1-standalone.html"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/java-native-access/jna"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/java-native-access/jna"
+        }
+      ]
+    },
+    {
+      "coordinate": "net.minidev:accessors-smart:2.6.1",
+      "group": "net.minidev",
+      "artifact": "accessors-smart",
+      "version": "2.6.1",
+      "purl": "pkg:maven/net.minidev/accessors-smart@2.6.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/netplex/json-smart-v2"
+        },
+        {
+          "type": "website",
+          "url": "https://urielch.github.io/"
+        }
+      ]
+    },
+    {
+      "coordinate": "net.minidev:json-smart:2.6.1",
+      "group": "net.minidev",
+      "artifact": "json-smart",
+      "version": "2.6.1",
+      "purl": "pkg:maven/net.minidev/json-smart@2.6.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/netplex/json-smart-v2"
+        },
+        {
+          "type": "website",
+          "url": "https://urielch.github.io/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.antlr:ST4:4.3.4",
+      "group": "org.antlr",
+      "artifact": "ST4",
+      "version": "4.3.4",
+      "purl": "pkg:maven/org.antlr/ST4@4.3.4?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "BSD-3-Clause",
+          "url": "https://spdx.org/licenses/BSD-3-Clause.html"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/antlr/stringtemplate4/tree/master"
+        },
+        {
+          "type": "website",
+          "url": "http://nexus.sonatype.org/oss-repository-hosting.html/ST4"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.antlr:antlr-runtime:3.5.3",
+      "group": "org.antlr",
+      "artifact": "antlr-runtime",
+      "version": "3.5.3",
+      "purl": "pkg:maven/org.antlr/antlr-runtime@3.5.3?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "BSD-3-Clause",
+          "url": "https://spdx.org/licenses/BSD-3-Clause.html"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/antlr/antlr3/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://groups.google.com/forum/?fromgroups#!forum/antlr-discussion"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/antlr/antlr3/tree/master/antlr-runtime"
+        },
+        {
+          "type": "website",
+          "url": "http://www.antlr.org"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.antlr:antlr4-runtime:4.13.1",
+      "group": "org.antlr",
+      "artifact": "antlr4-runtime",
+      "version": "4.13.1",
+      "purl": "pkg:maven/org.antlr/antlr4-runtime@4.13.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "BSD-3-Clause",
+          "url": "https://opensource.org/licenses/BSD-3-Clause"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/antlr/antlr4/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://groups.google.com/forum/?fromgroups#!forum/antlr-discussion"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/antlr/antlr4/tree/master/antlr4-runtime"
+        },
+        {
+          "type": "website",
+          "url": "https://www.antlr.org/antlr4-runtime/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.apache.commons:commons-collections4:4.5.0",
+      "group": "org.apache.commons",
+      "artifact": "commons-collections4",
+      "version": "4.5.0",
+      "purl": "pkg:maven/org.apache.commons/commons-collections4@4.5.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "build-system",
+          "url": "https://github.com/apache/commons-parent/actions"
+        },
+        {
+          "type": "distribution-intake",
+          "url": "https://repository.apache.org/service/local/staging/deploy/maven2"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://issues.apache.org/jira/browse/COLLECTIONS"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://mail-archives.apache.org/mod_mbox/commons-user/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://gitbox.apache.org/repos/asf?p=commons-collections.git"
+        },
+        {
+          "type": "website",
+          "url": "https://commons.apache.org/proper/commons-collections/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.apache.commons:commons-compress:1.28.0",
+      "group": "org.apache.commons",
+      "artifact": "commons-compress",
+      "version": "1.28.0",
+      "purl": "pkg:maven/org.apache.commons/commons-compress@1.28.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "build-system",
+          "url": "https://github.com/apache/commons-compress/actions"
+        },
+        {
+          "type": "distribution-intake",
+          "url": "https://repository.apache.org/service/local/staging/deploy/maven2"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://issues.apache.org/jira/browse/COMPRESS"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://mail-archives.apache.org/mod_mbox/commons-user/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://gitbox.apache.org/repos/asf?p=commons-compress.git"
+        },
+        {
+          "type": "website",
+          "url": "https://commons.apache.org/proper/commons-compress/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.apache.commons:commons-lang3:3.21.0",
+      "group": "org.apache.commons",
+      "artifact": "commons-lang3",
+      "version": "3.21.0",
+      "purl": "pkg:maven/org.apache.commons/commons-lang3@3.21.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "build-system",
+          "url": "https://github.com/apache/commons-lang/actions"
+        },
+        {
+          "type": "distribution-intake",
+          "url": "https://repository.apache.org/service/local/staging/deploy/maven2"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://issues.apache.org/jira/browse/LANG"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://mail-archives.apache.org/mod_mbox/commons-user/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://gitbox.apache.org/repos/asf/commons-lang.git"
+        },
+        {
+          "type": "website",
+          "url": "https://commons.apache.org/proper/commons-lang/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.apache.commons:commons-math3:3.6.1",
+      "group": "org.apache.commons",
+      "artifact": "commons-math3",
+      "version": "3.6.1",
+      "purl": "pkg:maven/org.apache.commons/commons-math3@3.6.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "build-system",
+          "url": "https://continuum-ci.apache.org/"
+        },
+        {
+          "type": "distribution-intake",
+          "url": "https://repository.apache.org/service/local/staging/deploy/maven2"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "http://issues.apache.org/jira/browse/MATH"
+        },
+        {
+          "type": "mailing-list",
+          "url": "http://mail-archives.apache.org/mod_mbox/commons-user/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://git-wip-us.apache.org/repos/asf?p=commons-math.git"
+        },
+        {
+          "type": "website",
+          "url": "http://commons.apache.org/proper/commons-math/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.apache.logging.log4j:log4j-api:2.26.1",
+      "group": "org.apache.logging.log4j",
+      "artifact": "log4j-api",
+      "version": "2.26.1",
+      "purl": "pkg:maven/org.apache.logging.log4j/log4j-api@2.26.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "build-system",
+          "url": "https://github.com/apache/logging-log4j2/actions"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/apache/logging-log4j2/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://lists.apache.org/list.html?log4j-user@logging.apache.org"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/apache/logging-log4j2"
+        },
+        {
+          "type": "website",
+          "url": "https://logging.apache.org/log4j/2.x/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.apache.logging.log4j:log4j-to-slf4j:2.26.1",
+      "group": "org.apache.logging.log4j",
+      "artifact": "log4j-to-slf4j",
+      "version": "2.26.1",
+      "purl": "pkg:maven/org.apache.logging.log4j/log4j-to-slf4j@2.26.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "build-system",
+          "url": "https://github.com/apache/logging-log4j2/actions"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/apache/logging-log4j2/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://lists.apache.org/list.html?log4j-user@logging.apache.org"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/apache/logging-log4j2"
+        },
+        {
+          "type": "website",
+          "url": "https://logging.apache.org/log4j/2.x/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.apache.pdfbox:fontbox:3.0.7",
+      "group": "org.apache.pdfbox",
+      "artifact": "fontbox",
+      "version": "3.0.7",
+      "purl": "pkg:maven/org.apache.pdfbox/fontbox@3.0.7?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://repository.apache.org/service/local/staging/deploy/maven2"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://issues.apache.org/jira/browse/PDFBOX"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://mail-archives.apache.org/mod_mbox/www-announce/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://svn.apache.org/viewvc/pdfbox/tags/3.0.7/fontbox"
+        },
+        {
+          "type": "website",
+          "url": "http://pdfbox.apache.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.apache.pdfbox:pdfbox-io:3.0.7",
+      "group": "org.apache.pdfbox",
+      "artifact": "pdfbox-io",
+      "version": "3.0.7",
+      "purl": "pkg:maven/org.apache.pdfbox/pdfbox-io@3.0.7?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://repository.apache.org/service/local/staging/deploy/maven2"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://issues.apache.org/jira/browse/PDFBOX"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://mail-archives.apache.org/mod_mbox/www-announce/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://svn.apache.org/viewvc/pdfbox/tags/3.0.7/io"
+        },
+        {
+          "type": "website",
+          "url": "https://www.apache.org/pdfbox-parent/pdfbox-io/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.apache.pdfbox:pdfbox:3.0.7",
+      "group": "org.apache.pdfbox",
+      "artifact": "pdfbox",
+      "version": "3.0.7",
+      "purl": "pkg:maven/org.apache.pdfbox/pdfbox@3.0.7?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://repository.apache.org/service/local/staging/deploy/maven2"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://issues.apache.org/jira/browse/PDFBOX"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://mail-archives.apache.org/mod_mbox/www-announce/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://svn.apache.org/viewvc/pdfbox/tags/3.0.7/pdfbox"
+        },
+        {
+          "type": "website",
+          "url": "https://www.apache.org/pdfbox-parent/pdfbox/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.apache.poi:poi-scratchpad:5.5.1",
+      "group": "org.apache.poi",
+      "artifact": "poi-scratchpad",
+      "version": "5.5.1",
+      "purl": "pkg:maven/org.apache.poi/poi-scratchpad@5.5.1?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "mailing-list",
+          "url": "https://lists.apache.org/list.html?user@poi.apache.org"
+        },
+        {
+          "type": "website",
+          "url": "https://poi.apache.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.apache.poi:poi:5.5.1",
+      "group": "org.apache.poi",
+      "artifact": "poi",
+      "version": "5.5.1",
+      "purl": "pkg:maven/org.apache.poi/poi@5.5.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "mailing-list",
+          "url": "https://lists.apache.org/list.html?user@poi.apache.org"
+        },
+        {
+          "type": "website",
+          "url": "https://poi.apache.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.apache.tomcat.embed:tomcat-embed-core:11.0.30",
+      "group": "org.apache.tomcat.embed",
+      "artifact": "tomcat-embed-core",
+      "version": "11.0.30",
+      "purl": "pkg:maven/org.apache.tomcat.embed/tomcat-embed-core@11.0.30?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://tomcat.apache.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.apache.tomcat.embed:tomcat-embed-el:11.0.30",
+      "group": "org.apache.tomcat.embed",
+      "artifact": "tomcat-embed-el",
+      "version": "11.0.30",
+      "purl": "pkg:maven/org.apache.tomcat.embed/tomcat-embed-el@11.0.30?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://tomcat.apache.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.apache.tomcat.embed:tomcat-embed-websocket:11.0.30",
+      "group": "org.apache.tomcat.embed",
+      "artifact": "tomcat-embed-websocket",
+      "version": "11.0.30",
+      "purl": "pkg:maven/org.apache.tomcat.embed/tomcat-embed-websocket@11.0.30?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://tomcat.apache.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.apiguardian:apiguardian-api:1.1.2",
+      "group": "org.apiguardian",
+      "artifact": "apiguardian-api",
+      "version": "1.1.2",
+      "purl": "pkg:maven/org.apiguardian/apiguardian-api@1.1.2?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/apiguardian-team/apiguardian"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/apiguardian-team/apiguardian"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.assertj:assertj-core:3.27.7",
+      "group": "org.assertj",
+      "artifact": "assertj-core",
+      "version": "3.27.7",
+      "purl": "pkg:maven/org.assertj/assertj-core@3.27.7?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/assertj/assertj/assertj-parent/assertj-core"
+        },
+        {
+          "type": "website",
+          "url": "https://assertj.github.io/doc/#assertj-core"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.awaitility:awaitility:4.3.0",
+      "group": "org.awaitility",
+      "artifact": "awaitility",
+      "version": "4.3.0",
+      "purl": "pkg:maven/org.awaitility/awaitility@4.3.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "mailing-list",
+          "url": "http://groups.google.com/group/awaitility/topics"
+        },
+        {
+          "type": "vcs",
+          "url": "http://github.com/awaitility/awaitility/tree/master/awaitility"
+        },
+        {
+          "type": "website",
+          "url": "http://awaitility.org"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.checkerframework:checker-qual:3.55.1",
+      "group": "org.checkerframework",
+      "artifact": "checker-qual",
+      "version": "3.55.1",
+      "purl": "pkg:maven/org.checkerframework/checker-qual@3.55.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "runtime"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "MIT",
+          "url": "https://opensource.org/license/mit/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/typetools/checker-framework.git"
+        },
+        {
+          "type": "website",
+          "url": "https://checkerframework.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.flywaydb:flyway-core:12.11.0",
+      "group": "org.flywaydb",
+      "artifact": "flyway-core",
+      "version": "12.11.0",
+      "purl": "pkg:maven/org.flywaydb/flyway-core@12.11.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/flyway/flyway/flyway-core"
+        },
+        {
+          "type": "website",
+          "url": "https://flywaydb.org/flyway-core"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.flywaydb:flyway-database-postgresql:12.11.0",
+      "group": "org.flywaydb",
+      "artifact": "flyway-database-postgresql",
+      "version": "12.11.0",
+      "purl": "pkg:maven/org.flywaydb/flyway-database-postgresql@12.11.0?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/flyway/flyway/flyway-database-postgresql"
+        },
+        {
+          "type": "website",
+          "url": "https://flywaydb.org/flyway-database-postgresql"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.hamcrest:hamcrest:3.0",
+      "group": "org.hamcrest",
+      "artifact": "hamcrest",
+      "version": "3.0",
+      "purl": "pkg:maven/org.hamcrest/hamcrest@3.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "BSD-3-Clause",
+          "url": "https://opensource.org/licenses/BSD-3-Clause"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/hamcrest/JavaHamcrest"
+        },
+        {
+          "type": "website",
+          "url": "http://hamcrest.org/JavaHamcrest/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.hdrhistogram:HdrHistogram:2.2.2",
+      "group": "org.hdrhistogram",
+      "artifact": "HdrHistogram",
+      "version": "2.2.2",
+      "purl": "pkg:maven/org.hdrhistogram/HdrHistogram@2.2.2?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "runtime"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "BSD-2-Clause",
+          "url": "https://opensource.org/licenses/BSD-2-Clause"
+        },
+        {
+          "id": "CC0-1.0",
+          "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/HdrHistogram/HdrHistogram/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "scm:git:git://github.com/HdrHistogram/HdrHistogram.git"
+        },
+        {
+          "type": "website",
+          "url": "http://hdrhistogram.github.io/HdrHistogram/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.hibernate.validator:hibernate-validator:9.1.6.Final",
+      "group": "org.hibernate.validator",
+      "artifact": "hibernate-validator",
+      "version": "9.1.6.Final",
+      "purl": "pkg:maven/org.hibernate.validator/hibernate-validator@9.1.6.Final?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "http://github.com/hibernate/hibernate-validator"
+        },
+        {
+          "type": "website",
+          "url": "https://hibernate.org/validator"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.jboss.logging:jboss-logging:3.6.3.Final",
+      "group": "org.jboss.logging",
+      "artifact": "jboss-logging",
+      "version": "3.6.3.Final",
+      "purl": "pkg:maven/org.jboss.logging/jboss-logging@3.6.3.Final?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://issues.redhat.com/"
+        },
+        {
+          "type": "mailing-list",
+          "url": "http://lists.jboss.org/pipermail/jboss-user/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/jboss-logging/jboss-logging/tree/main/"
+        },
+        {
+          "type": "website",
+          "url": "https://www.jboss.org"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-reflect:2.4.21",
+      "group": "org.jetbrains.kotlin",
+      "artifact": "kotlin-reflect",
+      "version": "2.4.21",
+      "purl": "pkg:maven/org.jetbrains.kotlin/kotlin-reflect@2.4.21?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "runtime"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/JetBrains/kotlin"
+        },
+        {
+          "type": "website",
+          "url": "https://kotlinlang.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib-common:1.9.10",
+      "group": "org.jetbrains.kotlin",
+      "artifact": "kotlin-stdlib-common",
+      "version": "1.9.10",
+      "purl": "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib-common@1.9.10?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/JetBrains/kotlin"
+        },
+        {
+          "type": "website",
+          "url": "https://kotlinlang.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.4.21",
+      "group": "org.jetbrains.kotlin",
+      "artifact": "kotlin-stdlib-jdk7",
+      "version": "2.4.21",
+      "purl": "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib-jdk7@2.4.21?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/JetBrains/kotlin"
+        },
+        {
+          "type": "website",
+          "url": "https://kotlinlang.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.4.21",
+      "group": "org.jetbrains.kotlin",
+      "artifact": "kotlin-stdlib-jdk8",
+      "version": "2.4.21",
+      "purl": "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib-jdk8@2.4.21?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/JetBrains/kotlin"
+        },
+        {
+          "type": "website",
+          "url": "https://kotlinlang.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
+      "group": "org.jetbrains.kotlin",
+      "artifact": "kotlin-stdlib",
+      "version": "2.4.21",
+      "purl": "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.4.21?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/JetBrains/kotlin"
+        },
+        {
+          "type": "website",
+          "url": "https://kotlinlang.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.jetbrains:annotations:17.0.0",
+      "group": "org.jetbrains",
+      "artifact": "annotations",
+      "version": "17.0.0",
+      "purl": "pkg:maven/org.jetbrains/annotations@17.0.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/JetBrains/java-annotations"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/JetBrains/java-annotations"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.jspecify:jspecify:1.0.1",
+      "group": "org.jspecify",
+      "artifact": "jspecify",
+      "version": "1.0.1",
+      "purl": "pkg:maven/org.jspecify/jspecify@1.0.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/jspecify/jspecify/"
+        },
+        {
+          "type": "website",
+          "url": "https://jspecify.dev/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.junit.jupiter:junit-jupiter-api:6.1.3",
+      "group": "org.junit.jupiter",
+      "artifact": "junit-jupiter-api",
+      "version": "6.1.3",
+      "purl": "pkg:maven/org.junit.jupiter/junit-jupiter-api@6.1.3?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "EPL-2.0",
+          "url": "https://www.eclipse.org/legal/epl-2.0/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/junit-team/junit-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://junit.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.junit.jupiter:junit-jupiter-engine:6.1.3",
+      "group": "org.junit.jupiter",
+      "artifact": "junit-jupiter-engine",
+      "version": "6.1.3",
+      "purl": "pkg:maven/org.junit.jupiter/junit-jupiter-engine@6.1.3?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "EPL-2.0",
+          "url": "https://www.eclipse.org/legal/epl-2.0/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/junit-team/junit-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://junit.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.junit.jupiter:junit-jupiter-params:6.1.3",
+      "group": "org.junit.jupiter",
+      "artifact": "junit-jupiter-params",
+      "version": "6.1.3",
+      "purl": "pkg:maven/org.junit.jupiter/junit-jupiter-params@6.1.3?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "EPL-2.0",
+          "url": "https://www.eclipse.org/legal/epl-2.0/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/junit-team/junit-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://junit.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.junit.jupiter:junit-jupiter:6.1.3",
+      "group": "org.junit.jupiter",
+      "artifact": "junit-jupiter",
+      "version": "6.1.3",
+      "purl": "pkg:maven/org.junit.jupiter/junit-jupiter@6.1.3?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "EPL-2.0",
+          "url": "https://www.eclipse.org/legal/epl-2.0/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/junit-team/junit-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://junit.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.junit.platform:junit-platform-commons:6.1.3",
+      "group": "org.junit.platform",
+      "artifact": "junit-platform-commons",
+      "version": "6.1.3",
+      "purl": "pkg:maven/org.junit.platform/junit-platform-commons@6.1.3?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "EPL-2.0",
+          "url": "https://www.eclipse.org/legal/epl-2.0/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/junit-team/junit-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://junit.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.junit.platform:junit-platform-engine:6.1.3",
+      "group": "org.junit.platform",
+      "artifact": "junit-platform-engine",
+      "version": "6.1.3",
+      "purl": "pkg:maven/org.junit.platform/junit-platform-engine@6.1.3?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "EPL-2.0",
+          "url": "https://www.eclipse.org/legal/epl-2.0/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/junit-team/junit-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://junit.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.mockito:mockito-core:5.24.0",
+      "group": "org.mockito",
+      "artifact": "mockito-core",
+      "version": "5.24.0",
+      "purl": "pkg:maven/org.mockito/mockito-core@5.24.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "MIT",
+          "url": "https://opensource.org/license/mit/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "build-system",
+          "url": "https://github.com/mockito/mockito/actions"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/mockito/mockito/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/mockito/mockito.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/mockito/mockito"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.mockito:mockito-junit-jupiter:5.24.0",
+      "group": "org.mockito",
+      "artifact": "mockito-junit-jupiter",
+      "version": "5.24.0",
+      "purl": "pkg:maven/org.mockito/mockito-junit-jupiter@5.24.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "MIT",
+          "url": "https://opensource.org/license/mit/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "build-system",
+          "url": "https://github.com/mockito/mockito/actions"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/mockito/mockito/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/mockito/mockito.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/mockito/mockito"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.objenesis:objenesis:3.3",
+      "group": "org.objenesis",
+      "artifact": "objenesis",
+      "version": "3.3",
+      "purl": "pkg:maven/org.objenesis/objenesis@3.3?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/easymock/objenesis/objenesis"
+        },
+        {
+          "type": "website",
+          "url": "http://objenesis.org/objenesis"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.opentest4j:opentest4j:1.3.0",
+      "group": "org.opentest4j",
+      "artifact": "opentest4j",
+      "version": "1.3.0",
+      "purl": "pkg:maven/org.opentest4j/opentest4j@1.3.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/ota4j-team/opentest4j"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/ota4j-team/opentest4j"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.ow2.asm:asm:9.11.1",
+      "group": "org.ow2.asm",
+      "artifact": "asm",
+      "version": "9.11.1",
+      "purl": "pkg:maven/org.ow2.asm/asm@9.11.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "BSD-3-Clause",
+          "url": "https://opensource.org/licenses/BSD-3-Clause"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://repository.ow2.org/nexus/service/local/staging/deploy/maven2"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://gitlab.ow2.org/asm/asm/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://mail.ow2.org/wws/arc/asm/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://gitlab.ow2.org/asm/asm/"
+        },
+        {
+          "type": "website",
+          "url": "http://asm.ow2.io/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.postgresql:postgresql:42.7.15",
+      "group": "org.postgresql",
+      "artifact": "postgresql",
+      "version": "42.7.15",
+      "purl": "pkg:maven/org.postgresql/postgresql@42.7.15?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "runtime"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "BSD-2-Clause",
+          "url": "https://opensource.org/licenses/BSD-2-Clause"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/pgjdbc/pgjdbc/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://www.postgresql.org/list/pgsql-jdbc/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/pgjdbc/pgjdbc"
+        },
+        {
+          "type": "website",
+          "url": "https://jdbc.postgresql.org"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.reactivestreams:reactive-streams:1.0.4",
+      "group": "org.reactivestreams",
+      "artifact": "reactive-streams",
+      "version": "1.0.4",
+      "purl": "pkg:maven/org.reactivestreams/reactive-streams@1.0.4?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "MIT-0",
+          "url": "https://github.com/aws/mit-0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "http://www.reactive-streams.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.rnorth.duct-tape:duct-tape:1.0.8",
+      "group": "org.rnorth.duct-tape",
+      "artifact": "duct-tape",
+      "version": "1.0.8",
+      "purl": "pkg:maven/org.rnorth.duct-tape/duct-tape@1.0.8?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "MIT",
+          "url": "https://opensource.org/license/mit/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://api.bintray.com/maven/richnorth/maven/duct-tape"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/rnorth/duct-tape"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/rnorth/duct-tape"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.skyscreamer:jsonassert:1.5.3",
+      "group": "org.skyscreamer",
+      "artifact": "jsonassert",
+      "version": "1.5.3",
+      "purl": "pkg:maven/org.skyscreamer/jsonassert@1.5.3?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/skyscreamer/JSONassert"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.slf4j:jul-to-slf4j:2.0.20",
+      "group": "org.slf4j",
+      "artifact": "jul-to-slf4j",
+      "version": "2.0.20",
+      "purl": "pkg:maven/org.slf4j/jul-to-slf4j@2.0.20?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "MIT",
+          "url": "https://opensource.org/license/mit/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/qos-ch/slf4j/slf4j-parent/jul-to-slf4j"
+        },
+        {
+          "type": "website",
+          "url": "http://www.slf4j.org"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.slf4j:slf4j-api:2.0.20",
+      "group": "org.slf4j",
+      "artifact": "slf4j-api",
+      "version": "2.0.20",
+      "purl": "pkg:maven/org.slf4j/slf4j-api@2.0.20?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "MIT",
+          "url": "https://opensource.org/license/mit/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/qos-ch/slf4j/slf4j-parent/slf4j-api"
+        },
+        {
+          "type": "website",
+          "url": "http://www.slf4j.org"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.snakeyaml:snakeyaml-engine:3.0.1",
+      "group": "org.snakeyaml",
+      "artifact": "snakeyaml-engine",
+      "version": "3.0.1",
+      "purl": "pkg:maven/org.snakeyaml/snakeyaml-engine@3.0.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://bitbucket.org/snakeyaml/snakeyaml-engine/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://bitbucket.org/snakeyaml/snakeyaml-engine/src"
+        },
+        {
+          "type": "website",
+          "url": "https://bitbucket.org/snakeyaml/snakeyaml-engine"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.ai:spring-ai-commons:2.1.1",
+      "group": "org.springframework.ai",
+      "artifact": "spring-ai-commons",
+      "version": "2.1.1",
+      "purl": "pkg:maven/org.springframework.ai/spring-ai-commons@2.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-ai/spring-ai-commons"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-ai"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.ai:spring-ai-model:2.1.1",
+      "group": "org.springframework.ai",
+      "artifact": "spring-ai-model",
+      "version": "2.1.1",
+      "purl": "pkg:maven/org.springframework.ai/spring-ai-model@2.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-ai/spring-ai-model"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-ai"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.ai:spring-ai-openai:2.1.1",
+      "group": "org.springframework.ai",
+      "artifact": "spring-ai-openai",
+      "version": "2.1.1",
+      "purl": "pkg:maven/org.springframework.ai/spring-ai-openai@2.1.1?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-ai/models/spring-ai-openai"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-ai"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.ai:spring-ai-template-st:2.1.1",
+      "group": "org.springframework.ai",
+      "artifact": "spring-ai-template-st",
+      "version": "2.1.1",
+      "purl": "pkg:maven/org.springframework.ai/spring-ai-template-st@2.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-ai/spring-ai-template-st"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-ai"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-actuator-autoconfigure:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-actuator-autoconfigure",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-actuator-autoconfigure@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-actuator:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-actuator",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-actuator@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-autoconfigure:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-autoconfigure",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-autoconfigure@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-flyway:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-flyway",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-flyway@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-health:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-health",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-health@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-http-converter:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-http-converter",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-http-converter@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-jackson:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-jackson",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-jackson@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-jdbc:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-jdbc",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-jdbc@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-micrometer-metrics:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-micrometer-metrics",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-micrometer-metrics@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-micrometer-observation:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-micrometer-observation",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-micrometer-observation@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-micrometer-tracing-opentelemetry:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-micrometer-tracing-opentelemetry",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-micrometer-tracing-opentelemetry@4.2.1?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-micrometer-tracing:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-micrometer-tracing",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-micrometer-tracing@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-opentelemetry:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-opentelemetry",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-opentelemetry@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-persistence:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-persistence",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-persistence@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-security-oauth2-resource-server:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-security-oauth2-resource-server",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-security-oauth2-resource-server@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-security:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-security",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-security@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-servlet:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-servlet",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-servlet@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-sql:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-sql",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-sql@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-actuator:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-starter-actuator",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-actuator@4.2.1?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-flyway:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-starter-flyway",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-flyway@4.2.1?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-jackson:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-starter-jackson",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-jackson@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-jdbc:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-starter-jdbc",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-jdbc@4.2.1?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-logging:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-starter-logging",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-logging@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-micrometer-metrics:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-starter-micrometer-metrics",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-micrometer-metrics@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-starter-security-oauth2-resource-server",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-security-oauth2-resource-server@4.2.1?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-security:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-starter-security",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-security@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-test:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-starter-test",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-test@4.2.1?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-tomcat-runtime:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-starter-tomcat-runtime",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-tomcat-runtime@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-tomcat:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-starter-tomcat",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-tomcat@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-validation:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-starter-validation",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-validation@4.2.1?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-webmvc:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-starter-webmvc",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter-webmvc@4.2.1?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-starter",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-starter@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-test-autoconfigure:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-test-autoconfigure",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-test-autoconfigure@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-test:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-test",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-test@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-tomcat:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-tomcat",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-tomcat@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-transaction:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-transaction",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-transaction@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-validation:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-validation",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-validation@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-web-server:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-web-server",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-web-server@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-webmvc:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot-webmvc",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot-webmvc@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot:4.2.1",
+      "group": "org.springframework.boot",
+      "artifact": "spring-boot",
+      "version": "4.2.1",
+      "purl": "pkg:maven/org.springframework.boot/spring-boot@4.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-boot/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-boot"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-boot"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.security:spring-security-config:7.2.1",
+      "group": "org.springframework.security",
+      "artifact": "spring-security-config",
+      "version": "7.2.1",
+      "purl": "pkg:maven/org.springframework.security/spring-security-config@7.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-security/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-security"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-security"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.security:spring-security-core:7.2.1",
+      "group": "org.springframework.security",
+      "artifact": "spring-security-core",
+      "version": "7.2.1",
+      "purl": "pkg:maven/org.springframework.security/spring-security-core@7.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-security/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-security"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-security"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.security:spring-security-crypto:7.2.1",
+      "group": "org.springframework.security",
+      "artifact": "spring-security-crypto",
+      "version": "7.2.1",
+      "purl": "pkg:maven/org.springframework.security/spring-security-crypto@7.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-security/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-security"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-security"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.security:spring-security-oauth2-core:7.2.1",
+      "group": "org.springframework.security",
+      "artifact": "spring-security-oauth2-core",
+      "version": "7.2.1",
+      "purl": "pkg:maven/org.springframework.security/spring-security-oauth2-core@7.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-security/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-security"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-security"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.security:spring-security-oauth2-jose:7.2.1",
+      "group": "org.springframework.security",
+      "artifact": "spring-security-oauth2-jose",
+      "version": "7.2.1",
+      "purl": "pkg:maven/org.springframework.security/spring-security-oauth2-jose@7.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-security/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-security"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-security"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.security:spring-security-oauth2-resource-server:7.2.1",
+      "group": "org.springframework.security",
+      "artifact": "spring-security-oauth2-resource-server",
+      "version": "7.2.1",
+      "purl": "pkg:maven/org.springframework.security/spring-security-oauth2-resource-server@7.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-security/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-security"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-security"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.security:spring-security-web:7.2.1",
+      "group": "org.springframework.security",
+      "artifact": "spring-security-web",
+      "version": "7.2.1",
+      "purl": "pkg:maven/org.springframework.security/spring-security-web@7.2.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-security/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-security"
+        },
+        {
+          "type": "website",
+          "url": "https://spring.io/projects/spring-security"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework:spring-aop:7.1.1",
+      "group": "org.springframework",
+      "artifact": "spring-aop",
+      "version": "7.1.1",
+      "purl": "pkg:maven/org.springframework/spring-aop@7.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-framework/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-framework"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework:spring-beans:7.1.1",
+      "group": "org.springframework",
+      "artifact": "spring-beans",
+      "version": "7.1.1",
+      "purl": "pkg:maven/org.springframework/spring-beans@7.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-framework/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-framework"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework:spring-context-support:7.1.1",
+      "group": "org.springframework",
+      "artifact": "spring-context-support",
+      "version": "7.1.1",
+      "purl": "pkg:maven/org.springframework/spring-context-support@7.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-framework/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-framework"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework:spring-context:7.1.1",
+      "group": "org.springframework",
+      "artifact": "spring-context",
+      "version": "7.1.1",
+      "purl": "pkg:maven/org.springframework/spring-context@7.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-framework/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-framework"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework:spring-core:7.1.1",
+      "group": "org.springframework",
+      "artifact": "spring-core",
+      "version": "7.1.1",
+      "purl": "pkg:maven/org.springframework/spring-core@7.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-framework/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-framework"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework:spring-expression:7.1.1",
+      "group": "org.springframework",
+      "artifact": "spring-expression",
+      "version": "7.1.1",
+      "purl": "pkg:maven/org.springframework/spring-expression@7.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-framework/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-framework"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework:spring-jdbc:7.1.1",
+      "group": "org.springframework",
+      "artifact": "spring-jdbc",
+      "version": "7.1.1",
+      "purl": "pkg:maven/org.springframework/spring-jdbc@7.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-framework/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-framework"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework:spring-messaging:7.1.1",
+      "group": "org.springframework",
+      "artifact": "spring-messaging",
+      "version": "7.1.1",
+      "purl": "pkg:maven/org.springframework/spring-messaging@7.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-framework/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-framework"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework:spring-test:7.1.1",
+      "group": "org.springframework",
+      "artifact": "spring-test",
+      "version": "7.1.1",
+      "purl": "pkg:maven/org.springframework/spring-test@7.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-framework/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-framework"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework:spring-tx:7.1.1",
+      "group": "org.springframework",
+      "artifact": "spring-tx",
+      "version": "7.1.1",
+      "purl": "pkg:maven/org.springframework/spring-tx@7.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-framework/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-framework"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework:spring-web:7.1.1",
+      "group": "org.springframework",
+      "artifact": "spring-web",
+      "version": "7.1.1",
+      "purl": "pkg:maven/org.springframework/spring-web@7.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-framework/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-framework"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework:spring-webmvc:7.1.1",
+      "group": "org.springframework",
+      "artifact": "spring-webmvc",
+      "version": "7.1.1",
+      "purl": "pkg:maven/org.springframework/spring-webmvc@7.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-framework/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-framework"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.testcontainers:testcontainers-database-commons:2.0.5",
+      "group": "org.testcontainers",
+      "artifact": "testcontainers-database-commons",
+      "version": "2.0.5",
+      "purl": "pkg:maven/org.testcontainers/testcontainers-database-commons@2.0.5?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "MIT",
+          "url": "https://opensource.org/license/mit/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/testcontainers/testcontainers-java/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/testcontainers/testcontainers-java/"
+        },
+        {
+          "type": "website",
+          "url": "https://java.testcontainers.org"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.testcontainers:testcontainers-jdbc:2.0.5",
+      "group": "org.testcontainers",
+      "artifact": "testcontainers-jdbc",
+      "version": "2.0.5",
+      "purl": "pkg:maven/org.testcontainers/testcontainers-jdbc@2.0.5?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "MIT",
+          "url": "https://opensource.org/license/mit/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/testcontainers/testcontainers-java/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/testcontainers/testcontainers-java/"
+        },
+        {
+          "type": "website",
+          "url": "https://java.testcontainers.org"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.testcontainers:testcontainers-junit-jupiter:2.0.5",
+      "group": "org.testcontainers",
+      "artifact": "testcontainers-junit-jupiter",
+      "version": "2.0.5",
+      "purl": "pkg:maven/org.testcontainers/testcontainers-junit-jupiter@2.0.5?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "MIT",
+          "url": "https://opensource.org/license/mit/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/testcontainers/testcontainers-java/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/testcontainers/testcontainers-java/"
+        },
+        {
+          "type": "website",
+          "url": "https://java.testcontainers.org"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.testcontainers:testcontainers-postgresql:2.0.5",
+      "group": "org.testcontainers",
+      "artifact": "testcontainers-postgresql",
+      "version": "2.0.5",
+      "purl": "pkg:maven/org.testcontainers/testcontainers-postgresql@2.0.5?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "MIT",
+          "url": "https://opensource.org/license/mit/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/testcontainers/testcontainers-java/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/testcontainers/testcontainers-java/"
+        },
+        {
+          "type": "website",
+          "url": "https://java.testcontainers.org"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.testcontainers:testcontainers:2.0.5",
+      "group": "org.testcontainers",
+      "artifact": "testcontainers",
+      "version": "2.0.5",
+      "purl": "pkg:maven/org.testcontainers/testcontainers@2.0.5?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "MIT",
+          "url": "https://opensource.org/license/mit/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/testcontainers/testcontainers-java/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/testcontainers/testcontainers-java/"
+        },
+        {
+          "type": "website",
+          "url": "https://java.testcontainers.org"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.xmlunit:xmlunit-core:2.14.0",
+      "group": "org.xmlunit",
+      "artifact": "xmlunit-core",
+      "version": "2.14.0",
+      "purl": "pkg:maven/org.xmlunit/xmlunit-core@2.14.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "test"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/xmlunit/xmlunit/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://sourceforge.net/p/xmlunit/mailman/xmlunit-general/"
+        },
+        {
+          "type": "website",
+          "url": "https://www.xmlunit.org/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.yaml:snakeyaml:2.7",
+      "group": "org.yaml",
+      "artifact": "snakeyaml",
+      "version": "2.7",
+      "purl": "pkg:maven/org.yaml/snakeyaml@2.7?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://codeberg.org/snakeyaml/snakeyaml/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://codeberg.org/snakeyaml/snakeyaml/src"
+        },
+        {
+          "type": "website",
+          "url": "https://codeberg.org/snakeyaml/snakeyaml"
+        }
+      ]
+    },
+    {
+      "coordinate": "tools.jackson.core:jackson-core:3.1.9",
+      "group": "tools.jackson.core",
+      "artifact": "jackson-core",
+      "version": "3.1.9",
+      "purl": "pkg:maven/tools.jackson.core/jackson-core@3.1.9?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://central.sonatype.com/api/v1/publisher"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/FasterXML/jackson-core/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "http://github.com/FasterXML/jackson-core"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/FasterXML/jackson-core"
+        }
+      ]
+    },
+    {
+      "coordinate": "tools.jackson.core:jackson-databind:3.1.9",
+      "group": "tools.jackson.core",
+      "artifact": "jackson-databind",
+      "version": "3.1.9",
+      "purl": "pkg:maven/tools.jackson.core/jackson-databind@3.1.9?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://central.sonatype.com/api/v1/publisher"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/FasterXML/jackson-databind/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/FasterXML/jackson-databind"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/FasterXML/jackson"
+        }
+      ]
+    },
+    {
+      "coordinate": "tools.jackson.dataformat:jackson-dataformat-yaml:3.1.9",
+      "group": "tools.jackson.dataformat",
+      "artifact": "jackson-dataformat-yaml",
+      "version": "3.1.9",
+      "purl": "pkg:maven/tools.jackson.dataformat/jackson-dataformat-yaml@3.1.9?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution-intake",
+          "url": "https://central.sonatype.com/api/v1/publisher"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/FasterXML/jackson-dataformats-text/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/FasterXML/jackson-dataformats-text/jackson-dataformat-yaml"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/FasterXML/jackson-dataformats-text"
+        }
+      ]
+    }
+  ]
+}

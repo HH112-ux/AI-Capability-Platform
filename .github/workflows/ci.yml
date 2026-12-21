@@ -53,3 +53,6 @@ jobs:
 
       - name: Run full verification
         run: ./mvnw -B -ntp clean verify
+
+      - name: Check license inventory and SBOM
+        run: ./scripts/generate-compliance.sh --check
