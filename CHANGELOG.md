@@ -1,6 +1,6 @@
 # Changelog
 
-本项目当前版本为 `0.1.0-SNAPSHOT`，尚未发布正式版本。以下记录按可核实的开发阶段汇总，不预设发布日期；具体验证证据与未验证范围见[工程进度](docs/progress.md)。
+项目当前开发候选版本为 `0.3.0`，尚未发布正式版本。v0.3 生产准入在独立分支并行推进，以下记录按可核实的开发阶段汇总，不预设发布日期；具体验证证据与未验证范围见[工程进度](docs/progress.md)和[发布工程准入证据](docs/production-readiness/release-engineering.md)。
 
 ## [Unreleased]
 
@@ -15,13 +15,18 @@
 - Prometheus 告警规则、监控接入说明、发布与回滚手册、备份恢复手册和可重复执行的隔离演练脚本。
 - 运行镜像级 CycloneDX SBOM 与镜像包许可证汇总，补充 Maven SBOM 之外的容器制品证明。
 - 真实 Worker `SIGTERM` 长任务排空演练与 PostgreSQL 逻辑备份恢复演练。
+- 发布工程候选版本号 `0.3.0`，固定 Maven 与运行基础镜像摘要，并在运行镜像 OCI 标签中记录版本、提交、源码地址与 MIT 许可证。
+- 镜像漏洞门禁脚本，刷新公开漏洞库后扫描精确本地镜像并输出归一化 JSON 报告。
+- 本地回环注册表不可变摘要推送与 Cosign `v3.1.7` 离线签名、正反向验签证据。
 
 ### Security
 
 - 租户与应用隔离、JWT 受众与有效期校验、运行期应用停用复核和文档读取权限检查。
 - 上传文件大小、解析文本、压缩展开、协议长度与并发限制，以及解析子进程超时回收。
 - JWT 模式下指标抓取使用独立 `platform.metrics.read` 作用域。
+- 运行基础镜像切换为 Ubuntu 24.04 的 `eclipse-temurin:25-jre-noble`，移除 Pebble 与 11 个内嵌 Go 模块，关闭 v0.2 遗留的 12 个未知许可证项。
+- 运行阶段安装可用 Ubuntu 安全更新，消除预候选镜像中的 2 项 HIGH 与 9 项可修复 MEDIUM 漏洞。最终镜像仍有 43 项 MEDIUM、5 项 LOW 无上游修复版本，需安全负责人风险接受。
 
 ### Verification
 
-- 开发分支按风险执行专项回归。发布候选已在 `0f3f319` 完成 78 项测试全量验证，并补充隔离解析、真实 `SIGTERM`、备份恢复、告警规则和镜像 SBOM 证据，交付提交 `a4b9db0` 已合入 `main`。目标 IdP、真实模型费用与质量、容量和生产监控接入状态以 `docs/progress.md` 与 `docs/release-readiness.md` 为准。
+- 开发分支按风险执行专项回归。v0.2 发布候选在 `0f3f319` 完成 78 项测试全量验证，交付提交 `a4b9db0` 已合入 `main`。v0.3 发布工程分支在 `edc62c72aa0045d81086d02cce817e4d21a36a4c` 上再次通过 78 项 `clean verify`（0 失败、0 错误、0 跳过），验证相同 JDK 下构建字节可复现；镜像 SBOM 为 247 个组件、0 个未知许可证，新鲜漏洞扫描门禁通过，并对本地注册表摘要完成一次性密钥签名与正反向验签。目标环境验证与正式发布授权仍以 `docs/progress.md`、`docs/release-readiness.md` 和 `docs/production-readiness/release-engineering.md` 为准。

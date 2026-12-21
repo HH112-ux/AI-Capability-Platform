@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "validationOnly": true,
+  "tool": {
+    "name": "cosign",
+    "version": "v3.1.7",
+    "gitCommit": "b885999ed48e497e2d8992e9bb89a3b69eedf687",
+    "platform": "linux/arm64"
+  },
+  "artifact": {
+    "registryReference": "platform-v03-registry:5000/ai-capability-platform@sha256:2fb79904a3e2b19ca87eaab5968d05c677fab4dd06d8af1b2a1c061de52f2202",
+    "imageDigest": "sha256:2fb79904a3e2b19ca87eaab5968d05c677fab4dd06d8af1b2a1c061de52f2202",
+    "signatureManifestDigest": "sha256:471c9afe8d5a9c9601f888ff04f74756fd109d0cb2a28c59d30341fef31f5b6e"
+  },
+  "publicKey": {
+    "file": "cosign-validation.pub",
+    "sha256": "60968587575d63c5dd2adf85a44341a7ffa3725eabffbab77c714dc0c4600910",
+    "privateKeyCommitted": false
+  },
+  "signingConfig": {
+    "mediaType": "application/vnd.dev.sigstore.signingconfig.v0.2+json",
+    "rekorTlogConfig": {},
+    "tsaConfig": {},
+    "note": "Offline validation config removed Fulcio, OIDC, Rekor and TSA services"
+  },
+  "verification": {
+    "positive": {
+      "exitCode": 0,
+      "cosignOutput": [
+        {
+          "critical": {
+            "identity": {
+              "docker-reference": "platform-v03-registry:5000/ai-capability-platform@sha256:2fb79904a3e2b19ca87eaab5968d05c677fab4dd06d8af1b2a1c061de52f2202"
+            },
+            "image": {
+              "docker-manifest-digest": "sha256:2fb79904a3e2b19ca87eaab5968d05c677fab4dd06d8af1b2a1c061de52f2202"
+            },
+            "type": "https://sigstore.dev/cosign/sign/v1"
+          },
+          "optional": {}
+        }
+      ]
+    },
+    "negativeWrongPublicKey": {
+      "exitCode": 1,
+      "observedError": "no matching attestations: failed to verify signature: could not verify envelope: accepted signatures do not match threshold, Found: 0, Expected 1"
+    },
+    "policy": {
+      "rekorThreshold": 0,
+      "timestampThreshold": 0,
+      "warning": "Local offline validation skipped transparency log and timestamp checks; production verification must use the approved trust policy"
+    }
+  },
+  "registryPublication": {
+    "publicationScope": "ephemeral loopback registry on the local Docker daemon",
+    "productionRegistryPublished": false
+  }
+}
