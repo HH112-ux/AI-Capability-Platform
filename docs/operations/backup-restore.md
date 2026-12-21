@@ -45,7 +45,7 @@ docker compose exec -T postgres pg_restore --list \
   < /secure-backup/platform-20261221T000000Z.dump
 ```
 
-归档中应包含 `flyway_schema_history`、`knowledge_documents`、`knowledge_document_revisions`、`knowledge_file_objects`、`knowledge_chunks`、`knowledge_chunk_embeddings`、`knowledge_index_revisions`、`ai_runs`、`ai_run_attempts`、`platform_budget_ledger`、`platform_workflow_runs`、`platform_tool_proposals` 和 `platform_outbox` 等表。
+归档中应包含 `flyway_schema_history`、`knowledge_documents`、`knowledge_document_revisions`、`knowledge_file_objects`、`knowledge_chunks`、`knowledge_chunk_embeddings`、`knowledge_index_revisions`、`ai_runs`、`ai_run_attempts`、`platform_budget_ledger`、`platform_workflow_runs`、`platform_tool_proposals`、`platform_outbox`、`platform_worker_heartbeats` 等表，以及 `platform_runtime_work_metrics()` 与 `platform_runtime_worker_metrics(integer)` 聚合函数。
 
 备份文件含完整业务内容、文档原件和审计记录，应按生产敏感数据管理，启用静态加密、访问审计和防篡改存储。升级发布前应暂停写入或降低流量，并在备份完成后记录对应时间点。
 
@@ -63,9 +63,9 @@ docker compose exec -T postgres-restore sh -c \
   < /secure-backup/platform-20261221T000000Z.dump
 ```
 
-4. 核对 Flyway 历史与源库一致，包括 V1 至 V13 的版本、校验和与成功状态。
-5. 核对迁移账号拥有的表数量、外键、RLS 与强制 RLS 状态、文档修订、ACL、文件对象 SHA-256、片段、向量、账本、审批和运行记录。
-6. 使用恢复后的数据库启动一个 API 实例。验证 `/actuator/health/readiness`、文档列表、受限文档不可见、搜索、引用问答、文件下载字节与哈希、索引代次和向量路径。
+4. 核对 Flyway 历史与源库一致，包括 V1 至 V14 的版本、校验和与成功状态。
+5. 核对迁移账号拥有的表与函数数量、外键、RLS 与强制 RLS 状态、文档修订、ACL、文件对象 SHA-256、片段、向量、账本、审批和运行记录。
+6. 使用恢复后的数据库启动一个 API 实例。验证 `/actuator/health/readiness`、文档列表、受限文档不可见、搜索、引用问答、文件下载字节与哈希、索引代次和向量路径，并确认 `/actuator/prometheus` 中 `platform_work_metrics_up` 为 1，证明恢复后的 V14 聚合函数可由运行账号执行。
 7. 与源库做差异核对。源库在备份后发生的删除或更新不应出现在恢复库中，备份后的新数据不应覆盖旧快照。
 8. 保存演练时间、归档大小、恢复耗时、校验结果、失败项和资源清理结果。
 
@@ -75,11 +75,11 @@ docker compose exec -T postgres-restore sh -c \
 
 - 构建当前代码镜像，或通过 `--image` 使用已构建的不可变候选镜像。
 - 启动隔离 PostgreSQL 与 API，创建普通文档、受限文档、上传原件和向量。
-- 执行 `pg_dump --format=custom`，检查归档包含关键表与 V1 至 V13 历史。
+- 执行 `pg_dump --format=custom`，检查归档包含关键表、V14 聚合函数与当前迁移目录对应的 Flyway 历史。
 - 在源库删除文档并生成新修订，使源库明显偏离备份时点。
 - 在第二个全新 PostgreSQL 实例中执行单事务 `pg_restore`。
-- 比较两套数据库的 Flyway 历史、表所有权、文档状态、ACL、文件元数据、片段和向量数量。
-- 启动恢复后的 API，验证可见文档、受限文档隔离、搜索、索引代次和原件字节。
+- 比较两套数据库的 Flyway 历史、表所有权、聚合函数、文档状态、ACL、文件元数据、片段和向量数量。
+- 启动恢复后的 API，验证可见文档、受限文档隔离、搜索、索引代次、原件字节和 V14 运行指标导出。
 - 清理临时容器、网络、卷，以及脚本自己构建的镜像。
 
 在候选镜像上运行：

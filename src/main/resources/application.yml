@@ -57,6 +57,13 @@ info:
     name: AI Capability Platform
     version: '@project.version@'
 platform:
+  deployment:
+    environment: ${PLATFORM_ENVIRONMENT:development}
+  observability:
+    worker-heartbeat-interval: ${PLATFORM_WORKER_HEARTBEAT_INTERVAL:PT10S}
+    worker-stale-threshold: ${PLATFORM_WORKER_STALE_THRESHOLD:PT30S}
+    metrics-refresh-interval: ${PLATFORM_METRICS_REFRESH_INTERVAL:PT15S}
+    worker-heartbeat-retention: ${PLATFORM_WORKER_HEARTBEAT_RETENTION:PT1H}
   knowledge:
     scan:
       mode: ${PLATFORM_KNOWLEDGE_SCAN_MODE:disabled}
@@ -68,6 +75,11 @@ platform:
       timeout: ${PLATFORM_KNOWLEDGE_PARSER_TIMEOUT:15s}
       concurrency: ${PLATFORM_KNOWLEDGE_PARSER_CONCURRENCY:2}
       heap-mb: ${PLATFORM_KNOWLEDGE_PARSER_HEAP_MB:192}
+    embedding:
+      mode: ${PLATFORM_KNOWLEDGE_EMBEDDING_MODE:disabled}
+      model: ${PLATFORM_KNOWLEDGE_EMBEDDING_MODEL:text-embedding-3-small}
+      endpoint: ${PLATFORM_KNOWLEDGE_EMBEDDING_ENDPOINT:https://api.openai.com/v1/embeddings}
+      key: ${PLATFORM_KNOWLEDGE_EMBEDDING_KEY:}
   tools:
     allowed-hosts: ${PLATFORM_TOOL_ALLOWED_HOSTS:}
   workflow:
@@ -79,6 +91,7 @@ platform:
     mode: ${PLATFORM_SECURITY_MODE:development}
     issuer-uri: ${PLATFORM_SECURITY_ISSUER_URI:}
     audience: ${PLATFORM_SECURITY_AUDIENCE:ai-capability-platform}
+    allowed-origins: ${PLATFORM_SECURITY_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
     development-applications:
       product-a:
         tenant-id: local-development-tenant

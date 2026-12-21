@@ -16,6 +16,17 @@
 | 仓库基础设施 | codex/repository-infrastructure | 基于 18ea8f2。MIT 许可证（版权 Caspian）、贡献与安全策略、变更记录、CI、依赖更新、问题与 PR 模板、代码所有者及编辑规范已完成；本地工作流、YAML、链接与敏感信息静态校验通过 |
 | 开源依赖证明 | codex/open-source-compliance | 基于 1b232e4。190 个 Maven 组件（18 直接、172 传递）生成 CycloneDX 1.6 SBOM、许可证清单与第三方声明；核对 3 处 BSD 映射、12 个复核项及 3 组嵌入组件，testcontainers 测试依赖中的内嵌许可冲突已明确标记。`--check` 重新解析并二次生成逐字节一致 |
 | v0.2 发布候选 | codex/v0.2-release-candidate | 交付提交 a4b9db0 已通过远端 CI 并快进合入 `main`。候选代码 0f3f319 完成 78 项全量测试与隔离演练，补充发布就绪判断、监控告警、发布回滚、备份恢复、真实 `SIGTERM` 和镜像级 SBOM。内部联调 GO，正式生产发布仍为 NO-GO |
+| v0.3 生产准入·运维 | codex/v0.3-operations | 基于 `main` 的 7a07d78。P7 生产配置失败保护与 P4 Worker 心跳、队列/租约指标、7 条新增告警规则完成；全量 97 项测试（49 项 PostgreSQL 集成、48 项单元与专项）与 V14 隔离备份恢复演练通过。目标 IdP、真实模型费用与质量、目标容量、告警路由和最终候选发布验收仍待完成 |
+
+## 2026-12-21 v0.3 生产准入：运维工作流
+
+- 在独立分支 `codex/v0.3-operations` 从 `main` 的 `7a07d78` 开发，未合并主线、未发布。新增 `PlatformDeploymentProperties`、`PlatformObservabilityProperties` 与 `ProductionConfigurationValidator`，设置 `PLATFORM_ENVIRONMENT=production` 后在 API 与 Worker 启动阶段统一拒绝开发身份、回环或非 HTTPS issuer/CORS、模型或向量桩、缺失云端凭据、OpenAI 非 HTTPS 端点、云端零费率、Ollama 云端模型、未启用 clamd、空解析器套接字、工具通配符、小于 4 的连接池、非法超时与不安全观测间隔；错误只引用配置键，不回显秘密。
+- `PLATFORM_SECURITY_ALLOWED_ORIGINS` 支持默认本地来源、显式空列表（仅服务端调用）和规范化去重；生产模式只接受空列表或非回环 HTTPS 来源。Compose 主配置与 parser/clamd 覆盖配置补齐 API、Worker 共享配置传播并通过 `docker compose config -q`。
+- V14 新增 `platform_worker_heartbeats` 与 `platform_runtime_work_metrics()`、`platform_runtime_worker_metrics(integer)`。聚合函数由迁移角色拥有、固定 `search_path`、撤销 `PUBLIC` 执行权，只返回三类任务的固定状态计数、最老年龄、过期租约和三类 Worker 活跃/心跳年龄，不返回租户、应用或任务标识。三类 Worker 注册心跳并在排空后注销；写入与清理分别使用显式事务，清理失败不回滚有效心跳。
+- API 新增 `RuntimeOperationalMetrics`，启动即刷新并持续导出 `platform_work_backlog`、`platform_work_oldest_age_seconds`、`platform_work_expired_leases`、`platform_worker_active`、`platform_worker_heartbeat_age_seconds`、`platform_work_metrics_up` 与 `platform_work_metrics_age_seconds`。刷新失败保留上次快照并置 `up=0`，恢复后自动转回 1。
+- Prometheus 告警增至 21 条，新增聚合导出失败/停滞、Worker 缺失/心跳超时、队列积压、最老任务停滞和过期租约规则；跨 API 副本使用 `max by` 避免重复抓取放大全局计数。Prometheus 2.55.1 `promtool check rules` 通过。
+- 验证：JDK 25、Colima PostgreSQL 18.6 隔离容器运行 `./mvnw -B -ntp clean verify`，97 项测试全部通过，其中 49 项 Testcontainers 集成测试、48 项单元与专项测试，零失败、零错误、零跳过。新增 `RuntimeOperationalMetricsIntegrationTest` 核对 V14 迁移、跨租户聚合、RLS 隐藏明细、函数权限、心跳写入/失联/注销/保留期清理、Micrometer Gauge 和真实 `/actuator/prometheus` 输出。`dev/check-backup-restore.py` 在当前分支通过，216139 字节自定义归档恢复至全新 PostgreSQL 18.6 后，V1 至 V14 历史、所有权、ACL、原件、向量与检索一致，恢复 API 导出 `platform_work_metrics_up 1`。完整证据与边界见[v0.3 运维生产准入证据](production-readiness/operations.md)。
+- 未验证范围：目标 IdP issue、受众与撤权传播；真实模型质量、限额和费用账单对账；目标规格容量、长稳与故障注入；目标告警平台路由、值班触发与阈值校准；从存量规模升级或恢复 V14 的锁与耗时；定时备份、WAL/PITR、异地副本、恢复后实际 Worker 心跳判活和内核级文件隔离。上述项目仍阻止正式生产发布，真实模型和 IdP 凭据未读取。
 
 ## 2026-12-21 变更与证据
 

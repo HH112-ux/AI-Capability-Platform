@@ -214,3 +214,108 @@ groups:
           summary: "AI Capability Platform 运行目录磁盘空间不足"
           description: "API 运行目录可用空间连续 10 分钟低于 10%。检查日志、临时文件和数据库卷增长。"
           runbook: "docs/operations/monitoring.md#jvm-与磁盘"
+
+  - name: ai-capability-platform.operations
+    rules:
+      - alert: AICapabilityPlatformOperationalMetricsUnavailable
+        expr: platform_work_metrics_up{job="ai-capability-platform-api"} == 0
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 队列与 Worker 聚合指标导出失败"
+          description: "API 连续 5 分钟无法刷新数据库聚合指标。健康探针可能仍为 UP，请检查数据库连接、V14 迁移和日志。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformOperationalMetricsStale
+        expr: |
+          platform_work_metrics_up{job="ai-capability-platform-api"} == 1
+          and
+          platform_work_metrics_age_seconds{job="ai-capability-platform-api"} > 90
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 聚合指标刷新停滞"
+          description: "最近一次成功刷新已超过 90 秒，但失败标志尚未翻转。检查调度线程、数据库查询阻塞和应用日志。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformWorkerAbsent
+        expr: |
+          platform_worker_active{
+            job="ai-capability-platform-api",
+            kind=~"run|workflow|evaluation"
+          } == 0
+        for: 5m
+        labels:
+          severity: critical
+          service: ai-capability-platform-worker
+        annotations:
+          summary: "AI Capability Platform {{ $labels.kind }} Worker 不可用"
+          description: "连续 5 分钟没有 {{ $labels.kind }} Worker 在心跳时效内上报。检查 Worker 进程、数据库连接和启动日志。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformWorkerHeartbeatStale
+        expr: |
+          platform_worker_heartbeat_age_seconds{
+            job="ai-capability-platform-api",
+            kind=~"run|workflow|evaluation"
+          } > 90
+        for: 2m
+        labels:
+          severity: warning
+          service: ai-capability-platform-worker
+        annotations:
+          summary: "AI Capability Platform {{ $labels.kind }} Worker 心跳超时"
+          description: "{{ $labels.kind }} 类别的最新心跳超过 90 秒。核对 Worker 在线状态、数据库写入权限及平台心跳阈值配置。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformWorkBacklogHigh
+        expr: |
+          max by (kind, state) (
+            platform_work_backlog{
+              job="ai-capability-platform-api",
+              state=~"QUEUED|WAITING_APPROVAL"
+            }
+          ) > 100
+        for: 10m
+        labels:
+          severity: warning
+          service: ai-capability-platform-worker
+        annotations:
+          summary: "AI Capability Platform {{ $labels.kind }}/{{ $labels.state }} 队列积压"
+          description: "{{ $labels.kind }} 的 {{ $labels.state }} 任务连续 10 分钟超过 100 个。检查 Worker 容量、外部依赖与预算或审批滞留。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformOldestWorkStuck
+        expr: |
+          max by (kind, state) (
+            platform_work_oldest_age_seconds{
+              job="ai-capability-platform-api",
+              state=~"QUEUED|RUNNING|WAITING_APPROVAL"
+            }
+          ) > 600
+        for: 10m
+        labels:
+          severity: warning
+          service: ai-capability-platform-worker
+        annotations:
+          summary: "AI Capability Platform 最老 {{ $labels.kind }}/{{ $labels.state }} 任务等待过久"
+          description: "该类别和状态的最老任务年龄连续 10 分钟超过 600 秒。检查租约、截止扫描、Worker 吞吐及上游调用。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformExpiredWorkerLeases
+        expr: |
+          max by (kind) (
+            platform_work_expired_leases{job="ai-capability-platform-api"}
+          ) > 0
+        for: 5m
+        labels:
+          severity: critical
+          service: ai-capability-platform-worker
+        annotations:
+          summary: "AI Capability Platform {{ $labels.kind }} 存在过期租约"
+          description: "{{ $labels.kind }} 连续 5 分钟存在超过租约期限仍未接管或完成的任务。检查 Worker 领取、续租和数据库锁等待。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
