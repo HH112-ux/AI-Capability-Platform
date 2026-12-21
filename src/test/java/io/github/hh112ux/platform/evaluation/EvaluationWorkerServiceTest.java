@@ -17,6 +17,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
+import io.github.hh112ux.platform.operations.WorkerHeartbeat;
 import io.github.hh112ux.platform.runtime.RuntimeProperties;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -38,7 +39,9 @@ class EvaluationWorkerServiceTest {
             assertTrue(release.await(5, TimeUnit.SECONDS));
             return null;
         }).when(evaluations).execute(eq(work), anyString());
-        var service = new EvaluationWorkerService(repository, evaluations, properties, "test-worker");
+        var heartbeat = mock(WorkerHeartbeat.class);
+        var service = new EvaluationWorkerService(repository, evaluations, properties, heartbeat, "test-worker");
+        verify(heartbeat).register(anyString(), eq("evaluation"));
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             service.poll();
             assertTrue(started.await(2, TimeUnit.SECONDS));
@@ -50,6 +53,7 @@ class EvaluationWorkerServiceTest {
             verify(repository, times(1)).claim(anyString(), anyInt());
             release.countDown();
             assertTrue(shuttingDown.get(3, TimeUnit.SECONDS));
+            verify(heartbeat).unregister(anyString());
         } finally {
             release.countDown();
         }

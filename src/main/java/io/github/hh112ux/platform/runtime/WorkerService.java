@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.hh112ux.platform.common.ApiException;
+import io.github.hh112ux.platform.operations.WorkerHeartbeat;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +28,7 @@ public class WorkerService {
     private final RunRepository repository;
     private final RunService runs;
     private final RuntimeProperties properties;
+    private final WorkerHeartbeat heartbeat;
     private final String workerId;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
     private final ScheduledExecutorService renewer = Executors.newSingleThreadScheduledExecutor(
@@ -36,12 +38,15 @@ public class WorkerService {
     private volatile boolean accepting = true;
 
     public WorkerService(RunRepository repository, RunService runs, RuntimeProperties properties,
+                         WorkerHeartbeat heartbeat,
                          @Value("${HOSTNAME:local-worker}") String hostname) {
         this.repository = repository;
         this.runs = runs;
         this.properties = properties;
+        this.heartbeat = heartbeat;
         this.workerId = hostname + "-" + java.util.UUID.randomUUID().toString().substring(0, 8);
         this.workerPermits = new Semaphore(properties.maximumParallelRuns(), true);
+        heartbeat.register(workerId, "run");
     }
 
     @Scheduled(fixedDelayString = "${platform.runtime.worker-poll-interval:PT1S}")
@@ -126,6 +131,7 @@ public class WorkerService {
             Thread.currentThread().interrupt();
         } finally {
             renewer.shutdownNow();
+            heartbeat.unregister(workerId);
         }
     }
 }

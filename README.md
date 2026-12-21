@@ -5,7 +5,7 @@
 
 面向多个产品的 AI 能力中台首个可运行交付。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI OpenAI 适配器、预算账本、租约式 Worker、混合检索与引用问答、只读工具、工具提案审批和固定步骤工作流。
 
-项目处于 `0.1.0-SNAPSHOT` 预发布开发阶段。当前验证覆盖本地离线流程、隔离 PostgreSQL 集成测试及合成样本联调。v0.2 发布候选已合入 `main`，隔离备份恢复、真实 `SIGTERM` Worker 排空和镜像级 SBOM 均有可审计证据。目标 IdP、真实模型费用与质量、生产容量、生产级备份策略与目标语料质量验收尚未完成，详见[工程进度与下一步](docs/progress.md)和[发布候选验收与 Go/No-Go](docs/release-readiness.md)。
+项目处于 `0.1.0-SNAPSHOT` 预发布开发阶段。当前验证覆盖本地离线流程、隔离 PostgreSQL 集成测试及合成样本联调。v0.2 发布候选已合入 `main`，隔离备份恢复、真实 `SIGTERM` Worker 排空和镜像级 SBOM 均有可审计证据。`codex/v0.3-operations` 进一步补齐生产配置失败保护和 Worker 队列、租约与心跳聚合指标，目标环境仍须完成真实 IdP、模型费用与质量、容量、监控路由、灾备和文件安全验收。详见[工程进度与下一步](docs/progress.md)、[v0.3 运维生产准入证据](docs/production-readiness/operations.md)和[发布候选验收与 Go/No-Go](docs/release-readiness.md)。
 
 [工程进度与下一步](docs/progress.md)
 
@@ -75,9 +75,13 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 
 ### 健康探针、指标与停机
 
-- `/actuator/health`、`/actuator/health/liveness` 和 `/actuator/health/readiness` 可匿名用于存活与就绪探测，不返回组件细节。`/actuator/prometheus` 已启用 Prometheus 格式，包含 JVM、HTTP 与解析隔离指标，例如 `knowledge.parser.available`、`knowledge.parser.rejected` 和 `knowledge.parser.duration`。开发模式允许本地读取；JWT 模式要求专用 Bearer 令牌在标准 `scope` 中包含 `platform.metrics.read`，缺少令牌返回 401，普通业务令牌返回 403。生产抓取应使用独立监控身份并限制管理端点网络来源。
+- `/actuator/health`、`/actuator/health/liveness` 和 `/actuator/health/readiness` 可匿名用于存活与就绪探测，不返回组件细节。`/actuator/prometheus` 已启用 Prometheus 格式，包含 JVM、HTTP、解析隔离、任务积压、最老任务年龄、过期租约和 Worker 心跳指标，例如 `platform_work_backlog`、`platform_worker_active` 与 `knowledge_parser_available`。开发模式允许本地读取；JWT 模式要求专用 Bearer 令牌在标准 `scope` 中包含 `platform.metrics.read`，缺少令牌返回 401，普通业务令牌返回 403。生产抓取应使用独立监控身份并限制管理端点网络来源。
 - API 和 Worker 收到终止信号后先停止领取新任务，Worker 在已领取任务排空期间继续续租。已受理的 Run、工作流和评测最多等待 30 秒完成，超出后再强制中断并最多等待 5 秒，避免停机时丢失续租或过早中断可完成工作。Web 请求优雅停机窗口同为 30 秒；Compose 为 API 和 Worker 设置 `init`、`restart: unless-stopped` 与 75 秒停止宽限期，覆盖 Web 排空和 Worker 回收。部署到其他编排平台时应设置不低于该值且与任务时长匹配的终止宽限期。
 - `PLATFORM_RUNTIME_MAXIMUM_PARALLEL_RUNS` 控制单个 Worker 进程同时执行的 Run 数，默认 8，有效范围为 1 到 256，可由 Compose Worker 注入。停机等待只保证进程内排空，外部调用已经发出但结果未知时仍依赖原有尝试记录、幂等重试和租约接管规则核对。
+
+### 生产配置失败保护
+
+设置 `PLATFORM_ENVIRONMENT=production` 后，API 与 Worker 都会在启动阶段执行严格校验。开发身份、`stub` 模型或向量、缺少云端模型密钥、非 HTTPS 或回环 IdP/CORS、云端模型零费率、未启用 clamd 或隔离解析器套接字、工具主机通配符、过小数据库连接池以及不安全的观测间隔都会使进程拒绝启动。错误只报告配置键，不回显秘密值。默认 `development` 保留本地离线联调便利，不能用于生产。完整清单、指标语义与告警见[发布与回滚手册](docs/operations/release-and-rollback.md)和[监控、指标与告警](docs/operations/monitoring.md)。
 
 ## HTTP 契约
 
@@ -263,7 +267,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 ./mvnw clean verify
 ```
 
-集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描，另有文件扫描、子进程隔离、协议异常、并发上限和 Unix 套接字专项。发布候选 `codex/v0.2-release-candidate` 在 `0f3f319` 上完成集中全量验证，78 项测试全部通过，包括 48 项 PostgreSQL 集成测试和 30 项单元与专项测试，交付提交 `a4b9db0` 已通过远端 CI 并合入 `main`。后续证据与未验证范围记录在[工程进度](docs/progress.md)，未用旧结果覆盖新改动。
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描，另有文件扫描、子进程隔离、协议异常、并发上限、Unix 套接字、生产配置守卫、V14 聚合函数、Worker 心跳和指标导出专项。发布候选 `codex/v0.2-release-candidate` 在 `0f3f319` 上完成集中全量验证，78 项测试全部通过，包括 48 项 PostgreSQL 集成测试和 30 项单元与专项测试，交付提交 `a4b9db0` 已通过远端 CI 并合入 `main`。`codex/v0.3-operations` 的验证计数与未验证范围记录在[工程进度](docs/progress.md)，未用旧结果覆盖新改动。
 
 打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
 
@@ -280,7 +284,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 - 已交付固定顺序工作流、能力版本与绑定修订固定、持久化步骤结果、租约恢复、截止时间扫描和取消接口。
 - 模型执行当前由内建文本生成和结构化提取执行器处理。可通过配置选择离线桩、Spring AI OpenAI、DeepSeek 或本机 Ollama。
 - 版本发布只接受两个现有能力类型。执行计划随版本保存，首版执行仍使用对应的固定步骤实现。
-- 当前版本提供 Prometheus 告警规则、监控接入说明、发布与回滚手册、备份恢复脚本、真实 `SIGTERM` 演练与镜像级 SBOM。生产环境仍需完成目标 IdP、容量和监控平台接入验收。
+- 当前版本提供生产配置启动保护、Worker 心跳与任务队列聚合指标、21 条 Prometheus 告警规则、监控接入说明、发布与回滚手册、备份恢复脚本、真实 `SIGTERM` 演练与镜像级 SBOM。生产环境仍需完成目标 IdP、模型费用与质量、容量、备份恢复和监控平台路由验收。
 
 独立对象存储服务、异步解析、生成式问答、外部审批凭据核验与写入工具、分支及并行工作流、受限智能体、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。评测服务当前使用精确输出匹配和离线模型桩，人工评分、真实模型质量校准和自动灰度仍待后续阶段。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
 

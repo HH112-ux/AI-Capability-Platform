@@ -30,6 +30,15 @@ class CheckFailure(RuntimeError):
     pass
 
 
+def migration_versions() -> list[str]:
+    versions = []
+    for path in (ROOT / "src/main/resources/db/migration").glob("V*__*.sql"):
+        versions.append(path.name[1:].split("__", 1)[0].replace("_", "."))
+    if not versions:
+        raise CheckFailure("No Flyway migrations were found")
+    return sorted(versions, key=lambda value: tuple(int(part) for part in value.split(".")))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", help="Use an already-built candidate image instead of building this checkout")
@@ -131,6 +140,13 @@ volumes:
             return command("docker compose " + compose_args[0], base_command + list(compose_args),
                            stdin=stdin, stdout=stdout, stderr=stderr, binary=binary)
 
+        def compose_logs(*services: str) -> str:
+            try:
+                result = compose("logs", "--no-color", "--tail", "120", *services)
+                return redact((result.stdout or "") + (result.stderr or "")).strip()[-5000:]
+            except CheckFailure:
+                return ""
+
         def psql(service: str, sql: str, user: str = "owner") -> str:
             if user == "owner":
                 script = (
@@ -156,7 +172,9 @@ volumes:
                 except (urllib.error.URLError, ConnectionError, TimeoutError, CheckFailure):
                     pass
                 time.sleep(0.5)
-            raise CheckFailure(f"{label} API did not become healthy")
+            logs = compose_logs("api", "postgres")
+            raise CheckFailure(f"{label} API did not become healthy"
+                               + (f":\n{logs}" if logs else ""))
 
         def request(base: str, path: str, expected: int, body: bytes | None = None,
                     content_type: str | None = None, method: str | None = None):
@@ -207,6 +225,16 @@ volumes:
             _, rows, _ = request(base, f"{APP}/knowledge/{SPACE}/search", 200, payload, "application/json")
             return rows
 
+        def prometheus(base: str) -> str:
+            try:
+                with urllib.request.urlopen(base + "/actuator/prometheus", timeout=15) as response:
+                    body = response.read().decode("utf-8")
+                    if response.status != 200:
+                        raise CheckFailure(f"Prometheus metrics returned {response.status}")
+                    return body
+            except (urllib.error.URLError, TimeoutError) as error:
+                raise CheckFailure(f"Prometheus metrics request failed: {error}") from error
+
         def snapshot(service: str) -> dict:
             docs = psql(service, """
                 SELECT d.source_key, d.status, d.current_revision, r.content_hash,
@@ -239,8 +267,16 @@ volumes:
                     WHERE n.nspname = t.schemaname AND c.relname = t.tablename)
                 WHERE t.schemaname = 'public' AND r.rolname = 'platform_migrator'
             """)
+            runtime_functions = psql(service, """
+                SELECT count(*)
+                FROM pg_proc p
+                JOIN pg_namespace n ON n.oid = p.pronamespace
+                WHERE n.nspname = 'public'
+                  AND p.proname IN ('platform_runtime_work_metrics', 'platform_runtime_worker_metrics')
+            """)
             return {"docs": docs, "file": file_row, "counts": counts,
-                    "history": history, "owned_tables": owned_tables}
+                    "history": history, "owned_tables": owned_tables,
+                    "runtime_functions": runtime_functions}
 
         cleaned_up = False
 
@@ -276,7 +312,11 @@ volumes:
                 command("docker build", ["docker", "build", "--pull=false", "-t", image, "."])
 
             print("Starting source API and PostgreSQL ...")
-            compose("up", "--no-build", "--pull", "never", "--wait", "api")
+            try:
+                compose("up", "--no-build", "--pull", "never", "--wait", "api")
+            except CheckFailure as error:
+                logs = compose_logs("postgres", "api")
+                raise CheckFailure(str(error) + (f"\n{logs}" if logs else "")) from error
             source_address = compose("port", "api", "8080").stdout.strip()
             if not source_address.startswith("127.0.0.1:"):
                 raise CheckFailure("Source API must bind to a loopback-only dynamic port")
@@ -341,10 +381,13 @@ volumes:
             baseline_generation = next(row["activeIndexRevision"] for row in spaces if row["spaceKey"] == SPACE)
             baseline_snapshot = snapshot("postgres")
             history_versions = [row.split(":", 1)[0] for row in baseline_snapshot["history"].splitlines()]
-            if history_versions != [str(number) for number in range(1, 14)]:
+            expected_history = migration_versions()
+            if history_versions != expected_history:
                 raise CheckFailure(f"Unexpected Flyway history before backup: {history_versions}")
             if int(baseline_snapshot["owned_tables"]) == 0:
                 raise CheckFailure("No schema objects are owned by platform_migrator")
+            if baseline_snapshot["runtime_functions"] != "2":
+                raise CheckFailure("Runtime operational metrics functions are missing before backup")
 
             dump_path = work / "platform.dump"
             dump_script = (
@@ -364,7 +407,8 @@ volumes:
                     stdin=dump_file, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 ).stdout
             for required in ("flyway_schema_history", "knowledge_documents", "knowledge_file_objects",
-                             "knowledge_chunk_embeddings"):
+                             "knowledge_chunk_embeddings", "platform_worker_heartbeats",
+                             "platform_runtime_work_metrics", "platform_runtime_worker_metrics"):
                 if required not in listed:
                     raise CheckFailure(f"Backup archive is missing {required}")
             print(f"Backup archive verified ({dump_path.stat().st_size} bytes, {embedded} embeddings).")
@@ -399,6 +443,8 @@ volumes:
                 raise CheckFailure("Flyway history differs after restore")
             if restored_snapshot["owned_tables"] != baseline_snapshot["owned_tables"]:
                 raise CheckFailure("Restored table ownership differs from source")
+            if restored_snapshot["runtime_functions"] != baseline_snapshot["runtime_functions"]:
+                raise CheckFailure("Restored runtime operational metrics functions differ from source")
             if restored_snapshot["counts"] != baseline_snapshot["counts"]:
                 raise CheckFailure("Restored chunk, embedding or object counts differ from backup point")
             if restored_snapshot["docs"] != baseline_snapshot["docs"]:
@@ -412,6 +458,9 @@ volumes:
             if not restored_address.startswith("127.0.0.1:"):
                 raise CheckFailure("Restored API must bind to a loopback-only dynamic port")
             restored = wait_health(restored_address, "Restored")
+            restored_metrics = prometheus(restored)
+            if "platform_work_metrics_up 1" not in restored_metrics:
+                raise CheckFailure("Restored API could not read V14 operational metrics")
 
             _, restored_spaces, _ = request(restored, f"{APP}/knowledge/spaces", 200)
             restored_generation = next(row["activeIndexRevision"] for row in restored_spaces
@@ -454,7 +503,9 @@ volumes:
 
             print("PASS: pg_dump archive created and verified with pg_restore.")
             print("PASS: source mutations are visible only on the source instance.")
-            print("PASS: fresh PostgreSQL restored Flyway V1-V13 history, schema ownership and ACL state.")
+            print(f"PASS: fresh PostgreSQL restored Flyway V1-V{expected_history[-1]} history, "
+                  "schema ownership and ACL state.")
+            print("PASS: restored API exported healthy V14 operational metrics.")
             print("PASS: restored API serves original content, file bytes, index generation, embeddings and search.")
             cleanup_resources()
             cleaned_up = True

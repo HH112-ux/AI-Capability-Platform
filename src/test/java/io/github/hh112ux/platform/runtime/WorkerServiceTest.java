@@ -17,6 +17,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import io.github.hh112ux.platform.operations.WorkerHeartbeat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -43,7 +44,9 @@ class WorkerServiceTest {
             assertTrue(release.await(5, TimeUnit.SECONDS));
             return true;
         });
-        var service = new WorkerService(repository, runs, properties, "test-worker");
+        var heartbeat = mock(WorkerHeartbeat.class);
+        var service = new WorkerService(repository, runs, properties, heartbeat, "test-worker");
+        verify(heartbeat).register(anyString(), eq("run"));
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             service.poll();
             assertTrue(started.await(2, TimeUnit.SECONDS));
@@ -59,6 +62,7 @@ class WorkerServiceTest {
             verify(repository, times(1)).claim(anyString());
             release.countDown();
             assertTrue(shuttingDown.get(3, TimeUnit.SECONDS));
+            verify(heartbeat).unregister(anyString());
         } finally {
             release.countDown();
         }
@@ -70,10 +74,13 @@ class WorkerServiceTest {
         var runs = mock(RunService.class);
         var properties = new RuntimeProperties(Duration.ofMinutes(1), Duration.ofSeconds(30), Duration.ofSeconds(1),
                 Duration.ofDays(1), Duration.ofDays(1), Duration.ofSeconds(1), 1000, 2, Duration.ofSeconds(8));
-        var service = new WorkerService(repository, runs, properties, "test-worker");
+        var heartbeat = mock(WorkerHeartbeat.class);
+        var service = new WorkerService(repository, runs, properties, heartbeat, "test-worker");
         service.shutdown();
         service.poll();
         service.expireRuns();
         verifyNoInteractions(repository, runs);
+        verify(heartbeat).register(anyString(), eq("run"));
+        verify(heartbeat).unregister(anyString());
     }
 }

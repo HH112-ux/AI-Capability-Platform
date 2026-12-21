@@ -1,6 +1,6 @@
 # 监控、指标与告警
 
-本文说明发布候选 `codex/v0.2-release-candidate` 的服务端点、已核对的 Prometheus 指标、告警规则和生产接入边界。告警默认值用于建立首轮运行基线，目标环境完成压测后应根据实际 SLO、硬件规格和外部模型时延调整。
+本文说明 `codex/v0.3-operations` 的服务端点、Prometheus 指标、告警规则和生产接入边界。告警默认值用于建立首轮运行基线，目标环境完成压测后应根据实际 SLO、硬件规格和外部模型时延调整。
 
 ## 端点与访问控制
 
@@ -30,11 +30,11 @@ scrape_configs:
 
 `credentials_file` 中只放令牌原文，Prometheus 会发送 `Authorization: Bearer <token>`。JWT 具有有效期，部署平台需要轮换文件中的令牌并重载抓取配置。生产网络应限制抓取来源，并通过反向代理或内网入口保护管理端点。当前 API 的管理端点和业务接口共用 8080 端口。
 
-Worker 在 Compose 中以 `SPRING_MAIN_WEB_APPLICATION_TYPE=none` 运行，不开放 HTTP 监听端口，因此 Prometheus 无法直接抓取 Worker。当前也没有队列深度、最老任务等待时间或租约续期失败的自定义指标。需要通过数据库只读监控、容器运行状态和日志补齐这部分观测能力。
+Worker 在 Compose 中以 `SPRING_MAIN_WEB_APPLICATION_TYPE=none` 运行，不开放 HTTP 监听端口，因此 Prometheus 不直接抓取 Worker。Worker 将 Run、工作流和评测三类实例心跳写入 `platform_worker_heartbeats`，API 定时调用只读聚合函数并把快照注册为 Micrometer Gauge，由现有 `/actuator/prometheus` 导出。Worker 失联、在途租约过期、队列积压和最老任务年龄均可在同一个抓取目标上观察。
 
 ## 已核对的指标
 
-在候选代码 `0f3f319` 上使用隔离 PostgreSQL 18.6 和临时 API 抓取了 `/actuator/prometheus`。以下指标名和标签均来自真实输出。解析计数器与耗时序列在首次解析后出现，`knowledge_parser_rejected_total` 在并发拒绝后出现。
+候选代码 `0f3f319` 的隔离 PostgreSQL 18.6 与临时 API 已核对基础指标。`codex/v0.3-operations` 的 `RuntimeOperationalMetricsIntegrationTest` 继续核对新增运行队列指标在真实 `/actuator/prometheus` 输出中的名称、标签和数值。解析计数器与耗时序列在首次解析后出现，`knowledge_parser_rejected_total` 在并发拒绝后出现。
 
 | 领域 | 指标示例 | 说明 |
 |---|---|---|
@@ -42,6 +42,10 @@ Worker 在 Compose 中以 `SPRING_MAIN_WEB_APPLICATION_TYPE=none` 运行，不�
 | HTTP | `http_server_requests_seconds_count`、`_sum`、`_max` | 标签包含 `method`、`uri`、`status`、`outcome`。当前端点没有直方图 `_bucket` 序列 |
 | 数据库连接池 | `hikaricp_connections_active`、`hikaricp_connections_max`、`hikaricp_connections_pending`、`hikaricp_connections_timeout_total`、`hikaricp_connections_acquire_seconds_max` | 标签包含 `pool` |
 | 解析隔离 | `knowledge_parser_available`、`knowledge_parser_rejected_total`、`knowledge_parser_duration_seconds_count`、`_sum`、`_max` | 耗时序列带 `result` 标签，例如 `success`、`PARSER_BUSY`、`PARSER_TIMEOUT`、`PARSER_UNAVAILABLE` |
+| 任务队列 | `platform_work_backlog`、`platform_work_oldest_age_seconds` | 标签固定为 `kind` 和 `state`，覆盖 Run、工作流、评测的固定状态组合 |
+| 过期租约 | `platform_work_expired_leases` | 标签为 `kind`，统计 `RUNNING` 且租约已过期的任务 |
+| Worker 在线 | `platform_worker_active`、`platform_worker_heartbeat_age_seconds` | 标签为 `kind`。无心跳时活跃数为 0、最新心跳年龄为 -1 |
+| 聚合导出健康 | `platform_work_metrics_up`、`platform_work_metrics_age_seconds` | 无业务标签。最近一次刷新失败时保留旧快照，`up` 变为 0 |
 | JVM | `jvm_memory_usage_after_gc`、`jvm_gc_overhead`、`jvm_memory_used_bytes`、`jvm_threads_live_threads` | `jvm_memory_usage_after_gc` 使用 `area="heap"` 和 `pool="long-lived"` |
 | 进程与磁盘 | `process_cpu_usage`、`process_uptime_seconds`、`disk_free_bytes`、`disk_total_bytes` | 磁盘序列带 `path` 标签 |
 | 安全过滤链 | `spring_security_filterchains_*`、`spring_security_authorizations_seconds_*` | 用于诊断鉴权耗时与过滤器行为 |
@@ -50,7 +54,7 @@ HTTP 端点只导出 `_count`、`_sum` 与 `_max`。告警规则使用平均响�
 
 ## 告警规则
 
-规则文件位于 [ops/prometheus/alerts.yml](../../ops/prometheus/alerts.yml)。它只引用上表已确认存在的指标，不包含虚构的队列或 Worker 指标。
+规则文件位于 [ops/prometheus/alerts.yml](../../ops/prometheus/alerts.yml)，共 21 条规则，已使用 Prometheus 2.55.1 的 `promtool check rules` 校验。队列与 Worker 规则使用聚合指标；多 API 副本导出同一份数据库快照时，规则用 `max by` 去重，避免副本数放大积压或过期租约数量。
 
 | 告警 | 条件 | 级别 | 首要动作 |
 |---|---|---|---|
@@ -68,6 +72,13 @@ HTTP 端点只导出 `_count`、`_sum` 与 `_max`。告警规则使用平均响�
 | `AICapabilityPlatformJvmHeapPressure` | GC 后老年代占用超过 90%，持续 10 分钟 | warning | 检查内存增长、容器限额和堆配置 |
 | `AICapabilityPlatformGcOverheadHigh` | GC 时间占比超过 25%，持续 10 分钟 | warning | 检查分配速率和堆大小 |
 | `AICapabilityPlatformDiskSpaceLow` | API 运行目录可用空间低于 10%，持续 10 分钟 | warning | 检查日志、临时目录和数据库卷 |
+| `AICapabilityPlatformOperationalMetricsUnavailable` | 聚合指标刷新连续 5 分钟失败 | warning | 检查数据库连接、V14 迁移与应用日志 |
+| `AICapabilityPlatformOperationalMetricsStale` | 刷新标志仍为成功，但最近成功已超过 90 秒并持续 5 分钟 | warning | 检查调度线程和数据库查询阻塞 |
+| `AICapabilityPlatformWorkerAbsent` | 某个 `kind` 的活跃 Worker 连续 5 分钟为 0 | critical | 检查对应 Worker 进程、心跳写入和数据库连接 |
+| `AICapabilityPlatformWorkerHeartbeatStale` | 某个 `kind` 最新心跳超过 90 秒并持续 2 分钟 | warning | 检查 Worker 存活、心跳阈值和写入权限 |
+| `AICapabilityPlatformWorkBacklogHigh` | 某类 `QUEUED` 或 `WAITING_APPROVAL` 任务超过 100 个并持续 10 分钟 | warning | 检查 Worker 吞吐、外部依赖、预算与审批滞留 |
+| `AICapabilityPlatformOldestWorkStuck` | 最老的可执行或运行中任务年龄超过 600 秒并持续 10 分钟 | warning | 检查租约、截止扫描与上游调用 |
+| `AICapabilityPlatformExpiredWorkerLeases` | 某类任务存在过期租约并持续 5 分钟 | critical | 检查领取、续租竞争和数据库锁等待 |
 
 在 Prometheus 配置中加载规则并校验语法：
 
@@ -85,46 +96,41 @@ docker run --rm --entrypoint promtool \
 
 ## Worker 与队列观测
 
-Worker 的停机与租约语义由自动化测试和真实信号演练验证，运行期观测仍需依赖数据库聚合查询。以下查询只返回聚合数量和时长，应由 DBA 使用受控只读账号执行。该账号需要经过批准的跨租户读取能力，不要把迁移账号或运行账号交给监控系统。
+Worker 不具备 HTTP 端口，因此由 `DatabaseWorkerHeartbeat` 将本进程的 Run、工作流、评测 Worker 标识和类别写入 `platform_worker_heartbeats`。心跳使用数据库 `clock_timestamp()`，每 10 秒刷新；正常停机注销自身记录，异常退出留下的记录在保留期后由其他 Worker 清理，并先经过失联阈值。表中只有 Worker 标识、类别、启动时间和最近心跳时间，不含租户、用户、应用或任务内容。
 
-普通 Run 的积压与过期租约：
+API 内的 `RuntimeOperationalMetrics` 独立于业务调度线程，按 `PLATFORM_METRICS_REFRESH_INTERVAL` 查询两个 `SECURITY DEFINER` 聚合函数。函数由迁移角色拥有，使用受限 `search_path`，只允许可信平台会话执行，且只返回固定分组聚合值。普通运行账号缺少租户上下文时仍不能直接读取 `ai_runs`、工作流或评测表；指标查询不返回租户、应用、Run 标识或任何原文。
 
-```sql
-SELECT r.status,
-       count(*) AS run_count,
-       min(r.created_at) AS oldest_created_at,
-       round(max(extract(epoch FROM (clock_timestamp() - r.created_at)))) AS oldest_age_seconds,
-       count(*) FILTER (
-         WHERE r.status = 'RUNNING' AND r.lease_expires_at <= clock_timestamp()
-       ) AS expired_leases
-FROM ai_runs r
-WHERE r.status IN ('QUEUED', 'RUNNING')
-GROUP BY r.status
-ORDER BY r.status;
+| 配置 | 默认值 | 约束与含义 |
+|---|---|---|
+| `PLATFORM_WORKER_HEARTBEAT_INTERVAL` | `PT10S` | 1 秒至 1 分钟，Worker 写入心跳的间隔 |
+| `PLATFORM_WORKER_STALE_THRESHOLD` | `PT30S` | 至少为心跳间隔的 2 倍，最大 1 小时；超过该年龄的心跳不计入活跃数 |
+| `PLATFORM_METRICS_REFRESH_INTERVAL` | `PT15S` | 1 秒至 5 分钟，API 刷新聚合快照的间隔 |
+| `PLATFORM_WORKER_HEARTBEAT_RETENTION` | `PT1H` | 至少为失联阈值的 2 倍，最大 30 天；超期心跳记录被清理 |
+
+固定指标标签组合如下：
+
+| `kind` | `state` |
+|---|---|
+| `run` | `QUEUED`、`RUNNING` |
+| `workflow` | `QUEUED`、`RUNNING`、`WAITING_APPROVAL` |
+| `evaluation` | `QUEUED`、`RUNNING` |
+
+`platform_work_backlog` 和 `platform_work_oldest_age_seconds` 对每个固定组合始终导出序列，空队列为 0。`platform_work_expired_leases` 按 `kind` 导出 `RUNNING` 任务中 `lease_expires_at <= clock_timestamp()` 的数量。`platform_worker_active` 按 `kind` 统计在失联阈值内上报心跳的 Worker 数；`platform_worker_heartbeat_age_seconds` 返回最新一条心跳的年龄，从未上报时返回 -1。
+
+最近一次刷新失败时，上一次成功快照继续保留，`platform_work_metrics_up` 变为 0，`platform_work_metrics_age_seconds` 继续增长；从未成功时年龄为 -1。下一次刷新成功后自动恢复为 1。该语义避免数据库短暂抖动把积压和活跃 Worker 静默归零。
+
+多 API 副本会分别抓取到同一数据库的全局快照，因此跨副本聚合规则应使用 `max by (kind, state)` 或 `max by (kind)`，不要直接用 `sum`。Prometheus 自身生成的 `up` 只说明 API 抓取成功，不能替代 `platform_work_metrics_up`、Worker 心跳或队列年龄。可用以下查询核对快照：
+
+```promql
+max by (kind, state) (platform_work_backlog{job="ai-capability-platform-api"})
+max by (kind, state) (platform_work_oldest_age_seconds{job="ai-capability-platform-api"})
+max by (kind) (platform_work_expired_leases{job="ai-capability-platform-api"})
+platform_worker_active{job="ai-capability-platform-api"}
+platform_worker_heartbeat_age_seconds{job="ai-capability-platform-api"}
+platform_work_metrics_up{job="ai-capability-platform-api"}
 ```
 
-工作流和评测积压：
-
-```sql
-SELECT 'workflow' AS kind,
-       status,
-       count(*) AS total,
-       min(created_at) AS oldest_created_at
-FROM platform_workflow_runs
-WHERE status IN ('QUEUED', 'RUNNING', 'WAITING_APPROVAL')
-GROUP BY status
-UNION ALL
-SELECT 'evaluation' AS kind,
-       status,
-       count(*) AS total,
-       min(created_at) AS oldest_created_at
-FROM platform_evaluation_runs
-WHERE status IN ('QUEUED', 'RUNNING')
-GROUP BY status
-ORDER BY kind, status;
-```
-
-持续积压时先核对 Worker 进程和数据库连接，再评估 `PLATFORM_RUNTIME_MAXIMUM_PARALLEL_RUNS`、外部模型限流、最老任务截止时间与上游容量。不要仅凭容器运行状态判断 Worker 正常。
+持续积压时先核对目标 `kind` 的 Worker 活跃数和心跳，再检查对应队列的过期租约、最老任务截止时间与上游容量，随后评估 `PLATFORM_RUNTIME_MAXIMUM_PARALLEL_RUNS`、连接池与外部模型限流。不要仅凭容器运行状态判断 Worker 正常。
 
 ## 排障路径
 
@@ -161,11 +167,20 @@ ORDER BY kind, status;
 2. 检查 `jvm_threads_live_threads`、线程转储和解析子进程是否异常增长。
 3. 磁盘压力优先检查容器日志、临时目录、数据库卷和备份文件留存。
 
+### Worker 心跳与队列指标异常
+
+1. 若 `platform_work_metrics_up` 为 0，确认 API 与数据库连通、Flyway 已应用至 V14，并检查日志中的聚合查询错误。
+2. 若活跃 Worker 为 0 或心跳年龄持续增长，检查对应 Worker 容器、任务池、数据库写入权限与 `platform_worker_heartbeats` 记录。
+3. 若存在过期租约，核对 Worker 停机日志、续租间隔与数据库锁等待。不要直接修改租约字段掩盖故障。
+4. 若最老任务年龄升高而 Worker 在线，沿 `kind`、`state` 对照 Worker 并发、外部调用时延、审批等待与预算滞留。
+5. 发布后调整心跳或告警阈值时，同步核对 `PLATFORM_WORKER_STALE_THRESHOLD` 与 Prometheus 规则，避免指标判定和路由阈值不一致。
+
 ## 接入验收清单
 
 - Prometheus 能分别验证无令牌 401、普通业务令牌 403、监控作用域 200。
 - API 目标为 `UP`，规则文件通过 `promtool check rules`。
 - 模拟 5xx、解析器停止和连接池压力时，对应告警能进入 firing 并路由到值班渠道。
+- 通过暂停 API 聚合刷新、暂停某类 Worker、制造队列积压和过期租约，验证告警进入 firing 并恢复。
 - 告警通知不包含令牌、请求正文或文档内容。
 - 发布与回滚过程覆盖 Prometheus 抓取中断和恢复。
 - 目标环境完成负载测试后校准阈值，并记录实际测得的吞吐、P95、连接池水位和解析耗时。

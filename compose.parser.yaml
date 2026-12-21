@@ -10,6 +10,10 @@ services:
     volumes:
       - parser-ipc:/run/parser:ro
 
+  worker:
+    environment:
+      PLATFORM_KNOWLEDGE_PARSER_SOCKET: /run/parser/service.sock
+
   parser:
     image: ai-capability-platform-api:latest
     entrypoint: ["java", "-Xms16m", "-Xmx128m", "-XX:ActiveProcessorCount=1", "-jar", "/app/application.jar", "--parser-server"]
