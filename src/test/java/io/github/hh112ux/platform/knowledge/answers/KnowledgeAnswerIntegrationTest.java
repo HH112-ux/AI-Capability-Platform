@@ -1,6 +1,9 @@
 package io.github.hh112ux.platform.knowledge.answers;
 
 import java.net.URI;
+import java.sql.DriverManager;
+import java.nio.charset.StandardCharsets;
+import org.flywaydb.core.Flyway;
 import io.github.hh112ux.platform.knowledge.KnowledgeAcl;
 import io.github.hh112ux.platform.knowledge.KnowledgeSearchRequest;
 import io.github.hh112ux.platform.knowledge.retrieval.HybridRetrievalService;
@@ -49,7 +52,15 @@ class KnowledgeAnswerIntegrationTest {
                     ? new String[]{"db/test-roles.sql"} : new String[]{"db/test-roles.sql", "db/test-vector.sql"});
 
     @DynamicPropertySource
-    static void databaseProperties(DynamicPropertyRegistry properties) {
+    static void databaseProperties(DynamicPropertyRegistry properties) throws Exception {
+        // Spring Boot will migrate the populated V10 database to the current version.
+        Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), "platform_migrator", "migrator-test-password")
+                .schemas("public").target("10").load().migrate();
+        try (var db = DriverManager.getConnection(POSTGRES.getJdbcUrl(), "platform_runtime", "runtime-test-password");
+             var statement = db.createStatement();
+             var fixture = KnowledgeAnswerIntegrationTest.class.getResourceAsStream("/db/v10-knowledge.sql")) {
+            statement.execute(new String(fixture.readAllBytes(), StandardCharsets.UTF_8));
+        }
         if (Boolean.getBoolean("knowledge.test.ollama")) {
             properties.add("platform.knowledge.embedding.mode", () -> "ollama");
             properties.add("platform.knowledge.embedding.model", () -> "embeddinggemma-2:740m");
@@ -69,6 +80,32 @@ class KnowledgeAnswerIntegrationTest {
     @Autowired ObjectMapper mapper;
 
     @Autowired HybridRetrievalService retrieval;
+
+    @Test
+    void upgradePreservesApplicationIsolationAndActiveChunksAcrossWrites() {
+        var other = new Caller(ADMIN.tenantId(), "product-b", "other", Set.of("knowledge.read"));
+        var query = new KnowledgeSearchRequest("refund", 5);
+        var first = knowledge.search(ADMIN, "legacy", query);
+        assertEquals(1, first.size());
+        assertEquals("product-a", first.getFirst().title());
+        assertEquals(2, first.getFirst().indexRevision());
+        var second = knowledge.search(other, "legacy", query);
+        assertEquals(1, second.size());
+        assertEquals("product-b", second.getFirst().title());
+        assertEquals(1, retrieval.index(ADMIN, "legacy").inserted());
+        knowledge.upsertDocument(ADMIN, "legacy", new KnowledgeDocumentRequest("new", "New", "", "shipment"));
+        var reused = knowledge.search(ADMIN, "legacy", query).getFirst();
+        assertEquals(3, reused.indexRevision());
+        assertEquals(first.getFirst().chunkId(), reused.chunkId());
+        assertEquals(1, retrieval.index(ADMIN, "legacy").inserted());
+        assertEquals(second, knowledge.search(other, "legacy", query));
+        knowledge.replaceAcl(ADMIN, "legacy", reused.documentId(), new KnowledgeAcl(false, Set.of()));
+        knowledge.activateIndex(ADMIN, "legacy", 1,
+                new io.github.hh112ux.platform.knowledge.KnowledgeIndexActivationRequest(3));
+        assertTrue(knowledge.search(ADMIN, "legacy", query).isEmpty());
+        knowledge.replaceAcl(ADMIN, "legacy", reused.documentId(), new KnowledgeAcl(true, Set.of()));
+        assertEquals(1, knowledge.search(ADMIN, "legacy", query).getFirst().indexRevision());
+    }
 
     @Test
     void fileAndVectorVisibilityFollowCurrentAclAcrossGenerations() throws Exception {

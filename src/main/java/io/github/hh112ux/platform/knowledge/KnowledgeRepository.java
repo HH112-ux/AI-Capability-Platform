@@ -214,11 +214,14 @@ public class KnowledgeRepository {
                 insert into knowledge_index_documents
                 (tenant_id, application_id, index_revision_id, document_id, document_revision_id, chunk_index_id)
                 select d.tenant_id, d.application_id, :indexId, d.document_id, r.document_revision_id,
-                       coalesce((select m.chunk_index_id from knowledge_index_documents m
+                       coalesce(active.chunk_index_id, (select m.chunk_index_id from knowledge_index_documents m
                                  where m.document_revision_id = r.document_revision_id
                                  order by m.chunk_index_id limit 1), :indexId)
                 from knowledge_documents d join knowledge_document_revisions r
                   on r.document_id = d.document_id and r.revision = d.current_revision
+                join knowledge_spaces s on s.space_id = d.space_id
+                left join knowledge_index_documents active on active.index_revision_id = s.active_index_revision_id
+                    and active.document_id = d.document_id and active.document_revision_id = r.document_revision_id
                 where d.space_id = :space and d.status = 'ACTIVE'
                 """).param("indexId", indexId).param("space", spaceId).update();
         List<ContentRow> contents = jdbc.sql("""
