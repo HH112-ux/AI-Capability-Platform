@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.common.ApiException;
 import io.github.hh112ux.platform.knowledge.KnowledgeService;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.DisabledOnOs;
@@ -34,8 +35,12 @@ class KnowledgeFileScannerTest {
     @TempDir Path directory;
 
     private KnowledgeFileScanner scanner(Duration timeout) {
+        return scanner(timeout, new SimpleMeterRegistry());
+    }
+
+    private KnowledgeFileScanner scanner(Duration timeout, SimpleMeterRegistry metrics) {
         return new KnowledgeFileScanner(new FileScanProperties(FileScanProperties.Mode.CLAMD,
-                directory.resolve("scan").toString(), timeout, 1));
+                directory.resolve("scan").toString(), timeout, 1), metrics);
     }
 
     private ServerSocketChannel listen() throws Exception {
@@ -56,7 +61,8 @@ class KnowledgeFileScannerTest {
 
     @Test
     void sendsExactBytesAndAcceptsOnlyExplicitCleanVerdict() throws Exception {
-        var scanner = scanner(Duration.ofSeconds(2));
+        var metrics = new SimpleMeterRegistry();
+        var scanner = scanner(Duration.ofSeconds(2), metrics);
         byte[] data = new byte[150_003];
         new Random(42).nextBytes(data);
         try (var executor = Executors.newVirtualThreadPerTaskExecutor(); var server = listen()) {
@@ -79,11 +85,17 @@ class KnowledgeFileScannerTest {
                 assertArrayEquals(data, handler.get(2, TimeUnit.SECONDS));
             }
         }
+        assertEquals(1.0, metrics.get("knowledge.scan.duration").tag("result", "success").timer().count());
+        assertEquals(1.0, metrics.get("knowledge.scan.duration").tag("result", "FILE_REJECTED").timer().count());
+        assertEquals(4.0, metrics.get("knowledge.scan.duration").tag("result", "FILE_SCAN_UNAVAILABLE").timer().count());
+        assertEquals(1.0, metrics.get("knowledge.scan.available").gauge().value());
+        assertNull(metrics.find("knowledge.scan.rejected").counter());
     }
 
     @Test
     void timeoutClosesSocketAndReleasesCapacity() throws Exception {
-        var scanner = scanner(Duration.ofSeconds(1));
+        var metrics = new SimpleMeterRegistry();
+        var scanner = scanner(Duration.ofSeconds(1), metrics);
         byte[] data = {1, 2};
         try (var executor = Executors.newVirtualThreadPerTaskExecutor(); var server = listen()) {
             var received = new CountDownLatch(1);
@@ -102,6 +114,10 @@ class KnowledgeFileScannerTest {
             assertEquals(-1, handler.get(2, TimeUnit.SECONDS));
         }
         assertEquals("FILE_SCAN_UNAVAILABLE", assertThrows(ApiException.class, () -> scanner.check(data)).code());
+        assertEquals(2.0, metrics.get("knowledge.scan.duration")
+                .tag("result", "FILE_SCAN_UNAVAILABLE").timer().count());
+        assertEquals(1.0, metrics.get("knowledge.scan.rejected").counter().count());
+        assertEquals(1.0, metrics.get("knowledge.scan.available").gauge().value());
     }
 
     @Test

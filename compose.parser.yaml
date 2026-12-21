@@ -16,12 +16,26 @@ services:
 
   parser:
     image: ai-capability-platform-api:latest
-    entrypoint: ["java", "-Xms16m", "-Xmx128m", "-XX:ActiveProcessorCount=1", "-jar", "/app/application.jar", "--parser-server"]
+    entrypoint:
+      - java
+      - -Xms16m
+      - -Xmx128m
+      - -XX:ActiveProcessorCount=1
+      - -XX:-UsePerfData
+      - -XX:+ExitOnOutOfMemoryError
+      - -XX:MaxDirectMemorySize=64m
+      - -Djava.awt.headless=true
+      - -Djava.io.tmpdir=/tmp
+      - -jar
+      - /app/application.jar
+      - --parser-server
     network_mode: none
     user: "10001:10001"
     read_only: true
     cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./ops/security/parser-seccomp.json
     init: true
     restart: unless-stopped
     stop_grace_period: 25s

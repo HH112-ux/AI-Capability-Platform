@@ -31,15 +31,39 @@ services:
     image: ${TEST_PARSER_IMAGE}
   postgres:
     ports: !reset []
+    volumes: !reset []
 """)
 
+        command = ["docker", "compose", "--env-file", os.devnull, "-p", project,
+                   "-f", "compose.yaml", "-f", "compose.parser.yaml", "-f", str(override)]
+
         def compose(*args):
-            command = ["docker", "compose", "--env-file", os.devnull, "-p", project,
-                       "-f", "compose.yaml", "-f", "compose.parser.yaml", "-f", str(override)]
             return subprocess.check_output(command + list(args), cwd=ROOT, env=env, text=True).strip()
 
+        def compose_input(args, input_bytes):
+            subprocess.run(command + list(args), cwd=ROOT, env=env, input=input_bytes, check=True)
+
         try:
-            compose("up", "--no-build", "--pull", "never", "--wait", "api")
+            compose("up", "-d", "--no-build", "--pull", "never", "--wait", "postgres", "parser")
+            compose_input(
+                [
+                    "exec", "-T", "postgres", "psql",
+                    "-v", "ON_ERROR_STOP=1",
+                    "--username", "ai_platform_owner",
+                    "--dbname", "ai_platform",
+                ],
+                b"""
+\\getenv runtime_password PLATFORM_DATABASE_RUNTIME_PASSWORD
+\\getenv migrator_password PLATFORM_DATABASE_MIGRATOR_PASSWORD
+CREATE ROLE platform_runtime LOGIN PASSWORD :'runtime_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+CREATE ROLE platform_migrator LOGIN PASSWORD :'migrator_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+GRANT CONNECT ON DATABASE ai_platform TO platform_runtime, platform_migrator;
+GRANT CREATE ON DATABASE ai_platform TO platform_migrator;
+GRANT USAGE, CREATE ON SCHEMA public TO platform_migrator;
+GRANT USAGE ON SCHEMA public TO platform_runtime;
+""",
+            )
+            compose("up", "-d", "--no-build", "--pull", "never", "--wait", "api")
             address = compose("port", "api", "8080")
             if not address.startswith("127.0.0.1:"):
                 raise RuntimeError("Test API must be loopback only")

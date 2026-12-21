@@ -90,6 +90,7 @@ services:
     ports: !override ["127.0.0.1::8080"]
   postgres:
     ports: !reset []
+    volumes: !reset []
   postgres-restore:
     image: ${PLATFORM_POSTGRES_IMAGE:-postgres:18.6}
     init: true
@@ -101,7 +102,6 @@ services:
       PLATFORM_DATABASE_MIGRATOR_PASSWORD: ${PLATFORM_DATABASE_MIGRATOR_PASSWORD}
     volumes:
       - postgres-restore-data:/var/lib/postgresql
-      - ./dev/init-database.sh:/docker-entrypoint-initdb.d/10-create-runtime-role.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ai_platform_owner -d ai_platform"]
       interval: 3s
@@ -160,6 +160,28 @@ volumes:
                 )
             result = compose("exec", "-T", service, "sh", "-c", script, "psql", sql)
             return result.stdout.strip()
+
+        def create_roles(service: str) -> None:
+            roles_sql = work / f"{service}-roles.sql"
+            roles_sql.write_bytes(b"""
+\\getenv runtime_password PLATFORM_DATABASE_RUNTIME_PASSWORD
+\\getenv migrator_password PLATFORM_DATABASE_MIGRATOR_PASSWORD
+CREATE ROLE platform_runtime LOGIN PASSWORD :'runtime_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+CREATE ROLE platform_migrator LOGIN PASSWORD :'migrator_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+GRANT CONNECT ON DATABASE ai_platform TO platform_runtime, platform_migrator;
+GRANT CREATE ON DATABASE ai_platform TO platform_migrator;
+GRANT USAGE, CREATE ON SCHEMA public TO platform_migrator;
+GRANT USAGE ON SCHEMA public TO platform_runtime;
+""")
+            with roles_sql.open("rb") as roles_file:
+                compose(
+                    "exec", "-T", service, "psql",
+                    "-v", "ON_ERROR_STOP=1",
+                    "--username", "ai_platform_owner",
+                    "--dbname", "ai_platform",
+                    stdin=roles_file,
+                    stdout=subprocess.DEVNULL,
+                )
 
         def wait_health(address: str, label: str) -> str:
             base = "http://" + address
@@ -312,8 +334,10 @@ volumes:
                 command("docker build", ["docker", "build", "--pull=false", "-t", image, "."])
 
             print("Starting source API and PostgreSQL ...")
+            compose("up", "-d", "--no-build", "--pull", "never", "--wait", "postgres")
+            create_roles("postgres")
             try:
-                compose("up", "--no-build", "--pull", "never", "--wait", "api")
+                compose("up", "-d", "--no-build", "--pull", "never", "--wait", "api")
             except CheckFailure as error:
                 logs = compose_logs("postgres", "api")
                 raise CheckFailure(str(error) + (f"\n{logs}" if logs else "")) from error
@@ -429,7 +453,8 @@ volumes:
                 raise CheckFailure("Source index generation did not advance after mutations")
 
             print("Restoring backup into a fresh PostgreSQL instance ...")
-            compose("up", "--no-build", "--pull", "never", "--wait", "postgres-restore")
+            compose("up", "-d", "--no-build", "--pull", "never", "--wait", "postgres-restore")
+            create_roles("postgres-restore")
             restore_script = (
                 'PGPASSWORD="$POSTGRES_PASSWORD" exec pg_restore -U "$POSTGRES_USER" '
                 '-d "$POSTGRES_DB" --exit-on-error --single-transaction'

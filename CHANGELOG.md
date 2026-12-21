@@ -16,6 +16,10 @@
 - 运行镜像级 CycloneDX SBOM 与镜像包许可证汇总，补充 Maven SBOM 之外的容器制品证明。
 - 真实 Worker `SIGTERM` 长任务排空演练与 PostgreSQL 逻辑备份恢复演练。
 - 生产环境配置失败保护，以及 Worker 心跳、任务积压、最老年龄、过期租约和聚合导出健康指标。
+- OpenPGP AES-256 加密定时备份、校验边车、异地上传器握手、保留期清理和失败保护。
+- fail-closed WAL 归档参考脚本、基础备份、时间点恢复与 pgvector HNSW/ACL/文件哈希恢复演练。
+- 解析器自定义 seccomp、AppArmor 默认拒绝 profile、压缩炸弹与资源耗尽演练。
+- 受限容器化 clamd、真实官方特征库和 EICAR 拒绝、fail-closed 停机恢复及文件扫描指标。
 
 ### Security
 
@@ -23,6 +27,8 @@
 - 上传文件大小、解析文本、压缩展开、协议长度与并发限制，以及解析子进程超时回收。
 - JWT 模式下指标抓取使用独立 `platform.metrics.read` 作用域。
 - `PLATFORM_ENVIRONMENT=production` 拒绝开发身份、离线桩、缺失凭据、弱端点和未隔离文件路径，错误不回显秘密。
+- 解析容器启用默认拒绝 seccomp，并可叠加 Linux AppArmor；clamd 容器以非 root、无网络、只读根文件系统、丢弃全部能力和受限资源运行，构建时必须显式提供经批准的基础镜像。
+- 备份与 WAL 归档默认拒绝缺少异地上传器的生产配置，不把数据库口令或密钥写入命令参数、日志或仓库。
 
 ### Verification
 

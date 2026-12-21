@@ -1,0 +1,76 @@
+abi <abi/3.0>,
+#include <tunables/global>
+
+# Applied only to the networkless parser container. The profile permits the
+# JRE, application JAR, private parser socket and tmpfs; all other file paths,
+# mounts, ptrace and inet networking remain denied.
+profile ai-capability-platform-parser flags=(attach_disconnected,mediate_deleted) {
+  /app/ r,
+  /app/** mr,
+
+  /opt/java/openjdk/ r,
+  /opt/java/openjdk/** mr,
+  /opt/java/openjdk/bin/java ix,
+  /opt/java/openjdk/lib/jspawnhelper ix,
+
+  /usr/lib/ r,
+  /usr/lib/** mr,
+  /usr/lib64/ r,
+  /usr/lib64/** mr,
+  /lib/ r,
+  /lib/** mr,
+  /lib64/ r,
+  /lib64/** mr,
+
+  /etc/ld.so.cache r,
+  /etc/ld.so.conf r,
+  /etc/ld.so.conf.d/ r,
+  /etc/ld.so.conf.d/*.conf r,
+  /etc/localtime r,
+  /etc/timezone r,
+  /etc/nsswitch.conf r,
+  /etc/passwd r,
+  /etc/group r,
+  /usr/share/zoneinfo/ r,
+  /usr/share/zoneinfo/** r,
+  /usr/share/locale/ r,
+  /usr/share/locale/** r,
+
+  /proc/ r,
+  /proc/@{pid}/ r,
+  /proc/@{pid}/** r,
+  /proc/meminfo r,
+  /proc/cpuinfo r,
+  /proc/stat r,
+  /proc/filesystems r,
+  /proc/sys/vm/overcommit_memory r,
+  /proc/sys/kernel/version r,
+  /proc/sys/kernel/ngroups_max r,
+  /sys/devices/system/cpu/ r,
+  /sys/devices/system/cpu/online r,
+  /sys/devices/system/cpu/possible r,
+  /sys/kernel/mm/transparent_hugepage/ r,
+  /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+  /sys/fs/cgroup/ r,
+  /sys/fs/cgroup/** r,
+
+  /dev/null rw,
+  /dev/zero rw,
+  /dev/full rw,
+  /dev/random r,
+  /dev/urandom r,
+
+  /run/parser/ rw,
+  /run/parser/** rwlkm,
+  /tmp/ rw,
+  /tmp/** rwlkm,
+
+  unix,
+  signal (receive) peer=unconfined,
+  signal (receive, send) peer=ai-capability-platform-parser,
+
+  deny ptrace,
+  deny mount,
+  deny umount,
+  deny pivot_root,
+}

@@ -1,0 +1,8 @@
+# Linux target overlay. Install ops/security/apparmor/ai-capability-platform-parser
+# into the host kernel before starting the parser service.
+services:
+  parser:
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./ops/security/parser-seccomp.json
+      - apparmor=ai-capability-platform-parser

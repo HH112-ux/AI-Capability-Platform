@@ -1,6 +1,6 @@
 # 监控、指标与告警
 
-本文说明 `codex/v0.3-operations` 的服务端点、Prometheus 指标、告警规则和生产接入边界。告警默认值用于建立首轮运行基线，目标环境完成压测后应根据实际 SLO、硬件规格和外部模型时延调整。
+本文说明服务端点、已核对的 Prometheus 指标、告警规则和生产接入边界。告警默认值用于建立首轮运行基线，目标环境完成压测后应根据实际 SLO、硬件规格和外部模型时延调整。
 
 ## 端点与访问控制
 
@@ -34,14 +34,15 @@ Worker 在 Compose 中以 `SPRING_MAIN_WEB_APPLICATION_TYPE=none` 运行，不�
 
 ## 已核对的指标
 
-候选代码 `0f3f319` 的隔离 PostgreSQL 18.6 与临时 API 已核对基础指标。`codex/v0.3-operations` 的 `RuntimeOperationalMetricsIntegrationTest` 继续核对新增运行队列指标在真实 `/actuator/prometheus` 输出中的名称、标签和数值。解析计数器与耗时序列在首次解析后出现，`knowledge_parser_rejected_total` 在并发拒绝后出现。
+在候选代码 `0f3f319` 上使用隔离 PostgreSQL 18.6 和临时 API 抓取了 `/actuator/prometheus`，确认以下基础指标名称与标签。`codex/v0.3-operations` 的 `RuntimeOperationalMetricsIntegrationTest` 继续核对新增运行队列指标在真实 `/actuator/prometheus` 输出中的名称、标签和数值。解析计数器与耗时序列在首次解析后出现，`knowledge_parser_rejected_total` 在并发拒绝后出现。数据安全工作流另以真实 clamd 1.5.5/28210 验证了扫描槽位、拒绝计数和带 `result` 标签的扫描耗时序列。
 
 | 领域 | 指标示例 | 说明 |
 |---|---|---|
 | 抓取存活 | `up{job="ai-capability-platform-api"}` | Prometheus 自身生成的抓取状态 |
 | HTTP | `http_server_requests_seconds_count`、`_sum`、`_max` | 标签包含 `method`、`uri`、`status`、`outcome`。当前端点没有直方图 `_bucket` 序列 |
 | 数据库连接池 | `hikaricp_connections_active`、`hikaricp_connections_max`、`hikaricp_connections_pending`、`hikaricp_connections_timeout_total`、`hikaricp_connections_acquire_seconds_max` | 标签包含 `pool` |
-| 解析隔离 | `knowledge_parser_available`、`knowledge_parser_rejected_total`、`knowledge_parser_duration_seconds_count`、`_sum`、`_max` | 耗时序列带 `result` 标签，例如 `success`、`PARSER_BUSY`、`PARSER_TIMEOUT`、`PARSER_UNAVAILABLE` |
+| 解析隔离 | `knowledge_parser_available`、`knowledge_parser_rejected_total`、`knowledge_parser_duration_seconds_count`、`_sum`、`_max` | 耗时序列带 `result` 标签，例如 `success`、`PARSER_TIMEOUT`、`PARSER_UNAVAILABLE`、`INVALID_KNOWLEDGE_FILE`、`KNOWLEDGE_FILE_TOO_LARGE`；`PARSER_BUSY` 由拒绝计数器记录 |
+| 文件扫描 | `knowledge_scan_available`、`knowledge_scan_rejected_total`、`knowledge_scan_duration_seconds_count`、`_sum`、`_max` | 耗时序列带 `result` 标签，包括 `success`、`FILE_REJECTED` 和 `FILE_SCAN_UNAVAILABLE` |
 | 任务队列 | `platform_work_backlog`、`platform_work_oldest_age_seconds` | 标签固定为 `kind` 和 `state`，覆盖 Run、工作流、评测的固定状态组合 |
 | 过期租约 | `platform_work_expired_leases` | 标签为 `kind`，统计 `RUNNING` 且租约已过期的任务 |
 | Worker 在线 | `platform_worker_active`、`platform_worker_heartbeat_age_seconds` | 标签为 `kind`。无心跳时活跃数为 0、最新心跳年龄为 -1 |
@@ -56,6 +57,8 @@ HTTP 端点只导出 `_count`、`_sum` 与 `_max`。告警规则使用平均响�
 
 规则文件位于 [ops/prometheus/alerts.yml](../../ops/prometheus/alerts.yml)，共 21 条规则，已使用 Prometheus 2.55.1 的 `promtool check rules` 校验。队列与 Worker 规则使用聚合指标；多 API 副本导出同一份数据库快照时，规则用 `max by` 去重，避免副本数放大积压或过期租约数量。
 
+v0.3 数据安全分支的规则文件包含 18 条规则，已通过 `promtool check rules`。新增扫描槽位、拒绝计数、不可用和慢扫描告警。规则尚未加载到目标 Prometheus，也未完成到值班渠道的触发演练。
+
 | 告警 | 条件 | 级别 | 首要动作 |
 |---|---|---|---|
 | `AICapabilityPlatformApiTargetDown` | API 抓取目标连续 2 分钟不可用 | critical | 检查容器、存活探针、网络与数据库依赖 |
@@ -69,6 +72,10 @@ HTTP 端点只导出 `_count`、`_sum` 与 `_max`。告警规则使用平均响�
 | `AICapabilityPlatformParserRejections` | 10 分钟内超过 5 次 `PARSER_BUSY` | warning | 评估解析容量或上传限流 |
 | `AICapabilityPlatformParserServiceFailures` | 10 分钟内出现 `PARSER_TIMEOUT` 或 `PARSER_UNAVAILABLE` | critical | 检查隔离解析容器、Unix 套接字和资源上限 |
 | `AICapabilityPlatformParserSlow` | 成功解析最大耗时超过 10 秒，持续 5 分钟 | warning | 检查文件复杂度、CPU 配额和超时配置 |
+| `AICapabilityPlatformScannerExhausted` | 扫描槽位连续 5 分钟为 0 | warning | 检查上传突发、clamd 延迟和扫描并发 |
+| `AICapabilityPlatformScannerRejections` | 10 分钟内超过 5 次 `FILE_SCAN_BUSY` | warning | 检查 clamd 资源与上传限流 |
+| `AICapabilityPlatformScannerServiceFailures` | 10 分钟内出现 `FILE_SCAN_UNAVAILABLE` 并持续 2 分钟 | critical | 恢复 clamd、Unix 套接字或超时配置 |
+| `AICapabilityPlatformScannerSlow` | 成功扫描最大耗时超过 8 秒，持续 5 分钟 | warning | 检查特征库加载、CPU、内存和扫描超时 |
 | `AICapabilityPlatformJvmHeapPressure` | GC 后老年代占用超过 90%，持续 10 分钟 | warning | 检查内存增长、容器限额和堆配置 |
 | `AICapabilityPlatformGcOverheadHigh` | GC 时间占比超过 25%，持续 10 分钟 | warning | 检查分配速率和堆大小 |
 | `AICapabilityPlatformDiskSpaceLow` | API 运行目录可用空间低于 10%，持续 10 分钟 | warning | 检查日志、临时目录和数据库卷 |
@@ -160,6 +167,13 @@ platform_work_metrics_up{job="ai-capability-platform-api"}
 2. 解析容器不可用通常表现为 `result="PARSER_UNAVAILABLE"` 增加和上传返回 503。
 3. 检查解析器容器健康状态、私有卷、Unix 套接字权限、超时和 CPU、内存限制。
 4. `INVALID_KNOWLEDGE_FILE` 反映用户文件格式问题，不应按系统故障处理。
+
+### 文件扫描
+
+1. `knowledge_scan_available` 表示 API 侧扫描槽位。`FILE_SCAN_BUSY` 在上限耗尽时产生，应结合上传突发和 clamd 扫描耗时判断容量。
+2. `knowledge_scan_duration_seconds_count{result="FILE_REJECTED"}` 表示 clamd 识别出恶意内容，接口返回 422 且不会写入原件、修订或索引。该计数可用于安全趋势分析，不应把单次用户上传直接等同于服务故障。
+3. `FILE_SCAN_UNAVAILABLE` 包含 clamd 套接字不可达、响应异常和超时。上传返回 503 并 fail-closed，不能绕过扫描继续解析。
+4. 检查 clamd 容器或服务状态、Unix 套接字权限、官方特征库更新时间、CPU/内存余量和 `PLATFORM_KNOWLEDGE_SCAN_TIMEOUT`。真实 EICAR 演练会故意产生一次 `FILE_REJECTED`，应在验收环境中与生产告警分开核对。
 
 ### JVM 与磁盘
 

@@ -170,6 +170,67 @@ groups:
           description: "最近 5 分钟成功解析的最大耗时超过 10 秒，并持续 5 分钟。默认解析超时为 15 秒，隔离 Compose 覆盖为 22 秒。"
           runbook: "docs/operations/monitoring.md#文件解析"
 
+  - name: ai-capability-platform.scanner
+    rules:
+      - alert: AICapabilityPlatformScannerExhausted
+        expr: |
+          knowledge_scan_available{job="ai-capability-platform-api"} <= 0
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 文件扫描槽位耗尽"
+          description: "扫描槽位连续 5 分钟为 0。检查上传流量、clamd 延迟、并发上限和扫描超时。"
+          runbook: "docs/operations/monitoring.md#文件扫描"
+
+      - alert: AICapabilityPlatformScannerRejections
+        expr: |
+          sum(increase(knowledge_scan_rejected_total{job="ai-capability-platform-api"}[10m])) > 5
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 文件上传因扫描容量不足被拒绝"
+          description: "最近 10 分钟超过 5 次上传返回 FILE_SCAN_BUSY。检查 clamd 特征库加载、CPU、内存和上传突发。"
+          runbook: "docs/operations/monitoring.md#文件扫描"
+
+      - alert: AICapabilityPlatformScannerServiceFailures
+        expr: |
+          sum by (result) (
+            increase(
+              knowledge_scan_duration_seconds_count{
+                job="ai-capability-platform-api",
+                result="FILE_SCAN_UNAVAILABLE"
+              }[10m]
+            )
+          ) > 0
+        for: 2m
+        labels:
+          severity: critical
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform clamd 扫描不可用"
+          description: "最近 10 分钟出现扫描不可用或超时，并持续 2 分钟。上传正在 fail-closed；检查 clamd 进程、Unix 套接字、特征库和资源限制。"
+          runbook: "docs/operations/monitoring.md#文件扫描"
+
+      - alert: AICapabilityPlatformScannerSlow
+        expr: |
+          max_over_time(
+            knowledge_scan_duration_seconds_max{
+              job="ai-capability-platform-api",
+              result="success"
+            }[5m]
+          ) > 8
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 文件扫描接近超时"
+          description: "最近 5 分钟成功扫描的最大耗时超过 8 秒，并持续 5 分钟。默认扫描超时为 10 秒，检查 clamd 特征库大小与资源余量。"
+          runbook: "docs/operations/monitoring.md#文件扫描"
+
   - name: ai-capability-platform.runtime
     rules:
       - alert: AICapabilityPlatformJvmHeapPressure
