@@ -1,6 +1,8 @@
 package io.github.hh112ux.platform.knowledge.answers;
 
 import java.util.ArrayList;
+import java.util.List;
+import io.github.hh112ux.platform.inference.LocalEvidenceSelector;
 
 import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.common.ApiException;
@@ -13,14 +15,28 @@ import org.springframework.stereotype.Service;
 public class KnowledgeAnswerService {
     private final KnowledgeService knowledge;
 
-    public KnowledgeAnswerService(KnowledgeService knowledge) {
+    private final LocalEvidenceSelector selector;
+
+    public KnowledgeAnswerService(KnowledgeService knowledge, LocalEvidenceSelector selector) {
+        this.selector = selector;
         this.knowledge = knowledge;
     }
 
     public KnowledgeAnswer answer(Caller caller, String spaceKey, KnowledgeAnswerRequest request) {
         caller.require("knowledge.read");
-        var hits = knowledge.search(caller, spaceKey, new KnowledgeSearchRequest(request.question(), request.topK()));
-        return EvidenceExtractor.extract(request.question(), hits);
+        var query = new KnowledgeSearchRequest(request.question(), request.topK());
+        var answer = EvidenceExtractor.extract(request.question(), knowledge.search(caller, spaceKey, query));
+        if (!Boolean.TRUE.equals(request.localSelection()) || answer.citations().isEmpty()) return answer;
+        int choice = selector.choose(request.question(), answer.citations().stream()
+                .map(KnowledgeAnswer.Citation::quote).toList());
+        var refused = new KnowledgeAnswer("INSUFFICIENT_EVIDENCE", null, List.of());
+        if (choice < 1 || choice > answer.citations().size()) return refused;
+        var selected = answer.citations().get(choice - 1);
+        // The ACL, revision or active index may have changed during inference.
+        var current = knowledge.search(caller, spaceKey, query).stream()
+                .filter(hit -> hit.chunkId().equals(selected.chunkId()) && hit.indexRevision() == selected.indexRevision())
+                .toList();
+        return EvidenceExtractor.extract(request.question(), current);
     }
 
     public RetrievalEvaluation evaluate(Caller caller, String spaceKey, RetrievalEvaluationRequest request) {

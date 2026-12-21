@@ -30,9 +30,12 @@ public class ModelGateway {
     private final ObjectProvider<ChatModel> chatModelProvider;
     private final java.util.concurrent.Semaphore semaphore;
 
-    public ModelGateway(ModelProperties properties, BillingProperties billing,
+    private final ChatCompletionClient client;
+
+    public ModelGateway(ChatCompletionClient client, ModelProperties properties, BillingProperties billing,
                         ObjectProvider<ChatModel> chatModelProvider,
                         java.util.concurrent.Semaphore semaphore) {
+        this.client = client;
         this.properties = properties;
         this.billing = billing;
         this.chatModelProvider = chatModelProvider;
@@ -53,7 +56,8 @@ public class ModelGateway {
                     Math.max(1, Math.ceilDiv(userPrompt.length(), 8)), 0, true, false, model);
         }
         ChatModel chatModel = chatModelProvider.getIfAvailable();
-        if (chatModel == null) {
+        boolean direct = properties.mode().equals("deepseek") || properties.mode().equals("ollama");
+        if (!direct && chatModel == null) {
             throw ApiException.unavailable("MODEL_UNAVAILABLE", "The configured model provider is unavailable.");
         }
         boolean acquired;
@@ -74,6 +78,14 @@ public class ModelGateway {
             beforeProviderCall.run();
             Duration providerTimeout = remaining.compareTo(properties.requestTimeout()) < 0
                     ? remaining : properties.requestTimeout();
+            if (direct) {
+                var reply = client.call(model, systemPrompt, userPrompt, schema, binding.maximumOutputTokens(), providerTimeout);
+                boolean estimated = reply.input() < 0 || reply.output() < 0;
+                long input = reply.input() < 0 ? Math.max(1, Math.ceilDiv(userPrompt.length() + systemPrompt.length(), 4)) : reply.input();
+                long output = reply.output() < 0 ? Math.max(1, Math.ceilDiv(reply.text().length(), 4)) : reply.output();
+                return new Completion(model, reply.text(), input, output, billing.cost(input, output),
+                        estimated, billing.ratesConfigured(), reply.id());
+            }
             ChatOptions requestOptions = openAiOptions(model, binding.maximumOutputTokens(), schema, providerTimeout);
             ChatResponse response = chatModel.call(new Prompt(List.of(new SystemMessage(systemPrompt),
                     new UserMessage(userPrompt)), requestOptions));

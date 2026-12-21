@@ -1,5 +1,9 @@
 package io.github.hh112ux.platform.knowledge.answers;
 
+import io.github.hh112ux.platform.access.Caller;
+import io.github.hh112ux.platform.inference.LocalEvidenceSelector;
+import io.github.hh112ux.platform.knowledge.KnowledgeService;
+import io.github.hh112ux.platform.knowledge.KnowledgeSearchRequest;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -8,8 +12,26 @@ import io.github.hh112ux.platform.knowledge.KnowledgeSearchResult;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class KnowledgeAnswerTest {
+
+    @Test
+    void localSelectionCannotReturnEvidenceRevokedDuringInference() {
+        var knowledge = mock(KnowledgeService.class);
+        var selector = mock(LocalEvidenceSelector.class);
+        var caller = new Caller("tenant", "app", "user", Set.of("knowledge.read"));
+        var query = new KnowledgeSearchRequest("退款", 5);
+        var hit = hit("policy", "退款期限为7天。", 0);
+        when(knowledge.search(caller, "policy", query)).thenReturn(List.of(hit)).thenReturn(List.of());
+        when(selector.choose("退款", List.of(hit.text()))).thenReturn(1);
+        var answer = new KnowledgeAnswerService(knowledge, selector)
+                .answer(caller, "policy", new KnowledgeAnswerRequest("退款", 5, true));
+        verify(knowledge, times(2)).search(caller, "policy", query);
+        assertEquals("INSUFFICIENT_EVIDENCE", answer.outcome());
+        assertTrue(answer.citations().isEmpty());
+        assertNull(answer.answer());
+    }
 
     @Test
     void citationsPreserveDocumentCoordinatesAndRemoveDuplicateEvidence() {
