@@ -1,6 +1,11 @@
 # AI Capability Platform
 
+[![CI](https://github.com/HH112-ux/AI-Capability-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/HH112-ux/AI-Capability-Platform/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 面向多个产品的 AI 能力中台首个可运行交付。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI OpenAI 适配器、预算账本、租约式 Worker、混合检索与引用问答、只读工具、工具提案审批和固定步骤工作流。
+
+项目处于 `0.1.0-SNAPSHOT` 预发布开发阶段。当前验证覆盖本地离线流程、隔离 PostgreSQL 集成测试及合成样本联调；目标 IdP、费用核对、生产容量、备份恢复与目标语料质量验收尚未完成，详见[工程进度与下一步](docs/progress.md)。
 
 [工程进度与下一步](docs/progress.md)
 
@@ -277,3 +282,10 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 独立对象存储服务、异步解析、生成式问答、外部审批凭据核验与写入工具、分支及并行工作流、受限智能体、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。评测服务当前使用精确输出匹配和离线模型桩，人工评分、真实模型质量校准和自动灰度仍待后续阶段。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
 
 分阶段架构和目标环境验收要求见[架构与交付状态](docs/architecture.md)。
+
+## 项目状态与参与
+
+- 许可证为 [MIT](LICENSE)，版权署名为 Caspian。第三方组件分别遵循其自身许可证。
+- 贡献方式、风险分级验证和提交要求见[参与贡献](CONTRIBUTING.md)。
+- 安全问题请按[安全策略](SECURITY.md)私下报告，不要创建公开问题。
+- 开发阶段摘要见[变更记录](CHANGELOG.md)，阶段证据和未验证范围见[工程进度](docs/progress.md)。
