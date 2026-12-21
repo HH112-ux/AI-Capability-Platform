@@ -3,7 +3,6 @@ package io.github.hh112ux.platform.workflow;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -24,7 +23,8 @@ public class WorkflowWorkerService {
     private final String workerId;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
     private final Semaphore permits = new Semaphore(4, true);
-    private final AtomicBoolean accepting = new AtomicBoolean(true);
+    private final Object lifecycle = new Object();
+    private volatile boolean accepting = true;
 
     public WorkflowWorkerService(WorkflowRepository repository, WorkflowService workflows,
                                  WorkflowProperties properties,
@@ -37,16 +37,22 @@ public class WorkflowWorkerService {
 
     @Scheduled(fixedDelayString = "${platform.workflow.poll-interval-milliseconds:1000}")
     void poll() {
-        if (!accepting.get() || !permits.tryAcquire()) {
+        if (!accepting || !permits.tryAcquire()) {
             return;
         }
         try {
-            var claimed = repository.claim(workerId, properties.leaseSeconds());
-            if (claimed.isEmpty()) {
-                permits.release();
-                return;
+            synchronized (lifecycle) {
+                if (!accepting) {
+                    permits.release();
+                    return;
+                }
+                var claimed = repository.claim(workerId, properties.leaseSeconds());
+                if (claimed.isEmpty()) {
+                    permits.release();
+                    return;
+                }
+                executor.execute(() -> execute(claimed.orElseThrow()));
             }
-            executor.execute(() -> execute(claimed.orElseThrow()));
         } catch (RuntimeException exception) {
             permits.release();
             log.error("Workflow worker could not claim a run", exception);
@@ -65,7 +71,7 @@ public class WorkflowWorkerService {
 
     @Scheduled(fixedDelayString = "${platform.workflow.poll-interval-milliseconds:1000}")
     void expireRuns() {
-        if (!accepting.get()) {
+        if (!accepting) {
             return;
         }
         try {
@@ -77,8 +83,10 @@ public class WorkflowWorkerService {
 
     @PreDestroy
     void shutdown() {
-        accepting.set(false);
-        executor.shutdown();
+        synchronized (lifecycle) {
+            accepting = false;
+            executor.shutdown();
+        }
         try {
             if (!executor.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS)) {
                 executor.shutdownNow();

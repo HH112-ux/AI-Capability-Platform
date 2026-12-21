@@ -20,6 +20,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     init: true
     restart: unless-stopped
+    stop_grace_period: 25s
     cpus: 2.0
     mem_limit: 1g
     memswap_limit: 1g

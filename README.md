@@ -66,6 +66,12 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 - 订阅令牌过期不取消已受理任务。Worker 在提交模型请求、执行评测样本、创建工作流审批或提交子任务前复查数据库中的租户与应用状态。发现停用时用 `APPLICATION_INACTIVE` 结束相应任务。已发出的外部请求不能撤回。
 - Worker 不保存用户令牌。当前仅复核租户与应用启用状态，尚未接入 IdP 的个人权限在线续验。公钥轮换测试覆盖新密钥 ID 触发刷新后的验签，不能据此推断密钥撤销的传播时长。
 
+### 健康探针、指标与停机
+
+- `/actuator/health`、`/actuator/health/liveness` 和 `/actuator/health/readiness` 可匿名用于存活与就绪探测，不返回组件细节。`/actuator/prometheus` 已启用 Prometheus 格式，包含 JVM、HTTP 与解析隔离指标，例如 `knowledge.parser.available`、`knowledge.parser.rejected` 和 `knowledge.parser.duration`。开发模式允许本地读取；JWT 模式要求专用 Bearer 令牌在标准 `scope` 中包含 `platform.metrics.read`，缺少令牌返回 401，普通业务令牌返回 403。生产抓取应使用独立监控身份并限制管理端点网络来源。
+- API 和 Worker 收到终止信号后先停止领取新任务，Worker 在已领取任务排空期间继续续租。已受理的 Run、工作流和评测最多等待 30 秒完成，超出后再强制中断并最多等待 5 秒，避免停机时丢失续租或过早中断可完成工作。Web 请求优雅停机窗口同为 30 秒；Compose 为 API 和 Worker 设置 `init`、`restart: unless-stopped` 与 75 秒停止宽限期，覆盖 Web 排空和 Worker 回收。部署到其他编排平台时应设置不低于该值且与任务时长匹配的终止宽限期。
+- `PLATFORM_RUNTIME_MAXIMUM_PARALLEL_RUNS` 控制单个 Worker 进程同时执行的 Run 数，默认 8，有效范围为 1 到 256，可由 Compose Worker 注入。停机等待只保证进程内排空，外部调用已经发出但结果未知时仍依赖原有尝试记录、幂等重试和租约接管规则核对。
+
 ## HTTP 契约
 
 | 方法 | 路径 | 用途 |

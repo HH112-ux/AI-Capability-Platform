@@ -131,6 +131,16 @@ class JwtIsolationIntegrationTest {
     @Autowired io.github.hh112ux.platform.runtime.RunService runService;
 
     @Test
+    void healthProbesArePublicAndMetricsRequireDedicatedScope() throws Exception {
+        assertEquals("UP", mapper.readTree(call(200, "/actuator/health/liveness", null, null)).path("status").asString());
+        assertEquals("UP", mapper.readTree(call(200, "/actuator/health/readiness", null, null)).path("status").asString());
+        call(401, "/actuator/prometheus", null, null);
+        call(403, "/actuator/prometheus", token(claims("reader", "knowledge.read")), null);
+        var metrics = call(200, "/actuator/prometheus", token(claims("monitor", "platform.metrics.read")), null);
+        assertTrue(metrics.contains("knowledge_parser_available"));
+    }
+
+    @Test
     void expiredBearerClosesTheStreamButDoesNotCancelTheDurableRun() throws Exception {
         String auth = token(claims("subscriber", "runs.create runs.read"));
         var receipt = mapper.readTree(call(202, APP + "capabilities/text-generation/versions/1/runs", auth,

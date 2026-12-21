@@ -32,7 +32,8 @@ public class WorkerService {
     private final ScheduledExecutorService renewer = Executors.newSingleThreadScheduledExecutor(
             Thread.ofPlatform().name("platform-lease-renewer", 0).factory());
     private final Semaphore workerPermits;
-    private final AtomicBoolean accepting = new AtomicBoolean(true);
+    private final Object lifecycle = new Object();
+    private volatile boolean accepting = true;
 
     public WorkerService(RunRepository repository, RunService runs, RuntimeProperties properties,
                          @Value("${HOSTNAME:local-worker}") String hostname) {
@@ -45,17 +46,22 @@ public class WorkerService {
 
     @Scheduled(fixedDelayString = "${platform.runtime.worker-poll-interval:PT1S}")
     void poll() {
-        if (!accepting.get() || !workerPermits.tryAcquire()) {
+        if (!accepting || !workerPermits.tryAcquire()) {
             return;
         }
         try {
-            Optional<RunSnapshot> claimed = repository.claim(workerId);
-            if (claimed.isEmpty()) {
-                workerPermits.release();
-                return;
+            synchronized (lifecycle) {
+                if (!accepting) {
+                    workerPermits.release();
+                    return;
+                }
+                Optional<RunSnapshot> claimed = repository.claim(workerId);
+                if (claimed.isEmpty()) {
+                    workerPermits.release();
+                    return;
+                }
+                executor.execute(() -> execute(claimed.orElseThrow()));
             }
-            RunSnapshot snapshot = claimed.orElseThrow();
-            executor.execute(() -> execute(snapshot));
         } catch (RuntimeException exception) {
             workerPermits.release();
             log.error("Run worker could not claim a task", exception);
@@ -94,7 +100,7 @@ public class WorkerService {
 
     @Scheduled(fixedDelay = 3000)
     void expireRuns() {
-        if (!accepting.get()) {
+        if (!accepting) {
             return;
         }
         try {
@@ -106,9 +112,10 @@ public class WorkerService {
 
     @PreDestroy
     void shutdown() {
-        accepting.set(false);
-        renewer.shutdownNow();
-        executor.shutdown();
+        synchronized (lifecycle) {
+            accepting = false;
+            executor.shutdown();
+        }
         try {
             if (!executor.awaitTermination(30, TimeUnit.SECONDS)) {
                 executor.shutdownNow();
@@ -117,6 +124,8 @@ public class WorkerService {
         } catch (InterruptedException exception) {
             executor.shutdownNow();
             Thread.currentThread().interrupt();
+        } finally {
+            renewer.shutdownNow();
         }
     }
 }

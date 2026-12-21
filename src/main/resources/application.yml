@@ -108,4 +108,5 @@ platform:
     idempotency-retention: P30D
     maximum-input-characters: 48000
     synchronous-wait: PT3S
+    maximum-parallel-runs: ${PLATFORM_RUNTIME_MAXIMUM_PARALLEL_RUNS:8}
     worker-enabled: ${PLATFORM_RUNTIME_WORKER_ENABLED:true}
