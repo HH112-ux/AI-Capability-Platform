@@ -57,7 +57,7 @@ deepseek-chat=140000/280000;qwen3.5:9b-mlx=0/0
 
 上述示例表示每百万输入、输出 token 分别采用斜杠两侧的 microunits 费率。模型名可以包含冒号。显式 `0/0` 表示已确认免费，`pricingConfigured=true`；没有命中的模型回退到全局输入/输出费率，若全局费率也都是 `0`，则 `pricingConfigured=false`、`estimated=true`，平台不会把未知价格显示为已确认成本。
 
-对应环境变量为 `PLATFORM_BILLING_MODEL_RATES`。配置格式错误、负费率、重复模型或缺少一侧费率时拒绝启动或首次绑定配置，不能静默按零费处理。预算预留取绑定文本模型与提取模型中最高的已配置费率，同时保留原有最小预留下限。
+对应环境变量为 `PLATFORM_BILLING_MODEL_RATES`。配置格式错误、负费率、重复模型或缺少一侧费率时拒绝启动或首次绑定配置，不能静默按零费处理。生产云端允许列表的每个模型均需正输入及输出费率。按每个绑定模型的最大请求次数和不同备用模型的一次请求计价，取两条路径中较高的预算预留，同时保留原有下限。
 
 ## 低基数指标
 
@@ -149,7 +149,7 @@ python3 dev/check-model-readiness.py \
   --token-file /run/secrets/readiness-token \
   --provider-billing /secure/evaluation/provider-billing.json \
   --environment-label staging \
-  --model-label deepseek-target \
+  --provider deepseek --model-label deepseek-target \
   --embedding-label embeddinggemma-2-740m \
   --output-dir /secure/evaluation/report \
   --require-target-gate

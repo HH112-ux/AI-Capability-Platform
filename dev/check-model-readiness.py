@@ -22,6 +22,8 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import urllib.parse
+import stat
 import uuid
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -78,12 +80,33 @@ def read_token(path: str | None) -> str | None:
     if not path:
         return None
     try:
-        token = Path(path).read_text(encoding="utf-8").strip()
-    except OSError as error:
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as handle:
+            info = os.fstat(handle.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077 or info.st_size > 65536:
+                raise EvaluationError("Use a private regular token file (0600 or 0400).")
+            token = handle.read(65537).decode("ascii").strip()
+    except (OSError, UnicodeError) as error:
         raise EvaluationError("The authorization token file could not be read.") from error
-    if not token or any(character in token for character in "\r\n\0"):
+    if not re.fullmatch(r"[!-~]{1,65536}", token):
         raise EvaluationError("The authorization token file must contain one token without line breaks.")
     return token
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def checked_base(url):
+    try:
+        parts = urllib.parse.urlsplit(url)
+        if (parts.hostname and parts.username is None and not parts.query and not parts.fragment
+                and parts.port != 0 and (parts.scheme == "https" or
+                (parts.scheme == "http" and parts.hostname in {"127.0.0.1", "::1"}))):
+            return url.rstrip("/")
+    except ValueError:
+        pass
+    raise EvaluationError("Use HTTPS or a numeric loopback HTTP endpoint without credentials.")
 
 
 def api_request(base_url: str, path: str, token: str | None, *, method: str = "GET",
@@ -98,9 +121,9 @@ def api_request(base_url: str, path: str, token: str | None, *, method: str = "G
         headers["Content-Type"] = "application/json"
     if extra_headers:
         headers.update(extra_headers)
-    request = urllib.request.Request(base_url.rstrip("/") + path, data=data, headers=headers, method=method)
+    request = urllib.request.Request(checked_base(base_url) + path, data=data, headers=headers, method=method)
     try:
-        response = urllib.request.urlopen(request, timeout=timeout)
+        response = urllib.request.build_opener(NoRedirect()).open(request, timeout=timeout)
     except urllib.error.HTTPError as error:
         code = "HTTP_ERROR"
         try:
@@ -867,6 +890,7 @@ def reconcile_billing(path: str | None, accounting: dict[str, Any]) -> dict[str,
     zero_cost_without_provider_id = accounting.get("zeroCostWithoutProviderId", 0)
     missing_provider_ids_unreconciled = (
         accounting["runsWithoutProviderRequestId"] - zero_cost_without_provider_id)
+    mismatches = sum(ledger[key]["costMicrounits"] != billed[key] for key in matched_ids)
     variance = ledger_total - billed_total
     reconciled = (
         not duplicates
@@ -878,12 +902,13 @@ def reconcile_billing(path: str | None, accounting: dict[str, Any]) -> dict[str,
         and accounting["usageRuns"] == accounting["pricedRuns"]
         and accounting["estimatedRuns"] == 0
         and currency_consistent
-        and variance == 0
+        and mismatches == 0 and variance == 0
     )
     return {
         "provided": True,
         "reconciled": reconciled,
         "matchedRequests": len(matched_ids),
+        "amountMismatches": mismatches,
         "missingFromBilling": missing_from_billing,
         "billingEntriesWithoutRun": missing_from_runs,
         "duplicateRunRequestIds": duplicates,
@@ -1006,6 +1031,7 @@ def build_report(args: argparse.Namespace, corpus: dict[str, Any], corpus_sha256
         },
         "source": source_metadata(),
         "target": {
+            "provider": args.provider,
             "application": args.application,
             "environmentLabel": safe_label(args.environment_label, "unspecified"),
             "modelLabel": safe_label(args.model_label, "unspecified"),
@@ -1037,6 +1063,8 @@ def build_report(args: argparse.Namespace, corpus: dict[str, Any], corpus_sha256
         report["capabilities"] = capability_evaluation["report"]
         accounting = capability_evaluation["accounting"]
         total_errors += report["capabilities"]["errorCount"]
+        if args.provider != "ollama":
+            accounting["zeroCostWithoutProviderId"] = 0
         report["billingReconciliation"] = reconcile_billing(args.provider_billing, accounting)
 
     thresholds = normalize_thresholds(corpus["thresholds"]) if corpus.get("thresholds") else []
@@ -1045,6 +1073,12 @@ def build_report(args: argparse.Namespace, corpus: dict[str, Any], corpus_sha256
     blockers: list[str] = []
     if report["classification"] != "target":
         blockers.append("corpus_is_not_target_data")
+    if args.provider == "unspecified":
+        blockers.append("provider_unspecified")
+    if not all(corpus.get(section) for section in ("retrieval", "answers", "capabilities")):
+        blockers.append("incomplete_evaluation_coverage")
+    if "retrieval" in report and not report["retrieval"].get("complete"):
+        blockers.append("incomplete_retrieval")
     if not corpus.get("provenance"):
         blockers.append("target_provenance_missing")
     if not report["source"].get("commit"):
@@ -1218,6 +1252,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--run-timeout", type=float, default=180, help="Per capability run timeout in seconds")
     parser.add_argument("--provider-billing", help="Provider invoice JSON mapped to providerRequestId")
     parser.add_argument("--environment-label", default="unspecified")
+    parser.add_argument("--provider", choices=("deepseek", "ollama", "openai"), default="unspecified")
     parser.add_argument("--model-label", default="unspecified")
     parser.add_argument("--embedding-label", default="unspecified")
     parser.add_argument("--require-target-gate", action="store_true",
