@@ -16,15 +16,29 @@ public class CallerResolver {
     private final PlatformSecurityProperties properties;
 
     private final ApplicationAccess access;
+    private final SubjectAccessService subjectAccess;
 
-    public CallerResolver(PlatformSecurityProperties properties, ApplicationAccess access) {
+    public CallerResolver(PlatformSecurityProperties properties, ApplicationAccess access,
+                          SubjectAccessService subjectAccess) {
         this.properties = properties;
         this.access = access;
+        this.subjectAccess = subjectAccess;
     }
 
     public boolean stillAllowed(Caller caller) {
-        return properties.development() || (caller.expiresAt() != null && !caller.expired()
-                && access.active(caller.tenantId(), caller.applicationId()));
+        if (!properties.development() && caller.expiresAt() == null) {
+            return false;
+        }
+        if (caller.expired() || !access.active(caller.tenantId(), caller.applicationId())) {
+            return false;
+        }
+        try {
+            subjectAccess.requireAvailable(caller.tenantId(), caller.applicationId(),
+                    caller.subject(), caller.issuedAt());
+            return true;
+        } catch (ApiException exception) {
+            return false;
+        }
     }
 
     public Caller require(String requestedApplication, Authentication authentication) {
@@ -47,9 +61,12 @@ public class CallerResolver {
                 scopes.add("workflows.manage");
                 scopes.add("workflows.read.all");
                 scopes.add("workflows.cancel.all");
+                scopes.add("platform.access.manage");
             }
-            return new Caller(application.tenantId(), requestedApplication,
+            Caller caller = new Caller(application.tenantId(), requestedApplication,
                     "local-development:" + requestedApplication, scopes);
+            subjectAccess.requireAvailable(caller.tenantId(), caller.applicationId(), caller.subject(), null);
+            return caller;
         }
 
         if (!(authentication instanceof JwtAuthenticationToken jwtAuthentication)) {
@@ -67,6 +84,7 @@ public class CallerResolver {
         if (!access.active(tenantId, applicationId)) {
             throw ApiException.forbidden("The verified token is not delegated to this application.");
         }
+        subjectAccess.requireAvailable(tenantId, applicationId, jwt.getSubject(), jwt.getIssuedAt());
         Set<String> scopes = jwtAuthentication.getAuthorities().stream()
                 .map(authority -> authority.getAuthority())
                 .filter(name -> name.startsWith("SCOPE_"))
@@ -85,6 +103,7 @@ public class CallerResolver {
         if (!scopes.contains("runs.read.all")) {
             scopes.add("run_owner_only");
         }
-        return new Caller(tenantId, applicationId, jwt.getSubject(), Set.copyOf(scopes), jwt.getExpiresAt());
+        return new Caller(tenantId, applicationId, jwt.getSubject(), Set.copyOf(scopes),
+                jwt.getExpiresAt(), jwt.getIssuedAt());
     }
 }

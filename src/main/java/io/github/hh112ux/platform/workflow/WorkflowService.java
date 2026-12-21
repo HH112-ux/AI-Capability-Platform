@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import io.github.hh112ux.platform.access.ApplicationAccess;
 import io.github.hh112ux.platform.access.Caller;
+import io.github.hh112ux.platform.access.SubjectAccessService;
 import io.github.hh112ux.platform.access.TenantScope;
 import io.github.hh112ux.platform.catalog.CapabilityRepository;
 import io.github.hh112ux.platform.common.ApiException;
@@ -29,6 +30,7 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class WorkflowService {
     private final ApplicationAccess access;
+    private final SubjectAccessService subjectAccess;
 
     private final WorkflowRepository repository;
     private final CapabilityRepository capabilities;
@@ -45,8 +47,9 @@ public class WorkflowService {
                            RunService runs, JsonSchemaService schemas, ObjectMapper mapper,
                            TransactionTemplate transactions, WorkflowProperties properties,
                            TenantScope tenantScope, ToolRepository tools, ToolProposalService proposals,
-                         ApplicationAccess access) {
+                         ApplicationAccess access, SubjectAccessService subjectAccess) {
         this.access = access;
+        this.subjectAccess = subjectAccess;
         this.tools = tools;
         this.proposals = proposals;
         this.repository = repository;
@@ -178,7 +181,7 @@ public class WorkflowService {
                 var author = new Caller(snapshot.tenantId(), snapshot.applicationId(), snapshot.submittedBy(),
                         Set.of("tools.propose"));
                 transactions.executeWithoutResult(status -> {
-                    access.requireActive(work.tenantId(), work.applicationId());
+                    requireActorAccess(snapshot);
                     var proposal = proposals.createForStep(author, gate.toolKey(), gate.toolVersion(),
                             new ToolProposalRequest(gate.target(), input, gate.ttlSeconds()),
                             snapshot.workflowRunId(), step.stepKey());
@@ -188,7 +191,7 @@ public class WorkflowService {
             }
             // Losing the workflow lease must also roll back child admission and its budget reservation.
             RunSnapshot current = transactions.execute(status -> {
-                access.requireActive(work.tenantId(), work.applicationId());
+                requireActorAccess(snapshot);
                 if (step.approval() != null) {
                     requireApprovedInput(worker, snapshot, step, input);
                 }
@@ -224,6 +227,12 @@ public class WorkflowService {
                 || gate.toolVersion() != proposal.toolVersion() || !input.equals(proposal.input())) {
             throw ApiException.conflict("APPROVAL_MISMATCH", "The step does not match its approval.");
         }
+    }
+
+    private void requireActorAccess(WorkflowRepository.WorkSnapshot snapshot) {
+        access.requireActive(snapshot.tenantId(), snapshot.applicationId());
+        subjectAccess.requireAvailable(snapshot.tenantId(), snapshot.applicationId(),
+                snapshot.submittedBy(), snapshot.createdAt());
     }
 
     private void failSafely(WorkflowRepository.Work work, String errorCode, String message) {

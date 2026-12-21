@@ -234,7 +234,7 @@ public class WorkflowRepository {
     public WorkSnapshot snapshot(Work work) {
         return transactions.execute(status -> {
             tenantScope.activate(work.tenantId(), work.applicationId());
-            return jdbc.sql("select r.workflow_id, r.submitted_by, r.current_step, r.current_run_id, r.current_proposal_id, r.input_json::text, r.step_results_json::text, r.deadline_at, w.workflow_key, w.version "
+            return jdbc.sql("select r.workflow_id, r.submitted_by, r.current_step, r.current_run_id, r.current_proposal_id, r.input_json::text, r.step_results_json::text, r.deadline_at, w.workflow_key, w.version, r.created_at "
                         + "from platform_workflow_runs r join platform_workflows w on w.workflow_id = r.workflow_id "
                         + "where r.workflow_run_id = :id and r.tenant_id = :tenantId and r.application_id = :applicationId "
                         + "and r.status = 'RUNNING' and r.lease_owner = :owner and r.lease_epoch = :epoch and r.lease_expires_at > clock_timestamp()")
@@ -243,7 +243,8 @@ public class WorkflowRepository {
                         work.workflowRunId(), row.getObject("workflow_id", UUID.class), work.tenantId(), work.applicationId(),
                         row.getString("submitted_by"), row.getString("workflow_key"), row.getInt("version"), row.getInt("current_step"),
                         row.getObject("current_run_id", UUID.class), row.getObject("current_proposal_id", UUID.class), read(row.getString("input_json")),
-                        objectMap(row.getString("step_results_json")), row.getObject("deadline_at", OffsetDateTime.class).toInstant())).optional()
+                        objectMap(row.getString("step_results_json")), row.getObject("deadline_at", OffsetDateTime.class).toInstant(),
+                        row.getObject("created_at", OffsetDateTime.class).toInstant())).optional()
                     .orElseThrow(() -> ApiException.unavailable("WORKFLOW_LEASE_LOST", "The workflow worker lease is no longer valid."));
         });
     }
@@ -509,7 +510,7 @@ public class WorkflowRepository {
     public record WorkSnapshot(UUID workflowRunId, UUID workflowId, String tenantId, String applicationId,
                                String submittedBy, String workflowKey, int version, int currentStep,
                                UUID currentRunId, UUID currentProposalId, JsonNode input, Map<String, Object> stepResults,
-                               java.time.Instant deadlineAt) {
+                               java.time.Instant deadlineAt, java.time.Instant createdAt) {
     }
 
     public record ExpiredWorkflow(UUID workflowRunId, String tenantId, String applicationId,

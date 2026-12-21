@@ -159,18 +159,20 @@ public class EvaluationRepository {
             Caller caller = new Caller(work.tenantId(), work.applicationId(), "evaluation-worker",
                     java.util.Set.of("platform.catalog.manage", "runs.read.all"));
             tenantScope.activate(caller);
-            EvaluationRunRow run = jdbc.sql("select r.capability_id, r.capability_version, r.binding_revision, r.deadline_at, d.dataset_key, d.revision "
+            EvaluationRunRow run = jdbc.sql("select r.capability_id, r.capability_version, r.binding_revision, r.deadline_at, d.dataset_key, d.revision, r.created_by, r.created_at "
                             + "from platform_evaluation_runs r join platform_evaluation_datasets d on d.dataset_id = r.dataset_id "
                             + "where r.evaluation_run_id = :id and r.tenant_id = :tenantId and r.application_id = :applicationId")
                     .param("id", work.evaluationRunId()).param("tenantId", work.tenantId()).param("applicationId", work.applicationId())
                     .query((row, index) -> new EvaluationRunRow(row.getString("capability_id"), row.getInt("capability_version"),
                             row.getLong("binding_revision"), row.getObject("deadline_at", OffsetDateTime.class).toInstant(),
-                            row.getString("dataset_key"), row.getInt("revision"))).single();
+                            row.getString("dataset_key"), row.getInt("revision"),
+                            row.getString("created_by"), row.getObject("created_at", OffsetDateTime.class).toInstant())).single();
             CapabilityRelease release = capabilities.release(work.tenantId(), run.capabilityId(), run.version()).orElseThrow();
             ApplicationCapability binding = capabilities.bindingRevision(work.tenantId(), work.applicationId(),
                     run.capabilityId(), run.version(), run.bindingRevision());
             DatasetSnapshot dataset = dataset(caller, run.datasetKey(), run.datasetRevision()).orElseThrow();
-            return new EvaluationExecution(release, binding, dataset.cases(), run.deadlineAt());
+            return new EvaluationExecution(release, binding, dataset.cases(), run.deadlineAt(),
+                    run.createdBy(), run.createdAt());
         });
     }
 
@@ -221,7 +223,8 @@ public class EvaluationRepository {
     public record EvaluationCase(UUID caseId, int ordinal, JsonNode input, JsonNode expectedOutput, String expectedOutcome, int weight) {}
     public record DatasetSnapshot(UUID datasetId, String datasetKey, int revision, String description, int caseCount, String createdBy, Instant createdAt, List<EvaluationCase> cases) {}
     public record EvaluationExecution(CapabilityRelease release, ApplicationCapability binding,
-                                      List<EvaluationCase> cases, Instant deadlineAt) {}
+                                      List<EvaluationCase> cases, Instant deadlineAt,
+                                      String createdBy, Instant createdAt) {}
 
     private DatasetSnapshot snapshot(List<CaseRow> rows) { CaseRow first = rows.get(0); return new DatasetSnapshot(first.datasetId(), first.datasetKey(), first.revision(), first.description(), first.caseCount(), first.createdBy(), first.createdAt(), rows.stream().map(r -> new EvaluationCase(r.caseId(), r.ordinal(), r.input(), r.expectedOutput(), r.expectedOutcome(), r.weight())).toList()); }
     private Optional<EvaluationDatasetView> dataset(Caller caller, UUID id) { tenantScope.activate(caller); return jdbc.sql("select dataset_id, dataset_key, revision, description, case_count, created_by, created_at from platform_evaluation_datasets where dataset_id = :id").param("id", id).query(this::datasetRow).optional(); }
@@ -229,7 +232,7 @@ public class EvaluationRepository {
     private EvaluationRunResponse runRow(java.sql.ResultSet row, UUID runId) throws java.sql.SQLException { double score = row.getBigDecimal(12).doubleValue(); double minimum = row.getBigDecimal(13).doubleValue(); return new EvaluationRunResponse(runId, row.getString(8), row.getString(2), row.getInt(3), row.getString(4), row.getInt(5), row.getLong(6), row.getString(7), row.getInt(9), row.getInt(10), row.getInt(11), score, minimum, "SUCCEEDED".equals(row.getString(8)) && score >= minimum, row.getString(14), row.getString(15), row.getObject(16, OffsetDateTime.class).toInstant(), row.getObject(17, OffsetDateTime.class) == null ? null : row.getObject(17, OffsetDateTime.class).toInstant()); }
     private record CaseRow(UUID datasetId, String datasetKey, int revision, String description, int caseCount, String createdBy, Instant createdAt, UUID caseId, int ordinal, JsonNode input, JsonNode expectedOutput, String expectedOutcome, int weight) {}
     private record EvaluationRunRow(String capabilityId, int version, long bindingRevision, Instant deadlineAt,
-                                    String datasetKey, int datasetRevision) {}
+                                    String datasetKey, int datasetRevision, String createdBy, Instant createdAt) {}
     private JsonNode read(String value) { try { return mapper.readTree(value); } catch (Exception exception) { throw new IllegalStateException("Evaluation JSON is invalid.", exception); } }
     private JsonNode nullable(String value) { return value == null ? null : read(value); }
     private String write(JsonNode value) { try { return mapper.writeValueAsString(value); } catch (Exception exception) { throw new IllegalStateException("Evaluation JSON could not be serialized.", exception); } }
