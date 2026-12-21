@@ -5,11 +5,11 @@
 
 面向多个产品的 AI 能力中台首个可运行交付。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI OpenAI 适配器、预算账本、租约式 Worker、混合检索与引用问答、只读工具、工具提案审批和固定步骤工作流。
 
-项目处于 `0.1.0-SNAPSHOT` 预发布开发阶段。当前验证覆盖本地离线流程、隔离 PostgreSQL 集成测试及合成样本联调。v0.2 发布候选已合入 `main`，隔离备份恢复、真实 `SIGTERM` Worker 排空和镜像级 SBOM 均有可审计证据。`codex/v0.3-operations` 进一步补齐生产配置失败保护和 Worker 队列、租约与心跳聚合指标，目标环境仍须完成真实 IdP、模型费用与质量、容量、监控路由、灾备和文件安全验收。详见[工程进度与下一步](docs/progress.md)、[v0.3 运维生产准入证据](docs/production-readiness/operations.md)和[发布候选验收与 Go/No-Go](docs/release-readiness.md)。
+当前 `main` 基线保持已验证的 v0.2 交付，v0.3 生产准入在各独立分支完成加固后于 `codex/v0.3-candidate` 形成合并候选，确定版本为 `0.3.0`，尚未正式发布。候选汇集身份与权限、模型质量与成本、运维、灾备与文件安全和发布工程改动，已完成基础镜像与安全更新加固、镜像 247 个组件的许可证核对（0 个未知项）、新鲜漏洞扫描、本地注册表不可变摘要与本地签名验签。目标 IdP、真实模型质量与费用、生产容量、生产监控路由、目标环境灾备与文件隔离、正式注册表签名、最终候选复验和发布授权仍未关闭，详见[工程进度与下一步](docs/progress.md)、[发布候选验收与 Go/No-Go](docs/release-readiness.md)及各工作流的生产准入证据。
 
 [工程进度与下一步](docs/progress.md)
 
-运维与发布资料包括[监控、指标与告警](docs/operations/monitoring.md)、[发布与回滚手册](docs/operations/release-and-rollback.md)和[备份与恢复手册](docs/operations/backup-restore.md)。
+运维与发布资料包括[监控、指标与告警](docs/operations/monitoring.md)、[发布与回滚手册](docs/operations/release-and-rollback.md)、[备份与恢复手册](docs/operations/backup-restore.md)和[发布工程准入证据](docs/production-readiness/release-engineering.md)。
 
 ## 本地启动
 
@@ -308,7 +308,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 ./mvnw clean verify
 ```
 
-集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、撤权断流、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描，另有文件扫描、子进程隔离、协议异常、并发上限、Unix 套接字、生产配置守卫、V14 聚合函数、Worker 心跳和指标导出专项。v0.2 发布候选 `codex/v0.2-release-candidate` 在 `0f3f319` 上完成 78 项全量验证，交付提交 `a4b9db0` 已合入 `main`。v0.3 运维分支 `codex/v0.3-operations` 通过 97 项全量测试，身份与权限分支 `codex/v0.3-idp-access` 通过 84 项全量测试，其中身份与权限专项 15 项。后续证据与未验证范围记录在[工程进度](docs/progress.md)，未用旧结果覆盖新改动。
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖双应用隔离、生成与结构化提取、检索问答与引用、JWT、租户与应用停用、个人撤权与恢复、SSE 断流、Run/工作流/评测 Worker 在线复核、预算与幂等、租约与恢复、审批和工作流恢复、模型重试与计费、生产配置守卫、V14 聚合函数与心跳、文件扫描、解析子进程、seccomp/AppArmor、clamd、备份与 PITR 等路径。v0.3 各独立分支的证据与未验证范围记录在[工程进度](docs/progress.md)、[身份与权限](docs/production-readiness/identity-access.md)、[模型质量](docs/production-readiness/model-quality.md)、[运维](docs/production-readiness/operations.md)和[发布工程](docs/production-readiness/release-engineering.md)，最终合并候选结果另行绑定其被测提交与镜像摘要。
 
 打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
 

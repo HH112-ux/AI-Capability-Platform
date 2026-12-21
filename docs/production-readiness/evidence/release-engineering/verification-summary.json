@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "commit": "edc62c72aa0045d81086d02cce817e4d21a36a4c",
+  "branch": "codex/v0.3-release-engineering",
+  "command": "./mvnw -B -ntp clean verify",
+  "environment": {
+    "jdk": "25.0.2",
+    "dockerProvider": "Colima",
+    "database": "PostgreSQL 18.6 Testcontainers",
+    "testcontainersDockerSocketOverride": "/var/run/docker.sock"
+  },
+  "result": "BUILD SUCCESS",
+  "completedAt": "2026-12-21T06:27:09Z",
+  "durationSeconds": 32.807,
+  "tests": {
+    "run": 78,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "postgresqlIntegration": 48,
+    "unitAndSpecialized": 30
+  },
+  "localJarSha256": "743a46367fc0d9ddff96d09d1dfa2980e848272407e109dbff05cf9335f7a6ae",
+  "sameToolchainRebuildByteIdentical": true,
+  "imageJarComparison": {
+    "imageId": "sha256:2fb79904a3e2b19ca87eaab5968d05c677fab4dd06d8af1b2a1c061de52f2202",
+    "imageJarHashSource": "docs/compliance/images/image-licenses.json#image.applicationJarSha256",
+    "uncompressedEntriesCompared": 477,
+    "uncompressedEntryDifferences": 0,
+    "note": "Container build uses Temurin JDK 25.0.4.1 while local verification uses JDK 25.0.2; fixed outputTimestamp makes same-toolchain builds byte-identical, and the 477 uncompressed entries match across toolchains"
+  }
+}

@@ -15,7 +15,10 @@
 | [镜像合规说明](images/README.md) | 运行镜像级 SBOM、包许可证清单、归一化依据和待复核项 |
 | [镜像 SBOM](images/sbom.cdx.json) | 发布候选运行镜像的 CycloneDX 1.7 文档 |
 | [镜像许可证清单](images/image-licenses.json) | 运行镜像组件的机器可读许可证清单与 Maven 交叉核对 |
+| [镜像漏洞报告](images/vulnerabilities.json) | Trivy `0.76.2` 新鲜漏洞扫描、数据库元数据、严重级别汇总与门禁结果 |
 | [generate-image-sbom.sh](../../scripts/generate-image-sbom.sh) | 从本地精确候选镜像生成并校验镜像级 SBOM 与许可证清单 |
+| [generate-image-vulnerability-report.sh](../../scripts/generate-image-vulnerability-report.sh) | 刷新漏洞库、扫描本地精确镜像并在 `CRITICAL`/`HIGH` 时失败 |
+| [发布工程准入证据](../production-readiness/release-engineering.md) | 版本固化、漏洞修复、摘要推送、签名验证与最终候选验收边界 |
 
 ## 当前快照
 
@@ -38,11 +41,15 @@ Maven 插件只解析坐标依赖。对带内嵌许可元数据的 jar 做了人
 
 ## 镜像级证明
 
-候选运行镜像 `ai-capability-platform-rc-image:0f3f319` 已生成 [CycloneDX 1.7 镜像 SBOM](images/sbom.cdx.json) 和 [镜像许可证清单](images/image-licenses.json)。快照包含 257 个组件，包括 106 个 Ubuntu dpkg 软件包、Eclipse Temurin JRE、137 个 Maven 运行制品、Pebble 和 11 个内嵌 Go 模块。244 个组件有许可证元数据，12 个组件缺少可核验许可证，1 个发行版标识不适用。
+版本 `0.3.0` 的发布工程候选镜像 `ai-capability-platform:0.3.0-candidate-edc62c7` 已生成 [CycloneDX 1.7 镜像 SBOM](images/sbom.cdx.json)、[镜像许可证清单](images/image-licenses.json) 和 [新鲜漏洞报告](images/vulnerabilities.json)。镜像绑定发布工程代码提交 `edc62c72aa0045d81086d02cce817e4d21a36a4c`，本地镜像 ID 与 OCI manifest digest 为 `sha256:2fb79904a3e2b19ca87eaab5968d05c677fab4dd06d8af1b2a1c061de52f2202`。
 
-镜像证明与 Maven SBOM 和 `dependency-licenses.json` 交叉核对。135 个内嵌 Maven JAR 的 SHA-1 与 SHA-256 和 Maven 清单完全一致，Trivy 对 2 个嵌入 POM 元数据的误识别和 1 个 Okio 版本误标已记录依据并校正。12 个未知项、3 项保留的许可证表述差异和人工覆盖依据详见[镜像合规说明](images/README.md)。
+镜像快照包含 247 个组件，包括 108 个 Ubuntu 24.04 dpkg 软件包、Eclipse Temurin JRE `25.0.5.1+2-LTS`、137 个 Maven 运行制品和 1 个发行版标识。246 个组件有许可证元数据，0 个组件缺少可核验许可证，1 个发行版标识不适用。v0.2 候选镜像中的 12 个未知项来自 Ubuntu 26.04 基础镜像携带的 Pebble 二进制与 11 个 Go 模块，本分支通过改用 Ubuntu 24.04 的 `eclipse-temurin:25-jre-noble` 基础镜像真实移除这些组件，生成器断言 0 未知项并保留 0 个复核项。
 
-镜像产物通过 `./scripts/generate-image-sbom.sh --check ai-capability-platform-rc-image:0f3f319` 验证可逐字节复现。该证明绑定当前本地 `arm64` 镜像 ID，正式发布仍需对推送到注册表后的不可变摘要重跑，并另行完成漏洞扫描与 Pebble、Go 模块的上游许可证复核。
+镜像证明与 Maven SBOM 和 `dependency-licenses.json` 交叉核对。135 个内嵌 Maven JAR 的 SHA-1 与 SHA-256 和 Maven 清单完全一致，Trivy 对 2 个嵌入 POM 元数据的误识别和 1 个 Okio 版本误标已记录依据并校正。3 项保留的许可证表述差异和人工覆盖依据详见[镜像合规说明](images/README.md)。
+
+新鲜漏洞扫描使用 Trivy `0.76.2` 和 `2026-12-21T01:14:49Z` 更新的漏洞库。加固前预候选镜像检出 59 项（2 HIGH、52 MEDIUM、5 LOW，其中 11 项可修复）；安装 4 个 Ubuntu 安全更新后，最终镜像为 0 CRITICAL、0 HIGH、43 MEDIUM、5 LOW，Java JAR 命中 0 项，门禁判定为 `PASS`。剩余 48 项在当前 Ubuntu 24.04 仓库无修复版本，仍需安全负责人书面风险接受。
+
+镜像产物通过 `./scripts/generate-image-sbom.sh --check ai-capability-platform:0.3.0-candidate-edc62c7` 验证可逐字节复现。漏洞门禁可通过 `./scripts/generate-image-vulnerability-report.sh ai-capability-platform:0.3.0-candidate-edc62c7` 复核。该证明绑定本地 `arm64` 镜像 ID，正式发布仍需对获得授权的生产注册表不可变摘要重新生成证明并完成正式签名。
 
 ## 生成与校验
 
