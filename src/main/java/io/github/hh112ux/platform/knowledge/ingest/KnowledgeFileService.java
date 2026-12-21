@@ -21,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class KnowledgeFileService {
     private final KnowledgeService knowledge;
     private final KnowledgeFileParser parser;
+    private final KnowledgeFileScanner scanner;
     private final KnowledgeObjectStore objects;
     private final TransactionTemplate transactions;
     private final TenantScope scope;
@@ -28,7 +29,8 @@ public class KnowledgeFileService {
 
     KnowledgeFileService(KnowledgeService knowledge, KnowledgeFileParser parser,
                          KnowledgeObjectStore objects, TransactionTemplate transactions, TenantScope scope,
-                         JdbcClient jdbc) {
+                         JdbcClient jdbc, KnowledgeFileScanner scanner) {
+        this.scanner = scanner;
         this.knowledge = knowledge;
         this.parser = parser;
         this.objects = objects;
@@ -50,6 +52,8 @@ public class KnowledgeFileService {
             throw ApiException.badRequest("UPLOAD_FAILED", "The uploaded file could not be read.");
         }
         String name = file.getOriginalFilename();
+        if (bytes.length > KnowledgeFileParser.MAX_FILE_BYTES) throw KnowledgeFileParser.tooLarge();
+        scanner.check(bytes);
         var parsed = parser.parse(name, bytes);
         String digest = sha256(bytes);
         var request = new KnowledgeDocumentRequest(sourceKey, title == null || title.isBlank() ? name : title,

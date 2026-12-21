@@ -1,0 +1,119 @@
+package io.github.hh112ux.platform.knowledge.ingest;
+
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.net.StandardProtocolFamily;
+import java.net.UnixDomainSocketAddress;
+import java.nio.channels.Channels;
+import java.nio.channels.ServerSocketChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import io.github.hh112ux.platform.access.Caller;
+import io.github.hh112ux.platform.common.ApiException;
+import io.github.hh112ux.platform.knowledge.KnowledgeService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.mock.web.MockMultipartFile;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@DisabledOnOs(OS.WINDOWS)
+@Timeout(10)
+class KnowledgeFileScannerTest {
+    @TempDir Path directory;
+
+    private KnowledgeFileScanner scanner(Duration timeout) {
+        return new KnowledgeFileScanner(new FileScanProperties(FileScanProperties.Mode.CLAMD,
+                directory.resolve("scan").toString(), timeout, 1));
+    }
+
+    private ServerSocketChannel listen() throws Exception {
+        var server = ServerSocketChannel.open(StandardProtocolFamily.UNIX);
+        server.bind(UnixDomainSocketAddress.of(directory.resolve("scan")));
+        return server;
+    }
+
+    private byte[] receive(DataInputStream input) throws Exception {
+        assertEquals("zINSTREAM\0", new String(input.readNBytes(10), StandardCharsets.US_ASCII));
+        var bytes = new ByteArrayOutputStream();
+        for (int size = input.readInt(); size != 0; size = input.readInt()) {
+            assertTrue(size > 0 && size <= 65536);
+            bytes.write(input.readNBytes(size));
+        }
+        return bytes.toByteArray();
+    }
+
+    @Test
+    void sendsExactBytesAndAcceptsOnlyExplicitCleanVerdict() throws Exception {
+        var scanner = scanner(Duration.ofSeconds(2));
+        byte[] data = new byte[150_003];
+        new Random(42).nextBytes(data);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor(); var server = listen()) {
+            for (String reply : new String[]{"stream: OK\0", "stream: Test FOUND\0", "stream: OK",
+                    "stream: unknown ERROR\0", "unexpected: OK\0", "x".repeat(1024) + "\0"}) {
+                var handler = executor.submit(() -> {
+                    try (var peer = server.accept()) {
+                        var bytes = receive(new DataInputStream(Channels.newInputStream(peer)));
+                        Channels.newOutputStream(peer).write(reply.getBytes(StandardCharsets.US_ASCII));
+                        return bytes;
+                    }
+                });
+                if ("stream: OK\0".equals(reply)) {
+                    scanner.check(data);
+                } else {
+                    var error = assertThrows(ApiException.class, () -> scanner.check(data));
+                    assertEquals(reply.contains("FOUND") ? "FILE_REJECTED" : "FILE_SCAN_UNAVAILABLE", error.code());
+                    assertFalse(error.getMessage().contains("Test"));
+                }
+                assertArrayEquals(data, handler.get(2, TimeUnit.SECONDS));
+            }
+        }
+    }
+
+    @Test
+    void timeoutClosesSocketAndReleasesCapacity() throws Exception {
+        var scanner = scanner(Duration.ofSeconds(1));
+        byte[] data = {1, 2};
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor(); var server = listen()) {
+            var received = new CountDownLatch(1);
+            var handler = executor.submit(() -> {
+                try (var peer = server.accept()) {
+                    var input = new DataInputStream(Channels.newInputStream(peer));
+                    receive(input);
+                    received.countDown();
+                    return input.read();
+                }
+            });
+            var request = executor.submit(() -> assertThrows(ApiException.class, () -> scanner.check(data)));
+            assertTrue(received.await(2, TimeUnit.SECONDS));
+            assertEquals("FILE_SCAN_BUSY", assertThrows(ApiException.class, () -> scanner.check(data)).code());
+            assertEquals("FILE_SCAN_UNAVAILABLE", request.get(3, TimeUnit.SECONDS).code());
+            assertEquals(-1, handler.get(2, TimeUnit.SECONDS));
+        }
+        assertEquals("FILE_SCAN_UNAVAILABLE", assertThrows(ApiException.class, () -> scanner.check(data)).code());
+    }
+
+    @Test
+    void unavailableScannerStopsBeforeParsingOrStorage() {
+        var parser = mock(KnowledgeFileParser.class);
+        var objects = mock(KnowledgeObjectStore.class);
+        var knowledge = mock(KnowledgeService.class);
+        var service = new KnowledgeFileService(knowledge, parser, objects, null, null, null, scanner(Duration.ofSeconds(1)));
+        var caller = new Caller("tenant", "app", "editor", Set.of("knowledge.manage"));
+        var file = new MockMultipartFile("file", "doc.txt", "text/plain", new byte[]{65});
+        var error = assertThrows(ApiException.class, () -> service.upload(caller, "docs", "doc", "", file, true));
+        assertEquals("FILE_SCAN_UNAVAILABLE", error.code());
+        verifyNoInteractions(parser, objects, knowledge);
+    }
+}

@@ -1,0 +1,14 @@
+# Linux hosts running a local clamd. Share the socket directory, not individual files,
+# so socket recreation on daemon restart does not leave a stale mount.
+services:
+  api:
+    environment:
+      PLATFORM_KNOWLEDGE_SCAN_MODE: clamd
+      PLATFORM_KNOWLEDGE_SCAN_SOCKET: /run/clamav/clamd.ctl
+    volumes:
+      - type: bind
+        source: ${CLAMD_SOCKET_DIRECTORY:-/run/clamav}
+        target: /run/clamav
+        read_only: true
+        bind:
+          create_host_path: false

@@ -152,13 +152,22 @@ curl -fsS "$app/knowledge/faq/answers" -H "$json" -d '{"question":"退款期限�
 curl -fsS "$app/admin/knowledge/faq/retrieval-evaluations" -H "$json" -d '{"samples":[{"query":"退款","expectedSourceKeys":["refund"]}]}'
 ```
 
-- 支持 PDF 文本层、DOC、DOCX、UTF-8 Markdown 和 TXT。原件上限 10 MiB，文本上限 100 万个 UTF-16 单元。原件按修订存入 PostgreSQL，下载时校验 SHA-256。当前同步解析仅供可信文件联调，尚无病毒扫描、独立解析沙箱或 OCR。
+- 支持 PDF 文本层、DOC、DOCX、UTF-8 Markdown 和 TXT。原件上限 10 MiB，文本上限 100 万个 UTF-16 单元。原件按修订存入 PostgreSQL，下载时校验 SHA-256。当前同步解析仅供可信文件联调，上传前置扫描可选，尚无独立解析沙箱或 OCR。
 - 文本和文件写入都支持 `?restricted=true`，在同一事务内设为仅写入者可读。省略时新文档在应用内共享，更新保留已有 ACL。管理者可 PUT `{"applicationWide":false,"readers":["subject-id"]}`，空名单撤销全部读取，恢复共享用 `{"applicationWide":true,"readers":[]}`。读取还需要 `knowledge.read`。撤权和删除立即影响后续列表、下载、检索和问答，不清除历史存储。
 - 写入和删除自动激活新代次。未变更修订复用片段和向量。手动切换需匹配预期代次，旧代次隐藏已过期修订。向量化需同时有 `knowledge.manage` 和 `knowledge.read`，每次最多处理 32 个可读片段，重复调用直到 `hasMore=false`。尚无向量时仍可检索。
 - 问答最多引用三份来源，`startOffset` 和 `endOffset` 为解析文本的 UTF-16 左闭右开区间。缺证返回 `INSUFFICIENT_EVIDENCE`。评测一次最多 20 个样本，返回 Recall@K、MRR@K、命中率和空结果率。
 - 本机 Ollama 可与 API 的 Java 进程在同一主机直接联调。设置 `PLATFORM_KNOWLEDGE_EMBEDDING_MODE=ollama` 和 `PLATFORM_KNOWLEDGE_EMBEDDING_MODEL=embeddinggemma-2:740m`，保持向量密钥为空。固定访问 `http://127.0.0.1:11434/api/embed`，容器内回环地址无法访问宿主机。仅接受 768 维输出，补零至 1536 维再归一化，按模型名隔离。安装模型后可运行 `./mvnw -Dknowledge.test.ollama=true -Dtest=KnowledgeAnswerIntegrationTest test`，也可叠加下方扩展镜像参数。
 - OpenAI 兼容向量服务需设置 `PLATFORM_KNOWLEDGE_EMBEDDING_MODE=openai` 及同前缀的 `MODEL`、`ENDPOINT`、`KEY`。仅向获批的 HTTPS 服务发送片段和查询，要求返回 1536 维向量。向量调用独立于聊天模型，不经过 Run 账本。
 - 普通 PostgreSQL 使用数组精确计算。启用 pgvector 时，在独立新环境使用带扩展的 PostgreSQL 18 镜像（Compose 变量 `PLATFORM_POSTGRES_IMAGE`），由数据库管理员在 V13 前执行 `CREATE EXTENSION vector WITH SCHEMA public`。V13 会创建 HNSW 表达式索引。扩展集成测试可执行 `./mvnw -Dknowledge.test.image=pgvector/pgvector:pg18 -Dtest=KnowledgeAnswerIntegrationTest test`。
+
+### 文件上传前置扫描
+
+默认 `PLATFORM_KNOWLEDGE_SCAN_MODE=disabled`，仅用于可信文件联调。启用 `clamd` 后，API 读取大小受限的上传内容，用本机 Unix 套接字按 [ClamD INSTREAM 协议](https://docs.clamav.net/manual/Usage/ClamdProtocol.html) 发送原始字节。仅在明确通过后解析同一份字节并保存原件。扫描不覆盖直接写入的文本文档或已入库的历史文件。
+
+- 直接运行 JAR 时设置 `PLATFORM_KNOWLEDGE_SCAN_MODE=clamd` 和 `PLATFORM_KNOWLEDGE_SCAN_SOCKET=/run/clamav/clamd.ctl`。路径须绝对且 API 运行账号可连接。
+- 在安装 clamd 的 Linux 主机上，确认专用目录中存在 `clamd.ctl`，可通过 `CLAMD_SOCKET_DIRECTORY` 指定该目录。运行 `docker compose -f compose.yaml -f compose.clamd.yaml up -d --build`。覆盖配置只给 API 挂载目录，不安装扫描引擎或更新特征库。
+- `PLATFORM_KNOWLEDGE_SCAN_TIMEOUT` 默认 10 秒，范围 1 毫秒到 2 分钟。`PLATFORM_KNOWLEDGE_SCAN_CONCURRENCY` 默认 4，范围 1 到 32。请核对扫描服务的上传与解压限制，保证覆盖允许的文件范围。
+- 命中时返回 422 `FILE_REJECTED`。容量不足返回 503 `FILE_SCAN_BUSY`。无连接、超时或响应不完整返回 503 `FILE_SCAN_UNAVAILABLE`。以上情况均不进入解析或知识索引。
 
 ### 对照评测
 
