@@ -1,0 +1,41 @@
+# Containerized clamd alternative to compose.clamd.yaml. Build the image from
+# ops/security/clamd with CLAMAV_BASE pointing at an approved ClamAV base image.
+services:
+  api:
+    environment:
+      PLATFORM_KNOWLEDGE_SCAN_MODE: clamd
+      PLATFORM_KNOWLEDGE_SCAN_SOCKET: /run/clamav/clamd.ctl
+    volumes:
+      - clamav-socket:/run/clamav:ro
+
+  clamd:
+    image: ${CLAMAV_IMAGE:-ai-capability-platform-clamd:latest}
+    platform: ${CLAMAV_PLATFORM:-linux/amd64}
+    user: "100:10001"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 20s
+    cpus: 2.0
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    pids_limit: 256
+    volumes:
+      - clamav-socket:/run/clamav
+      - clamav-log:/var/log/clamav
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    healthcheck:
+      test: ["CMD", "clamdscan", "--ping", "1", "--config-file=/etc/clamav/clamd.conf"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+      start_period: 30s
+
+volumes:
+  clamav-socket:
+  clamav-log:

@@ -75,7 +75,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 
 ### 健康探针、指标与停机
 
-- `/actuator/health`、`/actuator/health/liveness` 和 `/actuator/health/readiness` 可匿名用于存活与就绪探测，不返回组件细节。`/actuator/prometheus` 已启用 Prometheus 格式，包含 JVM、HTTP 与解析隔离指标，例如 `knowledge.parser.available`、`knowledge.parser.rejected` 和 `knowledge.parser.duration`。开发模式允许本地读取；JWT 模式要求专用 Bearer 令牌在标准 `scope` 中包含 `platform.metrics.read`，缺少令牌返回 401，普通业务令牌返回 403。生产抓取应使用独立监控身份并限制管理端点网络来源。
+- `/actuator/health`、`/actuator/health/liveness` 和 `/actuator/health/readiness` 可匿名用于存活与就绪探测，不返回组件细节。`/actuator/prometheus` 已启用 Prometheus 格式，包含 JVM、HTTP、解析隔离与文件扫描指标，例如 `knowledge_parser_available`、`knowledge_parser_rejected_total`、`knowledge_parser_duration_seconds`、`knowledge_scan_available`、`knowledge_scan_rejected_total` 和 `knowledge_scan_duration_seconds`。开发模式允许本地读取；JWT 模式要求专用 Bearer 令牌在标准 `scope` 中包含 `platform.metrics.read`，缺少令牌返回 401，普通业务令牌返回 403。生产抓取应使用独立监控身份并限制管理端点网络来源。
 - API 和 Worker 收到终止信号后先停止领取新任务，Worker 在已领取任务排空期间继续续租。已受理的 Run、工作流和评测最多等待 30 秒完成，超出后再强制中断并最多等待 5 秒，避免停机时丢失续租或过早中断可完成工作。Web 请求优雅停机窗口同为 30 秒；Compose 为 API 和 Worker 设置 `init`、`restart: unless-stopped` 与 75 秒停止宽限期，覆盖 Web 排空和 Worker 回收。部署到其他编排平台时应设置不低于该值且与任务时长匹配的终止宽限期。
 - `PLATFORM_RUNTIME_MAXIMUM_PARALLEL_RUNS` 控制单个 Worker 进程同时执行的 Run 数，默认 8，有效范围为 1 到 256，可由 Compose Worker 注入。停机等待只保证进程内排空，外部调用已经发出但结果未知时仍依赖原有尝试记录、幂等重试和租约接管规则核对。
 
@@ -179,17 +179,19 @@ curl -fsS "$app/admin/knowledge/faq/retrieval-evaluations" -H "$json" -d '{"samp
 
 - 直接运行 JAR 时设置 `PLATFORM_KNOWLEDGE_SCAN_MODE=clamd` 和 `PLATFORM_KNOWLEDGE_SCAN_SOCKET=/run/clamav/clamd.ctl`。路径须绝对且 API 运行账号可连接。
 - 在安装 clamd 的 Linux 主机上，确认专用目录中存在 `clamd.ctl`，可通过 `CLAMD_SOCKET_DIRECTORY` 指定该目录。运行 `docker compose -f compose.yaml -f compose.clamd.yaml up -d --build`。覆盖配置只给 API 挂载目录，不安装扫描引擎或更新特征库。
+- 容器化 clamd 可从 [ops/security/clamd](ops/security/clamd/Dockerfile) 构建并运行 `docker compose -f compose.yaml -f compose.clamd-container.yaml up -d --build`。容器使用非 root、只读根文件系统、无网络、丢弃全部 Linux 能力、禁用提权、独立日志卷和 CPU、内存、PID、临时目录限制，健康检查通过真实 `clamdscan --ping`。基础镜像必须使用批准摘要，特征库随镜像刷新。受控刷新流程与验证边界见[文件安全说明](ops/security/README.md)。
 - `PLATFORM_KNOWLEDGE_SCAN_TIMEOUT` 默认 10 秒，范围 1 毫秒到 2 分钟。`PLATFORM_KNOWLEDGE_SCAN_CONCURRENCY` 默认 4，范围 1 到 32。请核对扫描服务的上传与解压限制，保证覆盖允许的文件范围。
 - 命中时返回 422 `FILE_REJECTED`。容量不足返回 503 `FILE_SCAN_BUSY`。无连接、超时或响应不完整返回 503 `FILE_SCAN_UNAVAILABLE`。以上情况均不进入解析或知识索引。
+- 镜像构建后可运行 `python3 dev/check-clamd.py --image <API镜像> --clamd-image <扫描镜像>` 验证真实 ClamAV 特征库、EICAR 拒绝、无部分写入、停机 fail-closed、恢复、指标与容器限额。脚本使用临时资源和随机口令，不读取 `.env`。
 
 ### 隔离解析服务
 
 默认 `PLATFORM_KNOWLEDGE_PARSER_SOCKET` 为空，API 为每个文件启动一个独立的 `--parse-once` 子 JVM，限制堆、直接内存和可用 CPU，关闭性能数据与日志输出，清空子进程环境并在完成后回收进程。解析失败、超时或子进程异常退出不会复用该进程，也不会写入原件或知识索引。
 
 - 直接运行 JAR 时可通过 `PLATFORM_KNOWLEDGE_PARSER_TIMEOUT` 调整超时（默认 15 秒，范围 100 毫秒到 2 分钟），通过 `PLATFORM_KNOWLEDGE_PARSER_CONCURRENCY` 调整并发（默认 2，范围 1 到 8），通过 `PLATFORM_KNOWLEDGE_PARSER_HEAP_MB` 调整子 JVM 堆上限（默认 192 MiB，范围 64 到 512 MiB）。设置非空的 `PLATFORM_KNOWLEDGE_PARSER_SOCKET` 时，子 JVM 切换为通过绝对路径 Unix 套接字连接解析服务。
-- 解析服务入口为同一 JAR 的 `--parser-server`。`docker compose -f compose.yaml -f compose.parser.yaml up -d --build` 会启动无网络、非 root、只读根文件系统、丢弃全部 Linux 能力并设置 CPU、内存与 PID 上限的 `parser` 容器。API 通过私有卷只读连接服务，并等待套接字健康后启动；该服务内部仍为每个文件启动独立子 JVM，默认最多同时解析 2 个文件。与扫描覆盖配置叠加时使用 `docker compose -f compose.yaml -f compose.parser.yaml -f compose.clamd.yaml up -d --build`。
+- 解析服务入口为同一 JAR 的 `--parser-server`。`docker compose -f compose.yaml -f compose.parser.yaml up -d --build` 会启动无网络、非 root、只读根文件系统、丢弃全部 Linux 能力、启用自定义 seccomp 并设置 CPU、内存、直接内存、PID 与禁执行临时目录上限的 `parser` 容器。API 通过私有卷只读连接服务，并等待套接字健康后启动；该服务内部仍为每个文件启动独立子 JVM，默认最多同时解析 2 个文件。Linux 主机可加载 [AppArmor profile](ops/security/apparmor/ai-capability-platform-parser) 后叠加 `-f compose.parser-apparmor.yaml`。与扫描覆盖配置叠加时使用 `docker compose -f compose.yaml -f compose.parser.yaml -f compose.clamd-container.yaml up -d --build`。
 - 格式错误仍返回 422 `INVALID_KNOWLEDGE_FILE`，内容超限返回 413 `KNOWLEDGE_FILE_TOO_LARGE`。并发已满返回 503 `PARSER_BUSY`，超过时限返回 503 `PARSER_TIMEOUT`，连接、协议、启动或退出异常返回 503 `PARSER_UNAVAILABLE`。解析器可用性不阻断非文件接口，`/actuator/health` 保持 `UP`。镜像构建后可运行 `python3 dev/check-parser.py <镜像名>`，在临时项目、随机口令和独立卷中验证错误文件、解析器停机、无写入、健康状态与重启恢复，脚本退出时清理资源。
-- 子 JVM 模式只提供 JVM 资源限制和环境清理。Compose 配置增加了容器网络、用户、文件系统、能力与资源隔离，但每个子进程仍共享解析容器命名空间，未提供针对单文件的独立内核沙箱。正式上线还应由部署平台配置 seccomp/AppArmor、只读文件系统、默认拒绝的出站网络及 cgroup 限额，并验收真实恶意文件样本、容量和恢复。当前未交付 OCR、异步解析队列或历史文件重扫。
+- 子 JVM 模式只提供 JVM 资源限制和环境清理。Compose 参考配置叠加容器、seccomp 和目标 Linux 主机的 AppArmor，每个文件仍在共享解析容器命名空间内启动独立子 JVM。运行 `python3 dev/check-file-hardening.py --image <镜像>` 验证真实 AppArmor 拒绝、seccomp 网络拒绝、压缩炸弹、条目与文本上限、并发耗尽、解析器停机无写入和恢复。目标环境仍需验收容量、长稳、集中日志和更广的恶意样本集。当前未交付 OCR、异步解析队列或历史文件重扫。
 
 ### 对照评测
 
@@ -280,7 +282,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 - 已交付固定顺序工作流、能力版本与绑定修订固定、持久化步骤结果、租约恢复、截止时间扫描和取消接口。
 - 模型执行当前由内建文本生成和结构化提取执行器处理。可通过配置选择离线桩、Spring AI OpenAI、DeepSeek 或本机 Ollama。
 - 版本发布只接受两个现有能力类型。执行计划随版本保存，首版执行仍使用对应的固定步骤实现。
-- 当前版本提供 Prometheus 告警规则、监控接入说明、发布与回滚手册、备份恢复脚本、真实 `SIGTERM` 演练与镜像级 SBOM。生产环境仍需完成目标 IdP、容量和监控平台接入验收。
+- 当前版本提供 Prometheus 告警规则、监控接入说明、发布与回滚手册、加密定时备份与 WAL/PITR 恢复脚本、真实 `SIGTERM` 演练与镜像级 SBOM。生产环境仍需完成目标 IdP、容量、监控平台、真实异地存储与密钥托管验收。
 
 独立对象存储服务、异步解析、生成式问答、外部审批凭据核验与写入工具、分支及并行工作流、受限智能体、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。评测服务当前使用精确输出匹配和离线模型桩，人工评分、真实模型质量校准和自动灰度仍待后续阶段。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
 

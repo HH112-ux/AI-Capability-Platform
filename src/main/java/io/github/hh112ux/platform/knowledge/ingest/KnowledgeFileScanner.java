@@ -15,6 +15,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import io.github.hh112ux.platform.common.ApiException;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -23,26 +26,41 @@ final class KnowledgeFileScanner {
     private static final int CHUNK = 64 * 1024;
     private final FileScanProperties config;
     private final Semaphore slots;
+    private final MeterRegistry metrics;
 
-    KnowledgeFileScanner(FileScanProperties config) {
+    @Autowired
+    KnowledgeFileScanner(FileScanProperties config, MeterRegistry metrics) {
         this.config = config;
         this.slots = new Semaphore(config.concurrency());
+        this.metrics = metrics;
+        metrics.gauge("knowledge.scan.available", slots, Semaphore::availablePermits);
+    }
+
+    KnowledgeFileScanner(FileScanProperties config) {
+        this(config, new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
     }
 
     void check(byte[] bytes) {
         if (config.mode() == FileScanProperties.Mode.DISABLED) return;
         if (!slots.tryAcquire()) {
+            metrics.counter("knowledge.scan.rejected").increment();
             throw ApiException.unavailable("FILE_SCAN_BUSY", "File scanning capacity is full.");
         }
+        Timer.Sample sample = Timer.start(metrics);
+        String result = "FILE_SCAN_UNAVAILABLE";
         var scan = new FutureTask<>(() -> exchange(bytes));
         try {
             Thread.startVirtualThread(scan);
             String reply = scan.get(config.timeout().toMillis(), TimeUnit.MILLISECONDS);
             if (reply.startsWith("stream: ") && reply.endsWith(" FOUND")) {
+                result = "FILE_REJECTED";
                 throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "FILE_REJECTED",
                         "The file was rejected by the scanner.");
             }
-            if (!"stream: OK".equals(reply)) throw unavailable();
+            if (!"stream: OK".equals(reply)) {
+                throw unavailable();
+            }
+            result = "success";
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw unavailable();
@@ -52,6 +70,7 @@ final class KnowledgeFileScanner {
             // Interrupting a blocking channel closes it, including a stalled upload.
             scan.cancel(true);
             slots.release();
+            sample.stop(metrics.timer("knowledge.scan.duration", "result", result));
         }
     }
 

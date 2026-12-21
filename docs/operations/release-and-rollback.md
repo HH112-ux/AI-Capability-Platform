@@ -1,10 +1,10 @@
 # 发布与回滚手册
 
-本文面向 `codex/v0.2-release-candidate` 及其后续发布版本，规定制品固定、发布顺序、数据库迁移、流量切换、回滚和人工核对步骤。实际生产发布仍需满足[发布候选验收与 Go/No-Go](../release-readiness.md)中尚未关闭的条件。发布动作必须由获得授权的发布负责人执行。
+本文面向 v0.2 基线及其后续发布版本，规定制品固定、发布顺序、数据库迁移、流量切换、回滚和人工核对步骤。实际生产发布仍需满足[发布候选验收与 Go/No-Go](../release-readiness.md)中尚未关闭的条件。发布动作必须由获得授权的发布负责人执行。
 
 ## 基线与制品
 
-v0.2 发布候选交付提交 `a4b9db0` 已通过远端 CI 并快进合入 `main`，正式生产发布尚未执行。该基线汇集 v0.2 RAG、JWT 与运行期权限、文件扫描、解析隔离、生产稳定性、仓库基础设施和开源合规改动，合并前主线为 `ff79d68`。
+v0.2 已完成并合入 `main`，当前 v0.3 工作以 `main` 的 `7a07d78` 为基线。v0.3 数据安全加固仍在独立分支验证，正式生产发布尚未执行。
 
 | 项目 | 要求 |
 |---|---|
@@ -28,7 +28,8 @@ v0.2 发布候选交付提交 `a4b9db0` 已通过远端 CI 并快进合入 `main
 | `PLATFORM_SECURITY_AUDIENCE` | 目标 IdP 为本 API 分配的受众 |
 | `PLATFORM_MODEL_MODE`、模型与端点 | 经批准的云端或本地模型，禁止 `stub` |
 | `PLATFORM_KNOWLEDGE_EMBEDDING_MODE` | 按数据边界选择 `disabled`、`openai` 或 `ollama`，禁止 `stub` |
-| `PLATFORM_KNOWLEDGE_SCAN_MODE` | 对不可信上传启用 `clamd`，并确认特征库更新和容量 |
+| `PLATFORM_KNOWLEDGE_SCAN_MODE` | 对不可信上传启用 `clamd`。宿主机 clamd 使用 `compose.clamd.yaml`，容器化 clamd 使用 `compose.clamd-container.yaml`；确认官方特征库版本与受控刷新链路、套接字权限和容量 |
+| 解析器隔离 | 默认启用 `compose.parser.yaml` 中的自定义 seccomp。生产 Linux 主机还应安装并加载 `ops/security/apparmor/ai-capability-platform-parser`，叠加 `compose.parser-apparmor.yaml` |
 | 数据库口令 | 三个独立角色和随机口令，由部署平台秘密注入 |
 | 模型与向量凭据 | 运行时秘密注入，禁止进入 Compose 文件、镜像、仓库和日志 |
 | 指标令牌 | 独立监控身份，具备 `platform.metrics.read`，限制抓取来源和轮换周期 |
@@ -41,23 +42,27 @@ v0.2 发布候选交付提交 `a4b9db0` 已通过远端 CI 并快进合入 `main
 1. 在冻结的发布提交上运行 `./mvnw -B -ntp clean verify`，确认测试数量、零失败、零跳过，并保存被测提交。
 2. 确认远端 CI 通过，`./scripts/generate-compliance.sh --check` 与已提交 SBOM 和许可证清单一致。
 3. 构建新的不可变镜像，运行 `python3 dev/check-parser.py <镜像>`，确认错误文件、解析器停机、无写入、健康状态和恢复通过。
-4. 运行 `python3 dev/check-graceful-shutdown.py`，确认真实终止信号下 Worker 排空、续租和幂等行为。
-5. 在隔离 PostgreSQL 上运行 `python3 dev/check-backup-restore.py`，确认备份、恢复和权限一致。
-6. 验证 V10 存量库升级至 V13、并发撤权、审批恢复、幂等重试和 pgvector 路径。专项结果需绑定被测提交。
-7. 完成目标 IdP、真实模型费用与质量、目标语料评测、容量与负载测试。当前这些项目仍是生产放行阻塞项。
-8. 生成并审阅发布镜像级 SBOM，确认基础镜像、系统包、许可证和漏洞数据库日期。
+4. 在加载 AppArmor profile 的目标 Linux 主机运行 `python3 dev/check-file-hardening.py --image <镜像>`，确认 seccomp、AppArmor、容器限额、压缩炸弹、槽位耗尽、停机恢复和指标。
+5. 使用真实 ClamAV 镜像运行 `python3 dev/check-clamd.py --image <镜像> --clamd-image <clamd镜像>`，确认真实特征库拒绝 EICAR、干净文件入库、停机 fail-closed、恢复和扫描指标。
+6. 运行 `python3 dev/check-graceful-shutdown.py`，确认真实终止信号下 Worker 排空、续租和幂等行为。
+7. 在隔离 PostgreSQL 上运行 `python3 dev/check-backup-restore.py --image <镜像>` 和 `python3 dev/check-backup-automation.py`，确认逻辑备份、加密定时备份、异地上传器握手和恢复一致。
+8. 运行 `python3 dev/check-pitr.py --image <PostgreSQL 18 + pgvector 镜像>`，确认 WAL 归档、指定时间恢复、pgvector 版本、HNSW 索引、近邻排序、文件哈希和 ACL。
+9. 验证 V10 存量库升级至 V13、并发撤权、审批恢复、幂等重试和 pgvector 路径。专项结果需绑定被测提交。
+10. 完成目标 IdP、真实模型费用与质量、目标语料评测、容量与负载测试。当前这些项目仍是生产放行阻塞项。
+11. 生成并审阅发布镜像级 SBOM，确认基础镜像、系统包、许可证和漏洞数据库日期。
 
 ## 发布步骤
 
 1. **记录当前状态。** 记录现网镜像摘要、Git 提交、API 与 Worker 副本数、数据库 Flyway 版本、当前告警和容量水位。
 2. **停止改变量。** 冻结发布窗口，避免同时修改应用绑定、模型配置、索引代次和大批数据导入。
-3. **创建并验证备份。** 按[备份与恢复](backup-restore.md)执行逻辑备份，并在隔离实例完成恢复验证。不要只用“备份命令成功”判断可恢复。
+3. **创建并验证备份。** 按[备份与恢复](backup-restore.md)执行加密逻辑备份并确认异地上传器成功；核对基础备份与连续 WAL 归档可用，并在隔离实例完成恢复或时间点演练。不要只用“备份命令成功”判断可恢复。
 4. **执行数据库迁移。** Compose 中 API 与 Worker 都启用 Flyway。受控发布时先启动一个 API 实例完成 V11 至 V13 迁移，确认 `flyway_schema_history` 全部成功后再启动其余 API 和 Worker。可在迁移完成后的其他副本设置 `SPRING_FLYWAY_ENABLED=false`，避免并发重复校验。迁移期间观察锁等待和耗时。
 5. **发布 API。** 使用新镜像摘要分批替换 API，等待 `/actuator/health/readiness` 返回 `UP` 后再接入流量。若有负载均衡或网关，先完成实例注册，再开始灰度请求。
 6. **发布 Worker。** 对旧 Worker 发送 `SIGTERM`，让其在应用 30 秒排空窗口内停止领取并完成或释放任务，编排宽限期至少 75 秒。确认新 Worker 正常领取后再调整旧实例数量。
-7. **发布解析服务。** 启用 `compose.parser.yaml` 或等效编排。确认解析容器为非 root、只读根文件系统、无网络、丢弃能力，并设置 CPU、内存、PID 和临时目录上限。
-8. **运行非计费冒烟。** 使用隔离测试应用、离线或批准的低成本模型验证健康、鉴权、一次生成、一篇 Markdown 上传与检索、拒绝未授权文档和监控抓取。生产冒烟不应触发真实写入工具或产生未核算外部费用。
-9. **观察窗口。** 至少观察错误率、平均延迟、连接池、解析槽位、JVM、磁盘、队列聚合年龄和 Worker 日志。记录结论后再扩大流量。
+7. **发布解析服务。** 启用 `compose.parser.yaml` 或等效编排。确认解析容器为非 root、只读根文件系统、无网络、丢弃能力，并设置 CPU、内存、PID 和临时目录上限。生产 Linux 主机先加载 AppArmor profile 再叠加 `compose.parser-apparmor.yaml`，确认容器实际处于 enforce 模式，不能静默降级为未受限启动。
+8. **发布文件扫描。** 启用 `compose.clamd-container.yaml` 或经批准的本机 clamd。按[文件安全说明](../../ops/security/README.md)确认固定基础镜像摘要、官方特征库版本与刷新流程、容器隔离、套接字最小权限和 `/actuator/prometheus` 中 `knowledge_scan_*` 指标。clamd 不可用时上传必须返回 503，禁止绕过扫描。
+9. **运行非计费冒烟。** 使用隔离测试应用、离线或批准的低成本模型验证健康、鉴权、一次生成、一篇干净 Markdown 上传与检索、隔离 EICAR 拒绝、拒绝未授权文档和监控抓取。生产冒烟不应触发真实写入工具或产生未核算外部费用。
+10. **观察窗口。** 至少观察错误率、平均延迟、连接池、解析槽位、扫描槽位与失败计数、JVM、磁盘、队列聚合年龄和 Worker 日志。记录结论后再扩大流量。
 
 ## 停机与排空
 
@@ -96,12 +101,12 @@ API 使用 Spring 优雅停机，Web 请求最多等待 30 秒。Worker 收到�
 ## 数据库回滚与恢复
 
 1. 停止 API 和 Worker，禁止新请求和队列领取。
-2. 记录故障时间点、最后成功备份和可能发生的外部调用。
-3. 将已验证备份恢复到新 PostgreSQL 实例或新数据库，不要覆盖现场证据。
-4. 核对 Flyway 版本、表数量、RLS、文档 ACL、文件对象哈希、向量和预算账本。
-5. 核对备份之后的外发模型、工具和工作流审批。对可能已经产生的副作用进行人工对账，再决定是否重新调度。
-6. 切换数据源并启动单个 API 完成健康和权限抽检，然后启动 Worker。
-7. 将恢复时点、丢失数据窗口、外部调用差异和重新开放流量时间写入事故记录。
+2. 记录故障时间点、当前 WAL 位置、最后成功备份和可能发生的外部调用。
+3. 根据批准 RPO 选择逻辑备份或基础备份加连续 WAL，在隔离 PostgreSQL 18.6 实例恢复到新数据库，不覆盖现场证据。目标时间点恢复按[备份目录说明](../../ops/backup/README.md)配置 `restore_command` 与 `recovery_target_time`。
+4. 核对 `pg_is_in_recovery()` 已为 `false`，并检查 Flyway 版本、表数量、RLS、文档 ACL、文件对象哈希、pgvector 扩展、HNSW 索引、近邻结果和预算账本。
+5. 核对备份或恢复时点之后的外发模型、工具和工作流审批。对可能已经产生的副作用进行人工对账，再决定是否重新调度。
+6. 切换数据源并启动单个 API 完成健康和权限抽检，再启动 clamd、解析服务与 Worker。
+7. 将恢复时点、WAL 位置、丢失数据窗口、外部调用差异、资源清理和重新开放流量时间写入事故记录。
 
 ## 发布完成记录
 
