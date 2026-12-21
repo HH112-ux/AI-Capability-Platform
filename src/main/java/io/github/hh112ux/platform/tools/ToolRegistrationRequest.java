@@ -15,12 +15,12 @@ public record ToolRegistrationRequest(
         @NotBlank @Size(max = 4000) String endpoint,
         @NotBlank @Size(max = 100_000) String inputSchema,
         @NotBlank @Size(max = 100_000) String outputSchema,
-        @Min(1) @Max(120) int timeoutSeconds,
-        @Min(1) @Max(1_000_000) int maxResponseCharacters) {
+        @Min(1) @Max(120) Integer timeoutSeconds,
+        @Min(1) @Max(1_000_000) Integer maxResponseCharacters) {
 
     public ToolRegistrationRequest {
         description = description == null ? "" : description;
-        timeoutSeconds = timeoutSeconds <= 0 ? 30 : timeoutSeconds;
-        maxResponseCharacters = maxResponseCharacters <= 0 ? 120_000 : maxResponseCharacters;
+        timeoutSeconds = timeoutSeconds == null ? 30 : timeoutSeconds;
+        maxResponseCharacters = maxResponseCharacters == null ? 120_000 : maxResponseCharacters;
     }
 }

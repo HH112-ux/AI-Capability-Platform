@@ -524,6 +524,28 @@ class PlatformRuntimeIntegrationTests {
     }
 
     @Test
+    void toolHttpDefaultsApplyOnlyToMissingLimits() throws Exception {
+        String schema = mapper.createObjectNode().put("$schema", "https://json-schema.org/draft/2020-12/schema")
+                .put("type", "object").toString();
+        var body = mapper.createObjectNode().put("toolKey", "limits-" + UUID.randomUUID())
+                .put("name", "Review").put("effect", "PROPOSAL").put("endpoint", "stub://echo")
+                .put("inputSchema", schema).put("outputSchema", schema);
+        var request = HttpRequest.newBuilder(uri("/api/v1/apps/product-a/admin/tools"))
+                .header("Content-Type", "application/json");
+        var response = HTTP.send(request.POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(201, response.statusCode(), response.body());
+        var tool = mapper.readTree(response.body());
+        assertEquals(30, tool.path("timeoutSeconds").asInt());
+        assertEquals(120000, tool.path("maxResponseCharacters").asInt());
+        for (String field : java.util.List.of("timeoutSeconds", "maxResponseCharacters")) {
+            var invalid = body.deepCopy().put(field, 0);
+            assertEquals(400, HTTP.send(request.POST(HttpRequest.BodyPublishers.ofString(invalid.toString()))
+                    .build(), HttpResponse.BodyHandlers.ofString()).statusCode());
+        }
+    }
+
+    @Test
     void readonlyToolsValidateContractsAndSerializeIdempotentInvocations() {
         var admin = new Caller(TENANT, "product-a", "tool-test", Set.of(
                 "tools.manage", "tools.read", "tools.execute"));

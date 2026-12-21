@@ -94,6 +94,16 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 
 ### 工具与审批
 
+注册时可省略或传 null 的字段有 `timeoutSeconds`（默认 30，范围 1–120）和 `maxResponseCharacters`（默认 120000，范围 1–1000000）。显式传 0、负数或越界值返回 HTTP 400。两个 Schema 字段均为 JSON 字符串。
+
+```bash
+curl -fsS http://localhost:8080/api/v1/apps/product-a/admin/tools \
+  -H 'Content-Type: application/json' \
+  -d '{"toolKey":"ticket-review","name":"Review","effect":"PROPOSAL","endpoint":"stub://echo","inputSchema":"{\"type\":\"object\"}","outputSchema":"{\"type\":\"object\"}"}'
+```
+
+在空库执行一次，确认返回 201 和上述默认值。重复注册会创建新版本。内部联调可用开发身份与离线桩验证接口、队列和审批恢复。上线前还需在目标环境验证 IdP 权限隔离、真实模型质量与成本、负载和故障恢复。
+
 `READ_ONLY` 工具可以直接调用，`PROPOSAL` 工具只生成提案。平台拒绝登记 `WRITE` 工具。HTTPS 端点在登记和调用时都要通过 `PLATFORM_TOOL_ALLOWED_HOSTS` 校验，HTTP 客户端不跟随重定向。离线联调可使用 `stub://echo`。只读调用会校验输入输出 Schema，保存幂等回执，并检查租约代次及响应长度。
 
 1. 持有 `tools.propose` 的调用方为指定工具版本创建提案。请求体包含 `target`、符合工具 Schema 的 `input` 和可选的 `ttlSeconds`，有效期默认 900 秒，范围为 1 到 86400 秒。同一主体在同一工具版本下重试需沿用幂等键，改变目标、参数或有效期会返回 `409 IDEMPOTENCY_CONFLICT`。
@@ -143,7 +153,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 ./mvnw clean verify
 ```
 
-集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描。本地 Colima 上最近一次结果为 32 项测试全部通过，其中 30 项 PostgreSQL 集成测试、2 项输出校验单元测试。
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描。本地 Colima 上最近一次结果为 33 项测试全部通过，其中 31 项 PostgreSQL 集成测试、2 项输出校验单元测试。
 
 打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
 
