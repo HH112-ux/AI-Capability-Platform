@@ -215,6 +215,34 @@ class ProductionConfigurationValidatorTest {
         assertFalse(error.contains("sensitive-credential"));
     }
 
+    @Test
+    void productionChecksEachEffectiveCloudRateIncludingFallbackAndOverrides() {
+        for (String mode : List.of("deepseek", "openai")) {
+            var model = new ModelProperties(mode, null, "sentinel", "primary", null, null,
+                    2, 4096, 2, List.of("primary", "backup"), null, null, "backup");
+            for (var rates : List.of(new BillingProperties("USD", 0, 0, "unrelated=1/1"),
+                    new BillingProperties("USD", 0, 0, "primary=1/1"),
+                    new BillingProperties("USD", 1, 1, "backup=0/0"),
+                    new BillingProperties("USD", 1, 0), new BillingProperties("USD", 0, 1))) {
+                var validator = new ProductionConfigurationValidator(PRODUCTION, validSecurity(), model,
+                        validEmbedding(), validScan(), validParser(), validTools(), rates, 8);
+                var error = assertThrows(IllegalStateException.class, validator::validate).getMessage();
+                assertTrue(error.contains("platform.billing"));
+                assertFalse(error.contains("sentinel"));
+            }
+            assertDoesNotThrow(new ProductionConfigurationValidator(PRODUCTION, validSecurity(), model,
+                    validEmbedding(), validScan(), validParser(), validTools(),
+                    new BillingProperties("USD", 0, 0, "primary=1/1;backup=2/3"), 8)::validate);
+        }
+    }
+
+    @Test
+    void productionRefusesUnpublishedDefault() {
+        var validator = withModel(localOllama("unpublished", List.of("published")));
+        assertTrue(assertThrows(IllegalStateException.class, validator::validate)
+                .getMessage().contains("platform.model.allowed-models"));
+    }
+
     private static PlatformSecurityProperties defaultWeakSecurity() {
         return new PlatformSecurityProperties("development", null, " ", Map.of(), null);
     }

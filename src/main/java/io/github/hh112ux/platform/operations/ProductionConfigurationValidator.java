@@ -113,6 +113,9 @@ public class ProductionConfigurationValidator {
                         || !value.equals(value.strip()))) {
             errors.add("platform.model.allowed-models must contain non-blank model names");
         }
+        if (!model.allowedModels().contains(model.defaultModel())) {
+            errors.add("platform.model.allowed-models must include the default model");
+        }
         if ("ollama".equals(mode)) {
             var models = new ArrayList<String>(model.allowedModels() == null
                     ? List.of() : model.allowedModels());
@@ -121,12 +124,19 @@ public class ProductionConfigurationValidator {
                 errors.add("platform.model.allowed-models must contain only local Ollama models in production");
             }
         }
-        if (("openai".equals(mode) || "deepseek".equals(mode)) && !billing.ratesConfigured()) {
-            errors.add("platform.billing must configure non-zero cloud model rates");
+        if (("openai".equals(mode) || "deepseek".equals(mode)) &&
+                !model.allowedModels().stream().allMatch(billing::hasCloudRates)) {
+            errors.add("platform.billing must configure positive input and output rates for each allowed cloud model");
         }
     }
 
     private void validateEmbedding(List<String> errors) {
+        if (embedding.mode() == EmbeddingProperties.Mode.OLLAMA && isCloudOllamaModel(embedding.model())) {
+            errors.add("platform.knowledge.embedding.model must be local");
+        }
+        if (embedding.mode() == EmbeddingProperties.Mode.OPENAI && !httpsUri(embedding.endpoint())) {
+            errors.add("platform.knowledge.embedding.endpoint must be HTTPS without query or credentials");
+        }
         if (embedding.mode() == EmbeddingProperties.Mode.STUB) {
             errors.add("platform.knowledge.embedding.mode must not be stub");
         }

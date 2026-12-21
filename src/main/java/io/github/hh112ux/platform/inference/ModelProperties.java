@@ -42,7 +42,9 @@ public record ModelProperties(String mode, String baseUrl, String apiKey, String
             throw new IllegalArgumentException("Configure a bounded model retry backoff between 1 ms and 30 seconds.");
         }
         maximumResponseCharacters = Math.clamp(maximumResponseCharacters, 256, 1_000_000);
-        maximumConcurrentRequests = Math.clamp(maximumConcurrentRequests, 1, 1024);
+        if (maximumConcurrentRequests < 1 || maximumConcurrentRequests > 1024) {
+            throw new IllegalArgumentException("platform.model.maximum-concurrent-requests must be between 1 and 1024.");
+        }
         fallbackModel = fallbackModel == null || fallbackModel.isBlank() ? null : fallbackModel.strip();
         if (allowedModels == null || allowedModels.isEmpty()) {
             if (mode.equals("stub")) {
@@ -60,6 +62,9 @@ public record ModelProperties(String mode, String baseUrl, String apiKey, String
                 throw new IllegalArgumentException("Published model allowlist entries must not be blank.");
             }
             allowedModels = allowedModels.stream().map(String::strip).distinct().toList();
+        }
+        if (allowedModels.stream().anyMatch(name -> name.length() > 160)) {
+            throw new IllegalArgumentException("Published model names cannot exceed 160 characters.");
         }
         if (fallbackModel != null) {
             if (mode.equals("stub")) {

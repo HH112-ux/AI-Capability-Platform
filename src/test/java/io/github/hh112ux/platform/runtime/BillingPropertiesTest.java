@@ -64,6 +64,11 @@ class BillingPropertiesTest {
 
         assertTrue(priced > 250_000);
         assertEquals(priced, billing.reservationFor(binding, input));
+        assertEquals(priced * 3, billing.reservationFor(binding, input, 2, "expensive-model"));
+        var alternate = new BillingProperties("USD", 0, 0,
+                "free-model=0/0;expensive-model=10000000/0;backup=50000000/0");
+        assertEquals(priced * 8, alternate.reservationFor(binding, input, 2, "backup"));
+        assertThrows(IllegalArgumentException.class, () -> new BillingProperties("12!", 0, 0));
     }
 
     @Test

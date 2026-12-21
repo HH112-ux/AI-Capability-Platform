@@ -246,6 +246,41 @@ class PlatformRuntimeIntegrationTests {
     }
 
     @Test
+    void workerRejectsCurrencyDriftBeforeCreatingAnyAttempt() {
+        var run = submitForWorker("currency-" + UUID.randomUUID());
+        scoped(() -> jdbc.sql("update ai_runs set budget_currency = 'EUR' where run_id = :id")
+                .param("id", run.runId()).update());
+        var claim = runs.claim("currency-worker").orElseThrow();
+        var error = assertThrows(ApiException.class, () -> runs.beginAttempt(claim, "currency-worker", "generate"));
+        assertEquals("BILLING_CONFIGURATION_CHANGED", error.code());
+        runs.fail(claim, "currency-worker", error.code(), error.getMessage());
+        assertEquals(0, attemptCount(run.runId().toString()));
+        assertBudgetReleased(run.runId().toString());
+    }
+
+    @Test
+    void fallbackReceiptSurvivesWorkerLossBeforeOutputValidation() {
+        var run = submitForWorker("fallback-" + UUID.randomUUID());
+        var claim = runs.claim("fallback-worker").orElseThrow();
+        int attempt = runs.beginAttempt(claim, "fallback-worker", "generate");
+        runs.markAttemptSubmitted(claim, "fallback-worker", "generate", attempt);
+        runs.updateAttemptResponse(claim, "fallback-worker", "generate", attempt,
+                new io.github.hh112ux.platform.inference.ModelGateway.Completion(
+                        "backup", "{}", 7, 2, 125, true, true, "receipt", "primary", 2, 1,
+                        true, true, List.of("MODEL_HTTP_503")));
+        runs.fail(claim, "fallback-worker", "VALIDATION_FAILED", "injected failure");
+        var usage = scoped(() -> mapper.readTree(jdbc.sql("select usage_json::text from ai_runs where run_id = :id")
+                .param("id", run.runId()).query(String.class).single()));
+        assertEquals("backup", usage.path("model").asString());
+        assertEquals("primary", usage.path("requestedModel").asString());
+        assertTrue(usage.path("fallbackUsed").asBoolean());
+        assertTrue(usage.path("estimated").asBoolean());
+        assertEquals(125, usage.path("costMicrounits").longValue());
+        assertEquals(1, ledgerCount(run.runId().toString(), "SETTLEMENT"));
+        assertBudgetReleased(run.runId().toString());
+    }
+
+    @Test
     void aNewLeaseFencesTheOldWorkerAndUsesTheNextAttemptNumber() {
         RunSnapshot submitted = submitForWorker("lease-" + UUID.randomUUID());
         RunSnapshot firstClaim = runs.claim("worker-old").orElseThrow();
