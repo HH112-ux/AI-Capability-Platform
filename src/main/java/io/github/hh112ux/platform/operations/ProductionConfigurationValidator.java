@@ -1,7 +1,6 @@
 package io.github.hh112ux.platform.operations;
 
 import java.net.URI;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -122,12 +121,6 @@ public class ProductionConfigurationValidator {
                 errors.add("platform.model.allowed-models must contain only local Ollama models in production");
             }
         }
-        if (!positive(model.connectTimeout())) {
-            errors.add("platform.model.connect-timeout must be positive");
-        }
-        if (!positive(model.requestTimeout())) {
-            errors.add("platform.model.request-timeout must be positive");
-        }
         if (("openai".equals(mode) || "deepseek".equals(mode)) && !billing.ratesConfigured()) {
             errors.add("platform.billing must configure non-zero cloud model rates");
         }
@@ -205,9 +198,5 @@ public class ProductionConfigurationValidator {
         }
         String normalized = model.toLowerCase(Locale.ROOT);
         return normalized.endsWith(":cloud") || normalized.endsWith("-cloud");
-    }
-
-    private static boolean positive(Duration value) {
-        return value != null && !value.isNegative() && !value.isZero();
     }
 }

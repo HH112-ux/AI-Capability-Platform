@@ -172,7 +172,7 @@ class ProductionConfigurationValidatorTest {
     }
 
     @Test
-    void productionRejectsWildcardToolHostsSmallDatabasePoolAndInvalidTimeouts() {
+    void productionRejectsWildcardToolHostsAndSmallDatabasePool() {
         var wildcardTools = new ProductionConfigurationValidator(
                 PRODUCTION, validSecurity(), validModel(), validEmbedding(), validScan(), validParser(),
                 new ToolProperties(List.of("api.example.com", "*")), validBilling(), 8);
@@ -184,14 +184,20 @@ class ProductionConfigurationValidatorTest {
                 validTools(), validBilling(), 3);
         assertTrue(assertThrows(IllegalStateException.class, smallPool::validate)
                 .getMessage().contains("spring.datasource.hikari.maximum-pool-size"));
+    }
 
-        var invalidTimeouts = new ModelProperties("deepseek", null, "sentinel", "deepseek-chat",
-                Duration.ZERO, Duration.ofSeconds(-1), 0, 4096, 2, null);
-        var validator = withModel(invalidTimeouts);
-        String error = assertThrows(IllegalStateException.class, validator::validate).getMessage();
-        assertTrue(error.contains("platform.model.connect-timeout"));
-        assertTrue(error.contains("platform.model.request-timeout"));
-        assertFalse(error.contains("sentinel"));
+    @Test
+    void bindingRejectsEachNonPositiveTimeoutBeforeProductionValidation() {
+        for (Duration invalid : List.of(Duration.ZERO, Duration.ofSeconds(-1))) {
+            for (boolean connect : List.of(true, false)) {
+                String error = assertThrows(IllegalArgumentException.class, () ->
+                        new ModelProperties("deepseek", null, "sentinel", "deepseek-chat",
+                                connect ? invalid : Duration.ofSeconds(1),
+                                connect ? Duration.ofSeconds(1) : invalid, 0, 4096, 2, null)).getMessage();
+                assertTrue(error.contains(connect ? "platform.model.connect-timeout" : "platform.model.request-timeout"));
+                assertFalse(error.contains("sentinel"));
+            }
+        }
     }
 
     @Test
