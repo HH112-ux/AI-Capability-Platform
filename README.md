@@ -53,25 +53,40 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 
 ## JWT 接入与排查
 
-在 API 进程设置 `PLATFORM_SECURITY_MODE=jwt`、`PLATFORM_SECURITY_ISSUER_URI` 和 `PLATFORM_SECURITY_AUDIENCE`。发行方需提供 OIDC 发现文档和签名公钥，使用 HTTPS，仅本机测试允许 HTTP 的 127.0.0.1。受众默认 `ai-capability-platform`，需与目标 IdP 为此 API 分配的值一致。启用新版前检查已有令牌是否包含该受众和过期时间。
+在 API 进程设置 `PLATFORM_SECURITY_MODE=jwt`、`PLATFORM_SECURITY_ISSUER_URI` 和 `PLATFORM_SECURITY_AUDIENCE`。发行方需提供 OIDC 发现文档和签名公钥，使用 HTTPS，仅本机测试允许 HTTP 的 127.0.0.1。受众默认 `ai-capability-platform`，需与目标 IdP 为此 API 分配的值一致。启用新版前检查已有令牌是否包含该受众、过期时间和签发时间 `iat`。
 
 | 令牌字段 | 约束 |
 |---|---|
 | `iss`、`aud`、`exp` | 发行方匹配，受众包含配置值，令牌有过期时间且在有效期内 |
+| `iat` | 必须存在。不能晚于平台时钟 60 秒以上，且必须早于 `exp` |
 | `tenant_id`、`app_id` | 非空字符串，各最多 128 个字符。两者必须对应已启用的租户和应用，应用必须匹配请求路径 |
 | `sub` | 非空主体，最多 256 个字符。三个身份字段均不允许通配符值 `*`、控制字符或首尾空白 |
 | `scope` 或 `scp` | 使用 Spring Security 的标准作用域映射，建议只发送一个字段 |
 | `platform_scopes` | 可选追加权限，接受空格分隔的字符串或字符串数组。由可信发行方授予 |
 
-业务接口使用 `Authorization: Bearer`。401 时检查签名、发行方、受众、有效期和身份字段。403 时检查应用路径、租户与应用启用状态、所需权限。知识列表和检索会过滤不可见内容，管理权限本身不授予文档读取权。审批要求同时具备 `tools.read` 和 `tools.review`，需要分人复核时由 IdP 分离提交和审批权限。
+业务接口使用 `Authorization: Bearer`。401 时检查签名、发行方、受众、有效期、签发时间和身份字段。403 时检查应用路径、租户与应用启用状态、个人访问决定和所需权限。知识列表和检索会过滤不可见内容，管理权限本身不授予文档读取权。审批要求同时具备 `tools.read` 和 `tools.review`，需要分人复核时由 IdP 分离提交和审批权限。
 
 可运行 `./mvnw -Dtest=JwtIsolationIntegrationTest test` 验证本机发现、签名令牌和隔离数据库。此测试不连接目标 IdP。切换生产环境前仍需验证实际令牌映射、公钥轮换和停用传播。
 
+### 个人撤权与恢复
+
+具有 `platform.access.manage` 的主体可在指定应用内查询或变更个人访问决定：
+
+```bash
+curl -X PUT http://localhost:8080/api/v1/apps/product-a/admin/access/subjects/alice \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"blocked":true,"reason":"security incident"}'
+```
+
+恢复时把 `blocked` 设为 `false`。查询使用同一路径的 `GET`。决定追加保存并写入 `SUBJECT_ACCESS_REVOKED` 或 `SUBJECT_ACCESS_RESTORED` 审计事件，不能就地改写历史决定。被撤权主体的后续 API 请求返回 `403 SUBJECT_ACCESS_REVOKED`，现有 Run 和工作流 SSE 会关闭连接。恢复后，撤销前签发的旧令牌收到 `403 SUBJECT_ACCESS_STALE`，恢复前创建、恢复后才执行的任务以 `SUBJECT_ACCESS_STALE` 错误码结束，需要重新认证并提交新工作。使用恢复后的新令牌或恢复后新建任务可正常执行。
+
+个人访问决定按租户、应用和主体隔离。该接口只阻断该主体继续使用平台，不删除其历史创建的文档、评测集或其他持久数据。目标 IdP 的真实撤权事件同步适配器尚未交付，生产接入和时延验收要求见[身份、权限与在线撤权](docs/production-readiness/identity-access.md)。
+
 ### 令牌过期、应用停用与任务恢复
 
-- JWT 到达 `exp` 后不再受理。Run 与工作流 SSE 按批检查租户、应用状态，发送时检查令牌期限，失效时关闭连接。使用新令牌和最后收到的 `Last-Event-ID` 续读。同步等待返回前也会复核，无法确认结果时请沿用原幂等键。
-- 订阅令牌过期不取消已受理任务。Worker 在提交模型请求、执行评测样本、创建工作流审批或提交子任务前复查数据库中的租户与应用状态。发现停用时用 `APPLICATION_INACTIVE` 结束相应任务。已发出的外部请求不能撤回。
-- Worker 不保存用户令牌。当前仅复核租户与应用启用状态，尚未接入 IdP 的个人权限在线续验。公钥轮换测试覆盖新密钥 ID 触发刷新后的验签，不能据此推断密钥撤销的传播时长。
+- JWT 到达 `exp` 后不再受理。Run 与工作流 SSE 按批检查租户、应用和当前主体的访问决定，发送时检查令牌期限，失效时关闭连接。使用新令牌和最后收到的 `Last-Event-ID` 续读。同步等待返回前也会复核，无法确认结果时请沿用原幂等键。
+- 订阅令牌过期不取消已受理任务。Worker 在提交模型请求、执行评测样本、创建工作流审批或提交子任务前，使用任务创建时间和原提交主体复查数据库中的租户、应用与个人访问决定。发现停用时用 `APPLICATION_INACTIVE` 结束相应任务，发现个人撤权或陈旧工作时使用 `SUBJECT_ACCESS_REVOKED` 或 `SUBJECT_ACCESS_STALE`。已发出的外部请求不能撤回。
+- Worker 不保存用户令牌。公钥轮换测试覆盖新密钥 ID 触发刷新后的验签，不能据此推断目标 IdP 的缓存与旧密钥最终失效时长。生产环境需同步 IdP 与平台时钟，并测量目标 IdP 的撤权传播时延、失败策略和审计链路。
 
 ### 健康探针、指标与停机
 
@@ -95,6 +110,8 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 | `DELETE` | `/api/v1/apps/{applicationId}/runs/{runId}` | 取消排队或运行中的任务 |
 | `GET` | `/api/v1/apps/{applicationId}/admin/capabilities` | 查看租户已发布版本 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/capabilities/releases` | 发布新的内建能力类型版本 |
+| `GET` | `/api/v1/apps/{applicationId}/admin/access/subjects/{subjectId}` | 查询应用内个人访问决定 |
+| `PUT` | `/api/v1/apps/{applicationId}/admin/access/subjects/{subjectId}` | 追加个人撤权或恢复决定 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/activate` | 为目标应用启用新的绑定修订 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/rollback` | 回滚到指定绑定修订 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/candidates` | 创建待评测绑定候选 |
@@ -267,7 +284,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 ./mvnw clean verify
 ```
 
-集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描，另有文件扫描、子进程隔离、协议异常、并发上限、Unix 套接字、生产配置守卫、V14 聚合函数、Worker 心跳和指标导出专项。发布候选 `codex/v0.2-release-candidate` 在 `0f3f319` 上完成集中全量验证，78 项测试全部通过，包括 48 项 PostgreSQL 集成测试和 30 项单元与专项测试，交付提交 `a4b9db0` 已通过远端 CI 并合入 `main`。`codex/v0.3-operations` 的验证计数与未验证范围记录在[工程进度](docs/progress.md)，未用旧结果覆盖新改动。
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、撤权断流、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描，另有文件扫描、子进程隔离、协议异常、并发上限、Unix 套接字、生产配置守卫、V14 聚合函数、Worker 心跳和指标导出专项。v0.2 发布候选 `codex/v0.2-release-candidate` 在 `0f3f319` 上完成 78 项全量验证，交付提交 `a4b9db0` 已合入 `main`。v0.3 运维分支 `codex/v0.3-operations` 通过 97 项全量测试，身份与权限分支 `codex/v0.3-idp-access` 通过 84 项全量测试，其中身份与权限专项 15 项。后续证据与未验证范围记录在[工程进度](docs/progress.md)，未用旧结果覆盖新改动。
 
 打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
 
@@ -276,6 +293,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 - 已交付两个初始能力版本、两个应用、发布接口、应用绑定、激活与回滚、文本生成、结构化提取和字段级证据验证。
 - 已交付同步与异步 Run、数据库队列、Worker 租约、SSE 续读、取消、幂等、输入输出 JSON Schema 验证和结果审计事件。
 - 已交付租户、应用与能力绑定额度预留和结算、追加账本、迟到回执核对、PostgreSQL RLS 和分离的迁移账号。
+- 已交付追加式个人访问决定、撤权与恢复审计、SSE 撤权断流，以及 Run、工作流和评测 Worker 在外部调用前的在线权限复核。目标 IdP 事件同步和目标环境传播时延仍待验收。
 - 已交付应用隔离的版本化评测集、评测运行快照、独立评测 Worker、逐样本输出校验、加权得分、最低分发布资格判断和候选绑定 promote 门禁。
 - 已交付应用隔离的知识空间、文件修订、增量切块、文档授权、混合检索、融合重排、引用问答与检索评测、删除后失效和索引切换并发保护。
 - 已交付文件上传、原件 SHA-256 校验、可选 clamd 扫描，以及每文件独立子 JVM 或受限解析容器的同步解析隔离。

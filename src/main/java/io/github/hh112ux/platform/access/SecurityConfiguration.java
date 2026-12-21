@@ -68,6 +68,9 @@ public class SecurityConfiguration {
                 JwtValidators.createDefaultWithIssuer(issuer.toString()),
                 jwt -> jwt.getAudience() != null && jwt.getAudience().contains(properties.audience())
                         && jwt.getExpiresAt() != null && jwt.getExpiresAt().isAfter(java.time.Instant.now())
+                        && jwt.getIssuedAt() != null
+                        && !jwt.getIssuedAt().isAfter(java.time.Instant.now().plusSeconds(60))
+                        && jwt.getIssuedAt().isBefore(jwt.getExpiresAt())
                         && validIdentity(jwt.getClaim("tenant_id"), 128)
                         && validIdentity(jwt.getClaim("app_id"), 128)
                         && validIdentity(jwt.getSubject(), 256)

@@ -10,6 +10,7 @@ import java.util.UUID;
 import tools.jackson.databind.ObjectMapper;
 import io.github.hh112ux.platform.access.ApplicationAccess;
 import io.github.hh112ux.platform.access.Caller;
+import io.github.hh112ux.platform.access.SubjectAccessService;
 import io.github.hh112ux.platform.access.TenantScope;
 import io.github.hh112ux.platform.catalog.ApplicationCapability;
 import io.github.hh112ux.platform.catalog.CapabilityRelease;
@@ -26,6 +27,7 @@ import tools.jackson.databind.JsonNode;
 @Repository
 public class RunRepository {
     private final ApplicationAccess access;
+    private final SubjectAccessService subjectAccess;
 
     private final JdbcClient jdbc;
     private final ObjectMapper mapper;
@@ -39,8 +41,9 @@ public class RunRepository {
     public RunRepository(JdbcClient jdbc, ObjectMapper mapper, CapabilityRepository capabilities,
                          TenantScope tenantScope, TransactionTemplate transactions,
                          JsonSchemaService schemas, RuntimeProperties properties, BillingProperties billing,
-                         ApplicationAccess access) {
+                         ApplicationAccess access, SubjectAccessService subjectAccess) {
         this.access = access;
+        this.subjectAccess = subjectAccess;
         this.jdbc = jdbc;
         this.mapper = mapper;
         this.capabilities = capabilities;
@@ -368,6 +371,8 @@ public class RunRepository {
         transactions.executeWithoutResult(transaction -> {
             tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
             access.requireActive(snapshot.tenantId(), snapshot.applicationId());
+            subjectAccess.requireAvailable(snapshot.tenantId(), snapshot.applicationId(),
+                    snapshot.submittedBy(), snapshot.createdAt());
             int owned = jdbc.sql("update ai_runs set updated_at = clock_timestamp() where run_id = :runId " +
                             "and status = 'RUNNING' and lease_owner = :workerId and lease_epoch = :epoch " +
                             "and lease_expires_at > clock_timestamp() and deadline_at > clock_timestamp() " +

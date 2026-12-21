@@ -12,6 +12,8 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -97,6 +99,7 @@ class JwtIsolationIntegrationTest {
     private JWTClaimsSet.Builder claims(String subject, String scopes) {
         return new JWTClaimsSet.Builder().issuer(issuer).subject(subject).audience(List.of("other", "platform-test"))
                 .expirationTime(Date.from(Instant.now().plusSeconds(300)))
+                .issueTime(Date.from(Instant.now()))
                 .claim("tenant_id", "local-development-tenant").claim("app_id", "product-a").claim("scope", scopes);
     }
 
@@ -107,15 +110,84 @@ class JwtIsolationIntegrationTest {
     }
 
     private String call(int expected, String path, String bearer, String body) throws Exception {
+        return call(expected, body == null ? "GET" : "POST", path, bearer, body);
+    }
+
+    private String call(int expected, String method, String path, String bearer, String body) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .timeout(Duration.ofSeconds(10));
         if (bearer != null) request.header("Authorization", "Bearer " + bearer);
         if (body != null) request.header("Content-Type", "application/json")
-                .header("Idempotency-Key", UUID.randomUUID().toString())
-                .POST(HttpRequest.BodyPublishers.ofString(body));
+                .header("Idempotency-Key", UUID.randomUUID().toString());
+        request.method(method, body == null ? HttpRequest.BodyPublishers.noBody()
+                : HttpRequest.BodyPublishers.ofString(body));
         var response = HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(expected, response.statusCode(), path);
         return response.body();
+    }
+
+    private tools.jackson.databind.JsonNode updateAccess(String operator, String subject,
+                                                          boolean blocked) throws Exception {
+        return updateAccess("product-a", operator, subject, blocked);
+    }
+
+    private tools.jackson.databind.JsonNode updateAccess(String applicationId, String operator,
+                                                          String subject, boolean blocked) throws Exception {
+        String body = mapper.createObjectNode().put("blocked", blocked)
+                .put("reason", blocked ? "security incident" : "restored after review").toString();
+        return mapper.readTree(call(200, "PUT",
+                "/api/v1/apps/" + applicationId + "/admin/access/subjects/" + subject, operator, body));
+    }
+
+    private String operatorWithAccess() throws Exception {
+        return token(claims("access-operator", String.join(" ",
+                "platform.access.manage", "runs.read", "runs.read.all",
+                "workflows.manage", "workflows.read", "workflows.read.all", "workflows.cancel.all",
+                "tools.manage", "tools.read", "tools.review", "platform.catalog.manage")));
+    }
+
+    private long count(String table, String column, Object value) throws Exception {
+        try (var db = DriverManager.getConnection(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword());
+             var query = db.prepareStatement("select count(*) from " + table + " where " + column + " = ?")) {
+            query.setObject(1, value);
+            try (var rows = query.executeQuery()) {
+                assertTrue(rows.next());
+                return rows.getLong(1);
+            }
+        }
+    }
+
+    private void assertAttempt(UUID runId, String status, String errorCode) throws Exception {
+        try (var db = DriverManager.getConnection(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword());
+             var query = db.prepareStatement("select status, error_code from ai_run_attempts where run_id = ?")) {
+            query.setObject(1, runId);
+            try (var rows = query.executeQuery()) {
+                assertTrue(rows.next());
+                assertEquals(status, rows.getString(1));
+                if (errorCode == null) {
+                    assertNull(rows.getString(2));
+                } else {
+                    assertEquals(errorCode, rows.getString(2));
+                }
+                assertFalse(rows.next());
+            }
+        }
+    }
+
+    private void assertNoReservedBudget() throws Exception {
+        try (var db = DriverManager.getConnection(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword());
+             var sql = db.createStatement();
+             var rows = sql.executeQuery("""
+                     select (select reserved_budget from platform_tenants
+                              where tenant_id = 'local-development-tenant')
+                          + (select reserved_budget from platform_applications
+                              where tenant_id = 'local-development-tenant' and application_id = 'product-a')
+                          + (select coalesce(sum(reserved_budget), 0) from application_capability_bindings
+                              where tenant_id = 'local-development-tenant' and application_id = 'product-a')
+                     """)) {
+            assertTrue(rows.next());
+            assertEquals(0L, rows.getLong(1));
+        }
     }
 
     @Test
@@ -129,6 +201,10 @@ class JwtIsolationIntegrationTest {
 
     @Autowired io.github.hh112ux.platform.runtime.RunRepository runs;
     @Autowired io.github.hh112ux.platform.runtime.RunService runService;
+    @Autowired io.github.hh112ux.platform.workflow.WorkflowRepository workflowRepository;
+    @Autowired io.github.hh112ux.platform.workflow.WorkflowService workflowService;
+    @Autowired io.github.hh112ux.platform.evaluation.EvaluationRepository evaluationRepository;
+    @Autowired io.github.hh112ux.platform.evaluation.EvaluationService evaluationService;
 
     @Test
     void healthProbesArePublicAndMetricsRequireDedicatedScope() throws Exception {
@@ -242,6 +318,11 @@ class JwtIsolationIntegrationTest {
         for (var invalid : List.of(claims("user", "knowledge.read").issuer(issuer + "/wrong"),
                 claims("user", "knowledge.read").audience("different-service"),
                 claims("user", "knowledge.read").expirationTime(null),
+                claims("user", "knowledge.read").issueTime(null),
+                claims("user", "knowledge.read").issueTime(Date.from(Instant.now().plusSeconds(90))),
+                claims("user", "knowledge.read")
+                        .expirationTime(Date.from(Instant.now().plusSeconds(5)))
+                        .issueTime(Date.from(Instant.now().plusSeconds(10))),
                 claims("user", "knowledge.read").expirationTime(Date.from(Instant.now().minusSeconds(300))),
                 claims("user", "knowledge.read").claim("app_id", "*"),
                 claims("user", "knowledge.read").claim("tenant_id", null),
@@ -303,5 +384,294 @@ class JwtIsolationIntegrationTest {
         call(403, path + "/decisions", token(claims("reviewer", "tools.review")), decision);
         var receipt = mapper.readTree(call(200, path + "/decisions", reviewer, decision));
         assertEquals("reviewer", receipt.path("decidedBy").asString());
+    }
+
+    @Test
+    void personalRevocationBlocksApiClosesStreamsAndRestorationRequiresFreshToken() throws Exception {
+        String subject = "revoked-streamer";
+        String oldToken = token(claims(subject, "runs.create runs.read"));
+        String operator = operatorWithAccess();
+        var receipt = mapper.readTree(call(202, APP + "capabilities/text-generation/versions/1/runs", oldToken,
+                "{\"input\":{\"text\":\"stream revocation\"},\"mode\":\"async\"}"));
+        UUID runId = UUID.fromString(receipt.path("runId").asString());
+        String runPath = APP + "runs/" + runId;
+        var streamRequest = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + runPath + "/events"))
+                .header("Authorization", "Bearer " + oldToken).timeout(Duration.ofSeconds(10)).build();
+        var streamResponse = HTTP.send(streamRequest, HttpResponse.BodyHandlers.ofInputStream());
+        assertEquals(200, streamResponse.statusCode());
+        try (var stream = streamResponse.body();
+             var db = DriverManager.getConnection(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword());
+             var sql = db.createStatement()) {
+            assertNotEquals(-1, stream.read());
+            var forbidden = mapper.readTree(call(403, "GET",
+                    APP + "admin/access/subjects/" + subject, oldToken, null));
+            assertEquals("RESOURCE_FORBIDDEN", forbidden.path("code").asString());
+
+            var revoked = updateAccess(operator, subject, true);
+            assertTrue(revoked.path("blocked").asBoolean());
+            assertEquals("API", revoked.path("source").asString());
+            var blocked = mapper.readTree(call(403, runPath, oldToken, null));
+            assertEquals("SUBJECT_ACCESS_REVOKED", blocked.path("code").asString());
+
+            var closed = CompletableFuture.supplyAsync(() -> {
+                try {
+                    return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+                } catch (java.io.IOException failure) {
+                    throw new java.io.UncheckedIOException(failure);
+                }
+            });
+            assertFalse(closed.get(5, TimeUnit.SECONDS).contains("snapshot"));
+
+            var restored = updateAccess(operator, subject, false);
+            assertFalse(restored.path("blocked").asBoolean());
+            var stale = mapper.readTree(call(403, runPath, oldToken, null));
+            assertEquals("SUBJECT_ACCESS_STALE", stale.path("code").asString());
+
+            try (var actions = sql.executeQuery("""
+                    select action from platform_audit_events
+                     where resource_type = 'SUBJECT_ACCESS' and resource_id = 'revoked-streamer'
+                     order by audit_id
+                    """)) {
+                assertTrue(actions.next());
+                assertEquals("SUBJECT_ACCESS_REVOKED", actions.getString(1));
+                assertTrue(actions.next());
+                assertEquals("SUBJECT_ACCESS_RESTORED", actions.getString(1));
+                assertFalse(actions.next());
+            }
+        }
+
+        Thread.sleep(1100);
+        String fresh = token(claims(subject, "runs.create runs.read"));
+        assertEquals("QUEUED", mapper.readTree(call(200, runPath, fresh, null)).path("status").asString());
+        var cancelled = mapper.readTree(call(200, "DELETE", runPath, fresh, null));
+        assertEquals("CANCELLED", cancelled.path("run").path("status").asString());
+        var oldStillStale = mapper.readTree(call(403, runPath, oldToken, null));
+        assertEquals("SUBJECT_ACCESS_STALE", oldStillStale.path("code").asString());
+    }
+
+    @Test
+    void personalRevocationStopsQueuedWorkAndRestorationKeepsPreRestoreWorkStale() throws Exception {
+        String subject = "revoked-runner";
+        String oldToken = token(claims(subject, "runs.create runs.read"));
+        String operator = operatorWithAccess();
+        String body = "{\"input\":{\"text\":\"queued before revocation\"},\"mode\":\"async\"}";
+        String firstRun = mapper.readTree(call(202,
+                APP + "capabilities/text-generation/versions/1/runs", oldToken, body)).path("runId").asString();
+        String secondRun = mapper.readTree(call(202,
+                APP + "capabilities/text-generation/versions/1/runs", oldToken, body)).path("runId").asString();
+        UUID firstId = UUID.fromString(firstRun);
+        UUID secondId = UUID.fromString(secondRun);
+
+        var firstWork = runs.claim("revocation-worker-1").orElseThrow();
+        assertEquals(firstId, firstWork.runId());
+        updateAccess(operator, subject, true);
+        assertTrue(runService.execute(firstWork, "revocation-worker-1"));
+        var firstFailed = mapper.readTree(call(200, APP + "runs/" + firstRun, operator, null));
+        assertEquals("FAILED", firstFailed.path("status").asString());
+        assertEquals("SUBJECT_ACCESS_REVOKED", firstFailed.path("errorCode").asString());
+        assertAttempt(firstId, "INTERRUPTED", "SUBJECT_ACCESS_REVOKED");
+
+        updateAccess(operator, subject, false);
+        var staleCredential = mapper.readTree(call(403, APP + "runs/" + firstRun, oldToken, null));
+        assertEquals("SUBJECT_ACCESS_STALE", staleCredential.path("code").asString());
+        var secondWork = runs.claim("revocation-worker-2").orElseThrow();
+        assertEquals(secondId, secondWork.runId());
+        assertTrue(runService.execute(secondWork, "revocation-worker-2"));
+        var secondFailed = mapper.readTree(call(200, APP + "runs/" + secondRun, operator, null));
+        assertEquals("FAILED", secondFailed.path("status").asString());
+        assertEquals("SUBJECT_ACCESS_STALE", secondFailed.path("errorCode").asString());
+        assertAttempt(secondId, "INTERRUPTED", "SUBJECT_ACCESS_STALE");
+
+        Thread.sleep(1100);
+        String fresh = token(claims(subject, "runs.create runs.read"));
+        String thirdRun = mapper.readTree(call(202,
+                APP + "capabilities/text-generation/versions/1/runs", fresh, body)).path("runId").asString();
+        UUID thirdId = UUID.fromString(thirdRun);
+        var thirdWork = runs.claim("revocation-worker-3").orElseThrow();
+        assertEquals(thirdId, thirdWork.runId());
+        assertTrue(runService.execute(thirdWork, "revocation-worker-3"));
+        var thirdCompleted = mapper.readTree(call(200, APP + "runs/" + thirdRun, fresh, null));
+        assertEquals("SUCCEEDED", thirdCompleted.path("status").asString());
+        assertAttempt(thirdId, "SUCCEEDED", null);
+        assertNoReservedBudget();
+    }
+
+    @Test
+    void revokedApproverCannotDecideAndAnotherReviewerRemainsOperational() throws Exception {
+        String operator = operatorWithAccess();
+        String author = token(claims("revoked-approval-author", "tools.manage tools.read tools.propose"));
+        String revokedReviewer = token(claims("revoked-reviewer",
+                "tools.read").claim("platform_scopes", "tools.review"));
+        String otherReviewer = token(claims("other-reviewer",
+                "tools.read").claim("platform_scopes", "tools.review"));
+        String toolKey = "jwt-revoke-" + UUID.randomUUID().toString().substring(0, 8);
+        String schema = mapper.createObjectNode()
+                .put("$schema", "https://json-schema.org/draft/2020-12/schema")
+                .put("type", "object").toString();
+        var tool = mapper.createObjectNode().put("toolKey", toolKey).put("name", "Review")
+                .put("effect", "PROPOSAL").put("endpoint", "stub://echo")
+                .put("inputSchema", schema).put("outputSchema", schema);
+        call(201, APP + "admin/tools", author, tool.toString());
+        var proposal = mapper.readTree(call(201,
+                APP + "tools/" + toolKey + "/versions/1/proposals", author,
+                "{\"target\":\"ticket\",\"input\":{}}"));
+        String path = APP + "tools/proposals/" + proposal.path("proposalId").asString();
+        var detail = mapper.readTree(call(200, path, revokedReviewer, null));
+        String decision = mapper.createObjectNode().put("requestHash", detail.path("requestHash").asString())
+                .put("decision", "APPROVED").toString();
+
+        updateAccess(operator, "revoked-reviewer", true);
+        var denied = mapper.readTree(call(403, path + "/decisions", revokedReviewer, decision));
+        assertEquals("SUBJECT_ACCESS_REVOKED", denied.path("code").asString());
+        var receipt = mapper.readTree(call(200, path + "/decisions", otherReviewer, decision));
+        assertEquals("APPROVED", receipt.path("status").asString());
+        assertEquals("other-reviewer", receipt.path("decidedBy").asString());
+    }
+
+    @Test
+    void subjectAccessDecisionsRemainScopedToTenantAndApplication() throws Exception {
+        String subject = "isolated-subject";
+        String operatorA = operatorWithAccess();
+        String operatorB = token(claims("access-operator-b", "platform.access.manage")
+                .claim("app_id", "product-b"));
+        String operatorSecondTenant = token(claims("access-operator-second", "platform.access.manage")
+                .claim("tenant_id", "isolation-tenant"));
+        try (var db = DriverManager.getConnection(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword());
+             var sql = db.createStatement()) {
+            sql.execute("insert into platform_tenants(tenant_id, display_name) values ('isolation-tenant', 'Isolation') "
+                    + "on conflict (tenant_id) do nothing");
+            sql.execute("insert into platform_applications(tenant_id, application_id, display_name) "
+                    + "values ('isolation-tenant', 'product-a', 'A') "
+                    + "on conflict (tenant_id, application_id) do nothing");
+            sql.execute("update platform_tenants set active = true where tenant_id = 'isolation-tenant'");
+            sql.execute("update platform_applications set active = true where tenant_id = 'isolation-tenant'");
+        }
+        String pathB = "/api/v1/apps/product-b/admin/access/subjects/" + subject;
+        String pathSecond = APP + "admin/access/subjects/" + subject;
+        assertEquals("NONE", mapper.readTree(call(200, pathB, operatorB, null)).path("source").asString());
+        assertEquals("NONE", mapper.readTree(call(200, pathSecond, operatorSecondTenant, null))
+                .path("source").asString());
+
+        assertTrue(updateAccess(operatorA, subject, true).path("blocked").asBoolean());
+        assertTrue(mapper.readTree(call(200, APP + "admin/access/subjects/" + subject,
+                operatorA, null)).path("blocked").asBoolean());
+        assertFalse(mapper.readTree(call(200, pathB, operatorB, null)).path("blocked").asBoolean());
+        assertFalse(mapper.readTree(call(200, pathSecond, operatorSecondTenant, null))
+                .path("blocked").asBoolean());
+
+        assertTrue(updateAccess("product-b", operatorB, subject, true).path("blocked").asBoolean());
+        assertTrue(mapper.readTree(call(200, pathB, operatorB, null)).path("blocked").asBoolean());
+        assertFalse(updateAccess("product-b", operatorB, subject, false).path("blocked").asBoolean());
+        assertTrue(mapper.readTree(call(200, APP + "admin/access/subjects/" + subject,
+                operatorA, null)).path("blocked").asBoolean());
+        assertFalse(updateAccess(operatorA, subject, false).path("blocked").asBoolean());
+    }
+
+    @Test
+    void workerRechecksPersonalAccessBeforeWorkflowAdmissionAndApprovalCreation() throws Exception {
+        String operator = operatorWithAccess();
+        String schema = """
+                {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object",
+                 "required":["text"],"properties":{"text":{"type":"string"}}}
+                """;
+        String workflowKey = "revoke-workflow-" + UUID.randomUUID().toString().substring(0, 8);
+        String subject = "revoked-workflow";
+        String subjectToken = token(claims(subject, "workflows.run workflows.read workflows.read.all "
+                + "runs.read runs.read.all"));
+        var step = generationStep();
+        call(201, APP + "admin/workflows", operator,
+                workflowBody(workflowKey, schema, step).toString());
+        var runBody = mapper.createObjectNode();
+        runBody.set("input", mapper.createObjectNode().put("text", "workflow revocation"));
+        var started = mapper.readTree(call(202,
+                APP + "workflows/" + workflowKey + "/versions/1/runs", subjectToken, runBody.toString()));
+        UUID workflowRunId = UUID.fromString(started.path("workflowRunId").asString());
+        var work = workflowRepository.claim("revocation-workflow-worker", 30).orElseThrow();
+        assertEquals(workflowRunId, work.workflowRunId());
+        updateAccess(operator, subject, true);
+        workflowService.execute(work);
+        var failed = mapper.readTree(call(200, APP + "workflows/runs/" + workflowRunId, operator, null));
+        assertEquals("FAILED", failed.path("status").asString());
+        assertEquals("SUBJECT_ACCESS_REVOKED", failed.path("errorCode").asString());
+        assertEquals(0L, count("ai_runs", "idempotency_key", "workflow-" + workflowRunId + "-1"));
+
+        String toolKey = "approval-" + UUID.randomUUID().toString().substring(0, 8);
+        var tool = mapper.createObjectNode().put("toolKey", toolKey).put("name", "Approval")
+                .put("effect", "PROPOSAL").put("endpoint", "stub://echo")
+                .put("inputSchema", schema).put("outputSchema", schema);
+        call(201, APP + "admin/tools", operator, tool.toString());
+        var approvalStep = generationStep();
+        var approval = mapper.createObjectNode().put("toolKey", toolKey).put("toolVersion", 1)
+                .put("target", "ticket").put("ttlSeconds", 900);
+        approvalStep.set("approval", approval);
+        String approvalWorkflowKey = "revoke-approval-" + UUID.randomUUID().toString().substring(0, 8);
+        String approvalSubject = "revoked-approval-workflow";
+        String approvalToken = token(claims(approvalSubject,
+                "workflows.run workflows.read runs.read tools.propose"));
+        call(201, APP + "admin/workflows", operator,
+                workflowBody(approvalWorkflowKey, schema, approvalStep).toString());
+        var approvalStarted = mapper.readTree(call(202,
+                APP + "workflows/" + approvalWorkflowKey + "/versions/1/runs", approvalToken, runBody.toString()));
+        UUID approvalRunId = UUID.fromString(approvalStarted.path("workflowRunId").asString());
+        var approvalWork = workflowRepository.claim("revocation-approval-worker", 30).orElseThrow();
+        assertEquals(approvalRunId, approvalWork.workflowRunId());
+        updateAccess(operator, approvalSubject, true);
+        workflowService.execute(approvalWork);
+        var approvalFailed = mapper.readTree(call(200,
+                APP + "workflows/runs/" + approvalRunId, operator, null));
+        assertEquals("FAILED", approvalFailed.path("status").asString());
+        assertEquals("SUBJECT_ACCESS_REVOKED", approvalFailed.path("errorCode").asString());
+        assertEquals(0L, count("platform_tool_proposals", "workflow_run_id", approvalRunId));
+    }
+
+    @Test
+    void workerRechecksPersonalAccessBeforeEvaluationProviderCalls() throws Exception {
+        String operator = operatorWithAccess();
+        String subject = "revoked-evaluation";
+        String subjectToken = token(claims(subject, "platform.catalog.manage"));
+        String datasetKey = "revoke-evaluation-" + UUID.randomUUID().toString().substring(0, 8);
+        var dataset = mapper.createObjectNode().put("datasetKey", datasetKey).put("description", "revocation");
+        var evaluationCase = mapper.createObjectNode();
+        evaluationCase.set("input", mapper.createObjectNode().put("text", "revocation"));
+        evaluationCase.set("expectedOutput", mapper.createObjectNode()
+                .put("text", "离线模型桩已收到请求：revocation"));
+        evaluationCase.put("expectedOutcome", "COMPLETE").put("weight", 1);
+        dataset.set("cases", mapper.createArrayNode().add(evaluationCase));
+        call(201, APP + "admin/evaluations/datasets", subjectToken, dataset.toString());
+        var runRequest = mapper.createObjectNode().put("datasetKey", datasetKey).put("datasetRevision", 1)
+                .put("capabilityId", "text-generation").put("version", 1)
+                .put("minimumScore", 0.8).put("timeoutSeconds", 60);
+        var runResponse = mapper.readTree(call(202, APP + "admin/evaluations/runs",
+                subjectToken, runRequest.toString()));
+        UUID evaluationRunId = UUID.fromString(runResponse.path("evaluationRunId").asString());
+        var work = evaluationRepository.claim("revocation-evaluation-worker", 30).orElseThrow();
+        assertEquals(evaluationRunId, work.evaluationRunId());
+        updateAccess(operator, subject, true);
+        evaluationService.execute(work, "revocation-evaluation-worker");
+        var failed = mapper.readTree(call(200,
+                APP + "admin/evaluations/runs/" + evaluationRunId, operator, null));
+        assertEquals("FAILED", failed.path("status").asString());
+        assertEquals("SUBJECT_ACCESS_REVOKED", failed.path("errorCode").asString());
+        assertEquals(0, failed.path("passedCases").asInt());
+        assertEquals("[]", call(200,
+                APP + "admin/evaluations/runs/" + evaluationRunId + "/results", operator, null));
+    }
+
+    private tools.jackson.databind.node.ObjectNode generationStep() {
+        var step = mapper.createObjectNode();
+        step.put("stepKey", "only").put("capabilityId", "text-generation").put("capabilityVersion", 1);
+        var template = mapper.createObjectNode();
+        template.putObject("text").put("$from", "input.text");
+        step.set("inputTemplate", template);
+        return step;
+    }
+
+    private tools.jackson.databind.node.ObjectNode workflowBody(String workflowKey, String schema,
+                                                                tools.jackson.databind.JsonNode step) {
+        var body = mapper.createObjectNode();
+        body.put("workflowKey", workflowKey).put("name", "Revocation test").put("description", "")
+                .put("inputSchema", schema).put("outputSchema", schema);
+        body.set("steps", mapper.createArrayNode().add(step));
+        return body;
     }
 }
