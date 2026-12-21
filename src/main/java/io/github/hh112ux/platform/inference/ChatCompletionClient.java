@@ -5,10 +5,11 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 
-import io.github.hh112ux.platform.common.ApiException;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 @Component
@@ -49,22 +50,30 @@ final class ChatCompletionClient {
             var response = http.send(request.POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(),
                     HttpResponse.BodyHandlers.ofByteArray());
             if (response.statusCode() != 200) {
-                throw ApiException.unavailable("MODEL_HTTP_" + response.statusCode(), "Model request failed.");
+                throw ModelCallFailure.http(response.statusCode(),
+                        response.headers().firstValue("Retry-After").orElse(null));
             }
-            var result = mapper.readTree(response.body());
+            tools.jackson.databind.JsonNode result;
+            try {
+                result = mapper.readTree(response.body());
+            } catch (JacksonException invalidPayload) {
+                throw ModelCallFailure.invalidResponse("MODEL_OUTPUT_INVALID");
+            }
             var usage = local ? result : result.path("usage");
             var message = local ? result.path("message") : result.path("choices").path(0).path("message");
             String text = message.path("content").asString("");
             if (text.isBlank() || text.length() > properties.maximumResponseCharacters()) {
-                throw ApiException.unavailable("MODEL_OUTPUT_INVALID", "Missing or oversized model response.");
+                throw ModelCallFailure.invalidResponse("MODEL_OUTPUT_INVALID");
             }
             return new Reply(text, usage.path(local ? "prompt_eval_count" : "prompt_tokens").asLong(-1),
                     usage.path(local ? "eval_count" : "completion_tokens").asLong(-1), result.path("id").asString(""));
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            throw ApiException.unavailable("MODEL_INTERRUPTED", "Model request interrupted.");
+            throw ModelCallFailure.interrupted();
+        } catch (HttpTimeoutException timedOut) {
+            throw ModelCallFailure.timeout("MODEL_TIMEOUT");
         } catch (IOException failure) {
-            throw ApiException.unavailable("MODEL_IO_ERROR", "Could not reach the configured provider.");
+            throw ModelCallFailure.io();
         }
     }
 

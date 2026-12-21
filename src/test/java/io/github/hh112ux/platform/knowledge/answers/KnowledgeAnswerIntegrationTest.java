@@ -233,6 +233,7 @@ class KnowledgeAnswerIntegrationTest {
         for (String mode : List.of("lexical", "hybrid")) {
             var result = data.path(mode);
             assertTrue(result.path("p95Millis").asDouble(-1) >= 0);
+            assertEquals(2, result.path("sampleLatenciesMillis").size());
             var metrics = result.path("metrics");
             assertEquals(3, metrics.path("indexRevision").asInt());
             assertEquals(0.5, metrics.path("recallAtK").asDouble());

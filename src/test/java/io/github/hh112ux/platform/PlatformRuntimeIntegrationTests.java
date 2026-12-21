@@ -168,6 +168,14 @@ class PlatformRuntimeIntegrationTests {
         assertTrue(generated.path("output").path("text").asString().contains("integration generation"));
         assertEquals(1, attemptCount(generated.path("runId").asString()));
         assertEquals(1, ledgerCount(generated.path("runId").asString(), "SETTLEMENT"));
+        assertEquals("local-deterministic", generated.path("usage").path("requestedModel").asString());
+        assertEquals(1, generated.path("usage").path("providerAttempts").asInt());
+        assertEquals(0, generated.path("usage").path("failedProviderAttempts").asInt());
+        assertFalse(generated.path("usage").path("fallbackUsed").asBoolean());
+        assertFalse(generated.path("usage").path("degraded").asBoolean());
+        assertFalse(generated.path("usage").path("pricingConfigured").asBoolean());
+        assertTrue(generated.path("usage").path("estimated").asBoolean());
+        assertEquals(0, generated.path("usage").path("failureCodes").size());
 
         JsonNode extracted = submit("product-a", "structured-extraction", """
                 {"text":"订单金额 125 元，客户 Alex","fields":[
