@@ -10,7 +10,7 @@
     </parent>
     <groupId>io.github.hh112ux</groupId>
     <artifactId>ai-capability-platform</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.3.0</version>
     <name>AI Capability Platform</name>
     <description>面向多产品复用的 AI 能力中台</description>
     <url>https://github.com/HH112-ux/AI-Capability-Platform</url>
