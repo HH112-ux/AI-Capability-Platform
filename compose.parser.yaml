@@ -1,0 +1,38 @@
+# Use the same built image on both sides of the parser protocol.
+services:
+  api:
+    environment:
+      PLATFORM_KNOWLEDGE_PARSER_SOCKET: /run/parser/service.sock
+      PLATFORM_KNOWLEDGE_PARSER_TIMEOUT: 22s
+    depends_on:
+      parser:
+        condition: service_healthy
+    volumes:
+      - parser-ipc:/run/parser:ro
+
+  parser:
+    image: ai-capability-platform-api:latest
+    entrypoint: ["java", "-Xms16m", "-Xmx128m", "-XX:ActiveProcessorCount=1", "-jar", "/app/application.jar", "--parser-server"]
+    network_mode: none
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    restart: unless-stopped
+    cpus: 2.0
+    mem_limit: 1g
+    memswap_limit: 1g
+    pids_limit: 128
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    volumes:
+      - parser-ipc:/run/parser
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /run/parser/service.sock"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
+volumes:
+  parser-ipc:

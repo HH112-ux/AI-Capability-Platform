@@ -106,7 +106,7 @@ class KnowledgeFileScannerTest {
 
     @Test
     void unavailableScannerStopsBeforeParsingOrStorage() {
-        var parser = mock(KnowledgeFileParser.class);
+        var parser = mock(IsolatedFileParser.class);
         var objects = mock(KnowledgeObjectStore.class);
         var knowledge = mock(KnowledgeService.class);
         var service = new KnowledgeFileService(knowledge, parser, objects, null, null, null, scanner(Duration.ofSeconds(1)));

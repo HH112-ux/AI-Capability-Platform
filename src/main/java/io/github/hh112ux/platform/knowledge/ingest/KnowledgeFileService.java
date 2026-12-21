@@ -20,14 +20,14 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class KnowledgeFileService {
     private final KnowledgeService knowledge;
-    private final KnowledgeFileParser parser;
+    private final IsolatedFileParser parser;
     private final KnowledgeFileScanner scanner;
     private final KnowledgeObjectStore objects;
     private final TransactionTemplate transactions;
     private final TenantScope scope;
     private final JdbcClient jdbc;
 
-    KnowledgeFileService(KnowledgeService knowledge, KnowledgeFileParser parser,
+    KnowledgeFileService(KnowledgeService knowledge, IsolatedFileParser parser,
                          KnowledgeObjectStore objects, TransactionTemplate transactions, TenantScope scope,
                          JdbcClient jdbc, KnowledgeFileScanner scanner) {
         this.scanner = scanner;

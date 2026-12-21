@@ -21,12 +21,10 @@ import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.poi.hwpf.HWPFDocument;
 import org.apache.poi.hwpf.usermodel.Range;
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Component;
 
-@Component
 class KnowledgeFileParser {
     static final int MAX_FILE_BYTES = 10 * 1024 * 1024;
-    private static final int MAX_TEXT = 1_000_000;
+    static final int MAX_TEXT = 1_000_000;
     private static final int MAX_PDF_PAGES = 250;
     private static final int MAX_WORD_XML = 16 * 1024 * 1024;
     private static final int MAX_EXPANDED_ARCHIVE = 32 * 1024 * 1024;
@@ -36,11 +34,30 @@ class KnowledgeFileParser {
 
     record Parsed(String mediaType, String text) {}
 
-    Parsed parse(String filename, byte[] bytes) {
+    static String extension(String filename) {
         if (filename == null || filename.length() > 255 || filename.indexOf('/') >= 0 || filename.indexOf('\\') >= 0
                 || filename.chars().anyMatch(Character::isISOControl) || filename.lastIndexOf('.') < 1) {
             throw ApiException.badRequest("INVALID_FILENAME", "A plain file name with an extension is required.");
         }
+        String extension = filename.substring(filename.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        mediaType(extension);
+        return extension;
+    }
+
+    static String mediaType(String extension) {
+        return switch (extension) {
+            case "txt" -> "text/plain";
+            case "md", "markdown" -> "text/markdown";
+            case "pdf" -> "application/pdf";
+            case "doc" -> "application/msword";
+            case "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            default -> throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_KNOWLEDGE_FILE",
+                    "Supported file types are PDF, DOC, DOCX, Markdown and TXT.");
+        };
+    }
+
+    Parsed parse(String filename, byte[] bytes) {
+        String extension = extension(filename);
         if (bytes.length > MAX_FILE_BYTES) {
             throw tooLarge();
         }
@@ -48,17 +65,13 @@ class KnowledgeFileParser {
             throw invalid();
         }
         try {
-            String extension = filename.substring(filename.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
-            Parsed result = switch (extension) {
-                case "txt" -> new Parsed("text/plain", utf8(bytes));
-                case "md", "markdown" -> new Parsed("text/markdown", utf8(bytes));
-                case "pdf" -> new Parsed("application/pdf", pdf(bytes));
-                case "doc" -> new Parsed("application/msword", doc(bytes));
-                case "docx" -> new Parsed("application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                        docx(bytes));
-                default -> throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_KNOWLEDGE_FILE",
-                        "Supported file types are PDF, DOC, DOCX, Markdown and TXT.");
-            };
+            var result = new Parsed(mediaType(extension), switch (extension) {
+                case "txt", "md", "markdown" -> utf8(bytes);
+                case "pdf" -> pdf(bytes);
+                case "doc" -> doc(bytes);
+                case "docx" -> docx(bytes);
+                default -> throw invalid();
+            });
             if (result.text().length() > MAX_TEXT) {
                 throw tooLarge();
             }
@@ -218,7 +231,7 @@ class KnowledgeFileParser {
                 "The uploaded file exceeds the file, expansion, page or text limit.");
     }
 
-    private static ApiException invalid() {
+    static ApiException invalid() {
         return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_KNOWLEDGE_FILE",
                 "The file is malformed, protected, empty or has no extractable text.");
     }

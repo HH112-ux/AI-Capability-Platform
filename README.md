@@ -152,7 +152,7 @@ curl -fsS "$app/knowledge/faq/answers" -H "$json" -d '{"question":"退款期限�
 curl -fsS "$app/admin/knowledge/faq/retrieval-evaluations" -H "$json" -d '{"samples":[{"query":"退款","expectedSourceKeys":["refund"]}]}'
 ```
 
-- 支持 PDF 文本层、DOC、DOCX、UTF-8 Markdown 和 TXT。原件上限 10 MiB，文本上限 100 万个 UTF-16 单元。原件按修订存入 PostgreSQL，下载时校验 SHA-256。当前同步解析仅供可信文件联调，上传前置扫描可选，尚无独立解析沙箱或 OCR。
+- 支持 PDF 文本层、DOC、DOCX、UTF-8 Markdown 和 TXT。原件上限 10 MiB，文本上限 100 万个 UTF-16 单元。原件按修订存入 PostgreSQL，下载时校验 SHA-256。上传前置扫描可选，解析默认在每个文件独立的子 JVM 中执行，也可启用下方隔离解析服务。当前仍为同步解析，不含 OCR 或历史文件重扫。
 - 文本和文件写入都支持 `?restricted=true`，在同一事务内设为仅写入者可读。省略时新文档在应用内共享，更新保留已有 ACL。管理者可 PUT `{"applicationWide":false,"readers":["subject-id"]}`，空名单撤销全部读取，恢复共享用 `{"applicationWide":true,"readers":[]}`。读取还需要 `knowledge.read`。撤权和删除立即影响后续列表、下载、检索和问答，不清除历史存储。
 - 写入和删除自动激活新代次。未变更修订复用片段和向量。手动切换需匹配预期代次，旧代次隐藏已过期修订。向量化需同时有 `knowledge.manage` 和 `knowledge.read`，每次最多处理 32 个可读片段，重复调用直到 `hasMore=false`。尚无向量时仍可检索。
 - 问答最多引用三份来源，`startOffset` 和 `endOffset` 为解析文本的 UTF-16 左闭右开区间。缺证返回 `INSUFFICIENT_EVIDENCE`。评测一次最多 20 个样本，返回 Recall@K、MRR@K、命中率和空结果率。
@@ -168,6 +168,15 @@ curl -fsS "$app/admin/knowledge/faq/retrieval-evaluations" -H "$json" -d '{"samp
 - 在安装 clamd 的 Linux 主机上，确认专用目录中存在 `clamd.ctl`，可通过 `CLAMD_SOCKET_DIRECTORY` 指定该目录。运行 `docker compose -f compose.yaml -f compose.clamd.yaml up -d --build`。覆盖配置只给 API 挂载目录，不安装扫描引擎或更新特征库。
 - `PLATFORM_KNOWLEDGE_SCAN_TIMEOUT` 默认 10 秒，范围 1 毫秒到 2 分钟。`PLATFORM_KNOWLEDGE_SCAN_CONCURRENCY` 默认 4，范围 1 到 32。请核对扫描服务的上传与解压限制，保证覆盖允许的文件范围。
 - 命中时返回 422 `FILE_REJECTED`。容量不足返回 503 `FILE_SCAN_BUSY`。无连接、超时或响应不完整返回 503 `FILE_SCAN_UNAVAILABLE`。以上情况均不进入解析或知识索引。
+
+### 隔离解析服务
+
+默认 `PLATFORM_KNOWLEDGE_PARSER_SOCKET` 为空，API 为每个文件启动一个独立的 `--parse-once` 子 JVM，限制堆、直接内存和可用 CPU，关闭性能数据与日志输出，清空子进程环境并在完成后回收进程。解析失败、超时或子进程异常退出不会复用该进程，也不会写入原件或知识索引。
+
+- 直接运行 JAR 时可通过 `PLATFORM_KNOWLEDGE_PARSER_TIMEOUT` 调整超时（默认 15 秒，范围 100 毫秒到 2 分钟），通过 `PLATFORM_KNOWLEDGE_PARSER_CONCURRENCY` 调整并发（默认 2，范围 1 到 8），通过 `PLATFORM_KNOWLEDGE_PARSER_HEAP_MB` 调整子 JVM 堆上限（默认 192 MiB，范围 64 到 512 MiB）。设置非空的 `PLATFORM_KNOWLEDGE_PARSER_SOCKET` 时，子 JVM 切换为通过绝对路径 Unix 套接字连接解析服务。
+- 解析服务入口为同一 JAR 的 `--parser-server`。`docker compose -f compose.yaml -f compose.parser.yaml up -d --build` 会启动无网络、非 root、只读根文件系统、丢弃全部 Linux 能力并设置 CPU、内存与 PID 上限的 `parser` 容器。API 通过私有卷只读连接服务，并等待套接字健康后启动；该服务内部仍为每个文件启动独立子 JVM，默认最多同时解析 2 个文件。与扫描覆盖配置叠加时使用 `docker compose -f compose.yaml -f compose.parser.yaml -f compose.clamd.yaml up -d --build`。
+- 格式错误仍返回 422 `INVALID_KNOWLEDGE_FILE`，内容超限返回 413 `KNOWLEDGE_FILE_TOO_LARGE`。并发已满返回 503 `PARSER_BUSY`，超过时限返回 503 `PARSER_TIMEOUT`，连接、协议、启动或退出异常返回 503 `PARSER_UNAVAILABLE`。解析器可用性不阻断非文件接口，`/actuator/health` 保持 `UP`。镜像构建后可运行 `python3 dev/check-parser.py <镜像名>`，在临时项目、随机口令和独立卷中验证错误文件、解析器停机、无写入、健康状态与重启恢复，脚本退出时清理资源。
+- 子 JVM 模式只提供 JVM 资源限制和环境清理。Compose 配置增加了容器网络、用户、文件系统、能力与资源隔离，但每个子进程仍共享解析容器命名空间，未提供针对单文件的独立内核沙箱。正式上线还应由部署平台配置 seccomp/AppArmor、只读文件系统、默认拒绝的出站网络及 cgroup 限额，并验收真实恶意文件样本、容量和恢复。当前未交付 OCR、异步解析队列或历史文件重扫。
 
 ### 对照评测
 
@@ -241,7 +250,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 ./mvnw clean verify
 ```
 
-集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描。本地 Colima 上最近一次结果为 48 项测试全部通过，其中 34 项 PostgreSQL 集成测试、14 项单元测试。
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描，另有文件扫描、子进程隔离、协议异常、并发上限和 Unix 套接字专项。本地 Colima 上最近一次历史全量结果对应 `3a77723`，为 48 项测试全部通过，其中 34 项 PostgreSQL 集成测试、14 项单元测试；后续分支专项结果记录在[工程进度](docs/progress.md)，未用旧结果覆盖新改动。
 
 打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
 
@@ -252,6 +261,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 - 已交付租户、应用与能力绑定额度预留和结算、追加账本、迟到回执核对、PostgreSQL RLS 和分离的迁移账号。
 - 已交付应用隔离的版本化评测集、评测运行快照、独立评测 Worker、逐样本输出校验、加权得分、最低分发布资格判断和候选绑定 promote 门禁。
 - 已交付应用隔离的知识空间、文件修订、增量切块、文档授权、混合检索、融合重排、引用问答与检索评测、删除后失效和索引切换并发保护。
+- 已交付文件上传、原件 SHA-256 校验、可选 clamd 扫描，以及每文件独立子 JVM 或受限解析容器的同步解析隔离。
 - 已交付版本化只读工具、HTTPS 主机白名单、输入输出 Schema 校验、幂等调用、响应上限和调用回执。
 - 已交付独立的工具提案、待审列表、审批回执、过期与停用检查、一次性决定及审计。
 - 已交付固定顺序工作流、能力版本与绑定修订固定、持久化步骤结果、租约恢复、截止时间扫描和取消接口。
