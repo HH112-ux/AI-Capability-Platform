@@ -16,6 +16,7 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 class EmbeddingClient {
 
+    static final int OLLAMA_DIMENSIONS = 768;
     static final int DIMENSIONS = 1536;
     private final EmbeddingProperties properties;
     private final ObjectMapper mapper;
@@ -35,18 +36,25 @@ class EmbeddingClient {
             throw ApiException.unavailable("EMBEDDING_DISABLED", "Embedding is disabled.");
         }
 
-        var body = mapper.createObjectNode().put("model", properties.model())
-                .put("dimensions", DIMENSIONS).put("encoding_format", "float");
+        boolean local = properties.mode() == EmbeddingProperties.Mode.OLLAMA;
+        var body = mapper.createObjectNode().put("model", properties.model());
         body.set("input", mapper.valueToTree(input));
-        var request = HttpRequest.newBuilder(properties.endpoint()).timeout(Duration.ofSeconds(30))
-                .header("Authorization", "Bearer " + properties.key()).header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
+        var builder = HttpRequest.newBuilder(properties.endpoint()).timeout(Duration.ofSeconds(30))
+                .header("Content-Type", "application/json");
+        if (local) {
+            body.put("truncate", false);
+        } else {
+            body.put("dimensions", DIMENSIONS).put("encoding_format", "float");
+            builder.header("Authorization", "Bearer " + properties.key());
+        }
+        var request = builder.POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
         try {
             var response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
             if (response.statusCode() != 200) {
                 throw ApiException.unavailable("EMBEDDING_UPSTREAM_ERROR", "The embedding provider rejected the request.");
             }
-            return decode(mapper.readTree(response.body()), input.size());
+            var result = mapper.readTree(response.body());
+            return local ? decodeOllama(result, input.size()) : decode(result, input.size());
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw ApiException.unavailable("EMBEDDING_INTERRUPTED", "Embedding was interrupted.");
@@ -65,21 +73,40 @@ class EmbeddingClient {
             var index = row.path("index");
             int i = index.asInt(-1);
             var embedding = row.path("embedding");
-            if (!index.isIntegralNumber() || !index.canConvertToInt() || i < 0 || i >= expected || rows[i] != null
-                    || !embedding.isArray() || embedding.size() != DIMENSIONS) {
+            if (!index.isIntegralNumber() || !index.canConvertToInt() || i < 0 || i >= expected || rows[i] != null) {
                 throw invalid();
             }
-            var vector = new float[DIMENSIONS];
-            int j = 0;
-            for (var value : embedding) {
-                if (!value.isNumber()) {
-                    throw invalid();
-                }
-                vector[j++] = value.floatValue();
-            }
-            rows[i] = normalize(vector);
+            rows[i] = vector(embedding, DIMENSIONS);
         }
         return List.of(rows);
+    }
+
+    static List<float[]> decodeOllama(JsonNode response, int expected) {
+        var embeddings = response.path("embeddings");
+        if (!embeddings.isArray() || embeddings.size() != expected) {
+            throw invalid();
+        }
+        var vectors = new java.util.ArrayList<float[]>(expected);
+        for (var embedding : embeddings) {
+            vectors.add(vector(embedding, OLLAMA_DIMENSIONS));
+        }
+        return vectors;
+    }
+
+    private static float[] vector(JsonNode embedding, int dimensions) {
+        if (!embedding.isArray() || embedding.size() != dimensions) {
+            throw invalid();
+        }
+        // Zero padding preserves cosine distance in the shared 1536-dimensional column.
+        var vector = new float[DIMENSIONS];
+        int j = 0;
+        for (var value : embedding) {
+            if (!value.isNumber()) {
+                throw invalid();
+            }
+            vector[j++] = value.floatValue();
+        }
+        return normalize(vector);
     }
 
     private static float[] stub(String text) {

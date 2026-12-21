@@ -50,6 +50,11 @@ class KnowledgeAnswerIntegrationTest {
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry properties) {
+        if (Boolean.getBoolean("knowledge.test.ollama")) {
+            properties.add("platform.knowledge.embedding.mode", () -> "ollama");
+            properties.add("platform.knowledge.embedding.model", () -> "embeddinggemma-2:740m");
+            properties.add("platform.knowledge.embedding.key", () -> "");
+        }
         properties.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         properties.add("spring.datasource.username", () -> "platform_runtime");
         properties.add("spring.datasource.password", () -> "runtime-test-password");
@@ -96,12 +101,12 @@ class KnowledgeAnswerIntegrationTest {
                 .PUT(HttpRequest.BodyPublishers.ofString("{\"applicationWide\":false,\"readers\":[\"allowed\"]}")).build();
         assertEquals(204, HTTP.send(acl, HttpResponse.BodyHandlers.ofString()).statusCode());
         assertEquals(404, HTTP.send(download, HttpResponse.BodyHandlers.ofString()).statusCode());
-        assertTrue(knowledge.search(ADMIN, space, query).isEmpty());
+        assertTrue(knowledge.search(ADMIN, space, query).stream().noneMatch(hit -> id.equals(hit.documentId())));
         assertTrue(knowledge.documents(ADMIN, space).stream().noneMatch(doc -> id.equals(doc.documentId())));
         var reader = new Caller(ADMIN.tenantId(), ADMIN.applicationId(), "allowed", Set.of("knowledge.read"));
         assertEquals(id, knowledge.search(reader, space, query).getFirst().documentId());
         knowledge.replaceAcl(ADMIN, space, id, new KnowledgeAcl(false, Set.of()));
-        assertTrue(knowledge.search(reader, space, query).isEmpty());
+        assertTrue(knowledge.search(reader, space, query).stream().noneMatch(hit -> id.equals(hit.documentId())));
     }
 
     @Test

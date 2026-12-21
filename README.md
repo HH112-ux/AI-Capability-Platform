@@ -115,6 +115,7 @@ curl -fsS "$app/admin/knowledge/faq/retrieval-evaluations" -H "$json" -d '{"samp
 - 文本和文件写入都支持 `?restricted=true`，在同一事务内设为仅写入者可读。省略时新文档在应用内共享，更新保留已有 ACL。管理者可 PUT `{"applicationWide":false,"readers":["subject-id"]}`，空名单撤销全部读取，恢复共享用 `{"applicationWide":true,"readers":[]}`。读取还需要 `knowledge.read`。撤权和删除立即影响后续列表、下载、检索和问答，不清除历史存储。
 - 写入和删除自动激活新代次。未变更修订复用片段和向量。手动切换需匹配预期代次，旧代次隐藏已过期修订。向量化需同时有 `knowledge.manage` 和 `knowledge.read`，每次最多处理 32 个可读片段，重复调用直到 `hasMore=false`。尚无向量时仍可检索。
 - 问答最多引用三份来源，`startOffset` 和 `endOffset` 为解析文本的 UTF-16 左闭右开区间。缺证返回 `INSUFFICIENT_EVIDENCE`。评测一次最多 20 个样本，返回 Recall@K、MRR@K、命中率和空结果率。
+- 本机 Ollama 可与 API 的 Java 进程在同一主机直接联调。设置 `PLATFORM_KNOWLEDGE_EMBEDDING_MODE=ollama` 和 `PLATFORM_KNOWLEDGE_EMBEDDING_MODEL=embeddinggemma-2:740m`，保持向量密钥为空。固定访问 `http://127.0.0.1:11434/api/embed`，容器内回环地址无法访问宿主机。仅接受 768 维输出，补零至 1536 维再归一化，按模型名隔离。安装模型后可运行 `./mvnw -Dknowledge.test.ollama=true -Dtest=KnowledgeAnswerIntegrationTest test`，也可叠加下方扩展镜像参数。
 - OpenAI 兼容向量服务需设置 `PLATFORM_KNOWLEDGE_EMBEDDING_MODE=openai` 及同前缀的 `MODEL`、`ENDPOINT`、`KEY`。仅向获批的 HTTPS 服务发送片段和查询，要求返回 1536 维向量。向量调用独立于聊天模型，不经过 Run 账本。
 - 普通 PostgreSQL 使用数组精确计算。启用 pgvector 时，在独立新环境使用带扩展的 PostgreSQL 18 镜像（Compose 变量 `PLATFORM_POSTGRES_IMAGE`），由数据库管理员在 V13 前执行 `CREATE EXTENSION vector WITH SCHEMA public`。V13 会创建 HNSW 表达式索引。扩展集成测试可执行 `./mvnw -Dknowledge.test.image=pgvector/pgvector:pg18 -Dtest=KnowledgeAnswerIntegrationTest test`。
 
@@ -179,7 +180,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 ./mvnw clean verify
 ```
 
-集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描。本地 Colima 上最近一次结果为 43 项测试全部通过，其中 34 项 PostgreSQL 集成测试、9 项单元测试。
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描。本地 Colima 上最近一次结果为 45 项测试全部通过，其中 34 项 PostgreSQL 集成测试、11 项单元测试。
 
 打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
 

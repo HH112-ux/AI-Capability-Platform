@@ -5,7 +5,7 @@
 | 阶段 | 分支 | 进度与验收 |
 |---|---|---|
 | v0.1 内部联调 | codex/v0.1-integration | f2223d8，33 项全通过。独立 API 和 Worker 验证了默认参数、审批重放和重启后只执行一次 |
-| v0.2 知识服务 | codex/v0.2-rag | V11–V13 已跑通，43 项全通过。隔离库复验审批恢复成功。继续验证 pgvector 和 Ollama 本地向量 |
+| v0.2 知识服务 | codex/v0.2-rag | V11–V13 已跑通，45 项全通过。隔离库复验审批恢复成功。Ollama embeddinggemma-2:740m 在 PostgreSQL 18.6 数组精确检索和 pgvector 0.8.4 路径各通过 3 项集成测试 |
 | v0.2 模型联调 | codex/v0.2-model-integration | 进行中。使用合成语料对照 DeepSeek V4 Flash 与本地 Qwen，核对生成、结构化字段证据和用量 |
 
 ## 后续验收顺序
