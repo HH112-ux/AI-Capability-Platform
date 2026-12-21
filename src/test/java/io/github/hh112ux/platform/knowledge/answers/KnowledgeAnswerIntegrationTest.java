@@ -14,6 +14,13 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Set;
 import java.util.UUID;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import io.github.hh112ux.platform.inference.LocalEvidenceSelector;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.knowledge.KnowledgeDocumentRequest;
@@ -223,7 +230,7 @@ class KnowledgeAnswerIntegrationTest {
         assertFalse(response.body().contains("shipment"));
         var data = mapper.readTree(response.body());
         assertFalse(data.path("embeddingModelId").asString("").isBlank());
-        for (String mode : java.util.List.of("lexical", "hybrid")) {
+        for (String mode : List.of("lexical", "hybrid")) {
             var result = data.path(mode);
             assertTrue(result.path("p95Millis").asDouble(-1) >= 0);
             var metrics = result.path("metrics");
@@ -231,6 +238,40 @@ class KnowledgeAnswerIntegrationTest {
             assertEquals(0.5, metrics.path("recallAtK").asDouble());
             assertEquals(0.5, metrics.path("mrrAtK").asDouble());
             assertEquals(2, metrics.path("results").size());
+        }
+    }
+
+    @Test
+    void committedRevocationDuringSelectionSuppressesTheInFlightAnswer() throws Exception {
+        String key = "revoke-" + UUID.randomUUID();
+        knowledge.createSpace(ADMIN, new KnowledgeSpaceRequest(key, "concurrent revocation"));
+        String quote = "退款期限为7天。";
+        var document = knowledge.upsertDocument(ADMIN, key, new KnowledgeDocumentRequest("terms", "Terms", "", quote));
+        var reader = new Caller(ADMIN.tenantId(), ADMIN.applicationId(), "reader", Set.of("knowledge.read"));
+        var started = new CountDownLatch(1);
+        var released = new CountDownLatch(1);
+        // Pause only inference. Search, permissions and both transactions use the real database.
+        var selector = mock(LocalEvidenceSelector.class);
+        when(selector.choose("退款", List.of(quote))).thenAnswer(invocation -> {
+            started.countDown();
+            assertTrue(released.await(10, TimeUnit.SECONDS));
+            return 1;
+        });
+        var service = new KnowledgeAnswerService(knowledge, selector);
+        var request = new KnowledgeAnswerRequest("退款", 5, true);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var running = executor.submit(() -> service.answer(reader, key, request));
+            try {
+                assertTrue(started.await(10, TimeUnit.SECONDS), "Reader did not reach evidence selection");
+                knowledge.replaceAcl(ADMIN, key, document.documentId(), new KnowledgeAcl(false, Set.of(ADMIN.subject())));
+            } finally {
+                released.countDown();
+            }
+            var result = running.get(10, TimeUnit.SECONDS);
+            assertEquals("INSUFFICIENT_EVIDENCE", result.outcome());
+            assertNull(result.answer());
+            assertTrue(result.citations().isEmpty());
+            assertEquals("COMPLETE", service.answer(ADMIN, key, new KnowledgeAnswerRequest("退款", 5, false)).outcome());
         }
     }
 
