@@ -7,7 +7,7 @@ import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties("platform.security")
-public record PlatformSecurityProperties(String mode, URI issuerUri,
+public record PlatformSecurityProperties(String mode, URI issuerUri, String audience,
         Map<String, DevelopmentApplication> developmentApplications) {
 
     public PlatformSecurityProperties {

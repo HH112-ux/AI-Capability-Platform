@@ -67,6 +67,7 @@ platform:
   security:
     mode: ${PLATFORM_SECURITY_MODE:development}
     issuer-uri: ${PLATFORM_SECURITY_ISSUER_URI:}
+    audience: ${PLATFORM_SECURITY_AUDIENCE:ai-capability-platform}
     development-applications:
       product-a:
         tenant-id: local-development-tenant

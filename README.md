@@ -44,6 +44,22 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 
 能力目录和管理员接口仅对相应应用 scope 开放。示例开发身份赋予 `product-a` 管理权限，`product-b` 只包含普通能力调用权限。
 
+## JWT 接入与排查
+
+在 API 进程设置 `PLATFORM_SECURITY_MODE=jwt`、`PLATFORM_SECURITY_ISSUER_URI` 和 `PLATFORM_SECURITY_AUDIENCE`。发行方需提供 OIDC 发现文档和签名公钥，使用 HTTPS，仅本机测试允许 HTTP 的 127.0.0.1。受众默认 `ai-capability-platform`，需与目标 IdP 为此 API 分配的值一致。启用新版前检查已有令牌是否包含该受众和过期时间。
+
+| 令牌字段 | 约束 |
+|---|---|
+| `iss`、`aud`、`exp` | 发行方匹配，受众包含配置值，令牌有过期时间且在有效期内 |
+| `tenant_id`、`app_id` | 非空字符串，各最多 128 个字符。两者必须对应已启用的租户和应用，应用必须匹配请求路径 |
+| `sub` | 非空主体，最多 256 个字符。三个身份字段均不允许通配符值 `*`、控制字符或首尾空白 |
+| `scope` 或 `scp` | 使用 Spring Security 的标准作用域映射，建议只发送一个字段 |
+| `platform_scopes` | 可选追加权限，接受空格分隔的字符串或字符串数组。由可信发行方授予 |
+
+业务接口使用 `Authorization: Bearer`。401 时检查签名、发行方、受众、有效期和身份字段。403 时检查应用路径、租户与应用启用状态、所需权限。知识列表和检索会过滤不可见内容，管理权限本身不授予文档读取权。审批要求同时具备 `tools.read` 和 `tools.review`，需要分人复核时由 IdP 分离提交和审批权限。
+
+可运行 `./mvnw -Dtest=JwtIsolationIntegrationTest test` 验证本机发现、签名令牌和隔离数据库。此测试不连接目标 IdP。切换生产环境前仍需验证实际令牌映射、公钥轮换和停用传播。
+
 ## HTTP 契约
 
 | 方法 | 路径 | 用途 |
@@ -156,7 +172,7 @@ curl -fsS "$app/admin/knowledge/faq/retrieval-comparisons" -H "$json" \
 ```bash
 curl -fsS http://localhost:8080/api/v1/apps/product-a/admin/tools \
   -H 'Content-Type: application/json' \
-  -d '{"toolKey":"ticket-review","name":"Review","effect":"PROPOSAL","endpoint":"stub://echo","inputSchema":"{\"type\":\"object\"}","outputSchema":"{\"type\":\"object\"}"}'
+  -d '{"toolKey":"ticket-review","name":"Review","effect":"PROPOSAL","endpoint":"stub://echo","inputSchema":"{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\"}","outputSchema":"{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\"}"}'
 ```
 
 在空库执行一次，确认返回 201 和上述默认值。重复注册会创建新版本。内部联调可用开发身份与离线桩验证接口、队列和审批恢复。上线前还需在目标环境验证 IdP 权限隔离、真实模型质量与成本、负载和故障恢复。

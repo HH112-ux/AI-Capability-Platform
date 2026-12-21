@@ -9,14 +9,24 @@ import io.github.hh112ux.platform.common.ApiException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
 public class CallerResolver {
 
     private final PlatformSecurityProperties properties;
 
-    public CallerResolver(PlatformSecurityProperties properties) {
+    private final TenantScope scope;
+    private final JdbcClient jdbc;
+    private final TransactionTemplate transactions;
+
+    public CallerResolver(PlatformSecurityProperties properties, TenantScope scope, JdbcClient jdbc,
+                          TransactionTemplate transactions) {
         this.properties = properties;
+        this.scope = scope;
+        this.jdbc = jdbc;
+        this.transactions = transactions;
     }
 
     public Caller require(String requestedApplication, Authentication authentication) {
@@ -56,12 +66,21 @@ public class CallerResolver {
             throw ApiException.forbidden("The verified token is not delegated to this application.");
         }
 
-        Set<String> scopes = jwtAuthentication.getAuthorities().stream()
-                .map(authority -> authority.getAuthority().replaceFirst("^SCOPE_", ""))
-                .collect(Collectors.toCollection(HashSet::new));
-        if (!scopes.contains("runs.read.all")) {
-            scopes.add("run_owner_only");
+        boolean active = transactions.execute(status -> {
+            scope.activate(tenantId, applicationId);
+            return jdbc.sql("""
+                    select exists(select 1 from platform_applications a join platform_tenants t using (tenant_id)
+                                  where a.tenant_id = :tenant and a.application_id = :app and a.active and t.active)
+                    """).param("tenant", tenantId).param("app", applicationId).query(Boolean.class).single();
+        });
+        if (!active) {
+            throw ApiException.forbidden("The verified token is not delegated to this application.");
         }
+        Set<String> scopes = jwtAuthentication.getAuthorities().stream()
+                .map(authority -> authority.getAuthority())
+                .filter(name -> name.startsWith("SCOPE_"))
+                .map(name -> name.substring("SCOPE_".length()))
+                .collect(Collectors.toCollection(HashSet::new));
         Object additionalScopes = jwt.getClaim("platform_scopes");
         if (additionalScopes instanceof String value) {
             Arrays.stream(value.split("\\s+")).filter(scope -> !scope.isBlank()).forEach(scopes::add);
@@ -71,6 +90,9 @@ public class CallerResolver {
                     scopes.add(scope);
                 }
             }
+        }
+        if (!scopes.contains("runs.read.all")) {
+            scopes.add("run_owner_only");
         }
         return new Caller(tenantId, applicationId, jwt.getSubject(), Set.copyOf(scopes));
     }
