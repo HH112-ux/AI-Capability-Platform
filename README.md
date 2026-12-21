@@ -5,7 +5,7 @@
 
 面向多个产品的 AI 能力中台首个可运行交付。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI OpenAI 适配器、预算账本、租约式 Worker、混合检索与引用问答、只读工具、工具提案审批和固定步骤工作流。
 
-项目处于 `0.1.0-SNAPSHOT` 预发布开发阶段。当前验证覆盖本地离线流程、隔离 PostgreSQL 集成测试及合成样本联调。隔离备份恢复、真实 `SIGTERM` Worker 排空和镜像级 SBOM 已有候选证据。目标 IdP、真实模型费用与质量、生产容量、生产级备份策略与目标语料质量验收尚未完成，详见[工程进度与下一步](docs/progress.md)和[发布候选验收与 Go/No-Go](docs/release-readiness.md)。
+项目处于 `0.1.0-SNAPSHOT` 预发布开发阶段。当前验证覆盖本地离线流程、隔离 PostgreSQL 集成测试及合成样本联调。v0.2 发布候选已合入 `main`，隔离备份恢复、真实 `SIGTERM` Worker 排空和镜像级 SBOM 均有可审计证据。目标 IdP、真实模型费用与质量、生产容量、生产级备份策略与目标语料质量验收尚未完成，详见[工程进度与下一步](docs/progress.md)和[发布候选验收与 Go/No-Go](docs/release-readiness.md)。
 
 [工程进度与下一步](docs/progress.md)
 
@@ -263,7 +263,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 ./mvnw clean verify
 ```
 
-集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描，另有文件扫描、子进程隔离、协议异常、并发上限和 Unix 套接字专项。候选分支 `codex/v0.2-release-candidate` 在 `0f3f319` 上完成集中全量验证，78 项测试全部通过，包括 48 项 PostgreSQL 集成测试和 30 项单元与专项测试。后续候选证据与未验证范围记录在[工程进度](docs/progress.md)，未用旧结果覆盖新改动。
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描，另有文件扫描、子进程隔离、协议异常、并发上限和 Unix 套接字专项。发布候选 `codex/v0.2-release-candidate` 在 `0f3f319` 上完成集中全量验证，78 项测试全部通过，包括 48 项 PostgreSQL 集成测试和 30 项单元与专项测试，交付提交 `a4b9db0` 已通过远端 CI 并合入 `main`。后续证据与未验证范围记录在[工程进度](docs/progress.md)，未用旧结果覆盖新改动。
 
 打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
 
@@ -280,7 +280,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 - 已交付固定顺序工作流、能力版本与绑定修订固定、持久化步骤结果、租约恢复、截止时间扫描和取消接口。
 - 模型执行当前由内建文本生成和结构化提取执行器处理。可通过配置选择离线桩、Spring AI OpenAI、DeepSeek 或本机 Ollama。
 - 版本发布只接受两个现有能力类型。执行计划随版本保存，首版执行仍使用对应的固定步骤实现。
-- 候选版本提供 Prometheus 告警规则、监控接入说明、发布与回滚手册、备份恢复脚本、真实 `SIGTERM` 演练与镜像级 SBOM。生产环境仍需完成目标 IdP、容量和监控平台接入验收。
+- 当前版本提供 Prometheus 告警规则、监控接入说明、发布与回滚手册、备份恢复脚本、真实 `SIGTERM` 演练与镜像级 SBOM。生产环境仍需完成目标 IdP、容量和监控平台接入验收。
 
 独立对象存储服务、异步解析、生成式问答、外部审批凭据核验与写入工具、分支及并行工作流、受限智能体、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。评测服务当前使用精确输出匹配和离线模型桩，人工评分、真实模型质量校准和自动灰度仍待后续阶段。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
 

@@ -24,4 +24,4 @@
 
 ### Verification
 
-- 开发分支按风险执行专项回归。候选分支已在 `0f3f319` 完成 78 项测试全量验证，并补充隔离解析、真实 `SIGTERM`、备份恢复、告警规则和镜像 SBOM 证据。目标 IdP、真实模型费用与质量、容量和生产监控接入状态以 `docs/progress.md` 与 `docs/release-readiness.md` 为准。
+- 开发分支按风险执行专项回归。发布候选已在 `0f3f319` 完成 78 项测试全量验证，并补充隔离解析、真实 `SIGTERM`、备份恢复、告警规则和镜像 SBOM 证据，交付提交 `a4b9db0` 已合入 `main`。目标 IdP、真实模型费用与质量、容量和生产监控接入状态以 `docs/progress.md` 与 `docs/release-readiness.md` 为准。
