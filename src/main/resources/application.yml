@@ -93,13 +93,17 @@ platform:
     default-model: ${PLATFORM_MODEL_NAME:gpt-4.1-mini}
     connect-timeout: PT5S
     request-timeout: PT90S
-    retry-attempts: 0
+    retry-attempts: ${PLATFORM_MODEL_RETRY_ATTEMPTS:2}
+    retry-backoff: ${PLATFORM_MODEL_RETRY_BACKOFF:250ms}
+    maximum-retry-backoff: ${PLATFORM_MODEL_MAXIMUM_RETRY_BACKOFF:5s}
+    fallback-model: ${PLATFORM_MODEL_FALLBACK_NAME:}
     maximum-response-characters: 120000
     maximum-concurrent-requests: 32
   billing:
     currency: ${PLATFORM_BILLING_CURRENCY:USD}
     input-microunits-per-million-tokens: ${PLATFORM_BILLING_INPUT_RATE:0}
     output-microunits-per-million-tokens: ${PLATFORM_BILLING_OUTPUT_RATE:0}
+    model-rates: ${PLATFORM_BILLING_MODEL_RATES:}
   runtime:
     run-timeout: PT5M
     lease-duration: PT30S

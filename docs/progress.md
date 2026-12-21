@@ -16,9 +16,15 @@
 | 仓库基础设施 | codex/repository-infrastructure | 基于 18ea8f2。MIT 许可证（版权 Caspian）、贡献与安全策略、变更记录、CI、依赖更新、问题与 PR 模板、代码所有者及编辑规范已完成；本地工作流、YAML、链接与敏感信息静态校验通过 |
 | 开源依赖证明 | codex/open-source-compliance | 基于 1b232e4。190 个 Maven 组件（18 直接、172 传递）生成 CycloneDX 1.6 SBOM、许可证清单与第三方声明；核对 3 处 BSD 映射、12 个复核项及 3 组嵌入组件，testcontainers 测试依赖中的内嵌许可冲突已明确标记。`--check` 重新解析并二次生成逐字节一致 |
 | v0.2 发布候选 | codex/v0.2-release-candidate | 交付提交 a4b9db0 已通过远端 CI 并快进合入 `main`。候选代码 0f3f319 完成 78 项全量测试与隔离演练，补充发布就绪判断、监控告警、发布回滚、备份恢复、真实 `SIGTERM` 和镜像级 SBOM。内部联调 GO，正式生产发布仍为 NO-GO |
+| v0.3 模型质量与成本 | codex/v0.3-model-readiness | 基于 `7a07d78`。补齐有界重试/退避/截止时间、同供应商 fallback、按模型费率、估算用量和低基数指标；新增检索/问答/能力/账单对账评测工具与自动门槛，并校验来源、干净提交、用量类型与账单币种，支持本地确认零费用的空账单对账。目标语料、真实账单与目标容量仍待验收 |
 
 ## 2026-12-21 变更与证据
 
+- v0.3 模型质量与成本工作流从 `7a07d78` 独立分支推进。关闭 SDK 内部重试，由 `ModelCallExecutor` 统一执行 0–3 次有界重试、指数退避、`Retry-After`、整体截止时间与按上游请求申请的并发槽，退避期间释放槽位；仅重试 408、425、429、5xx、超时和 I/O，永久错误及工具/审批等副作用动作不重试。`Retry-After` 秒数与 HTTP 日期统一封顶一天，避免异常响应头造成时长溢出。主模型耗尽后可显式使用同一供应商 allowlist 内的本地/云端 fallback，并保留一次逻辑 Attempt 提交标记。运行 `usage` 新增请求模型、实际模型、尝试/失败次数、fallback/degraded、failureCodes、pricingConfigured 和 providerRequestId；失败尝试、缺失 token 或缺少价格均标记 `estimated=true`。
+- 计费改为支持全局回退与按模型输入/输出费率，格式为 `model=inputRate/outputRate;...`，显式 `0/0` 表示已确认免费，模型名可包含冒号；绑定预留取文本/提取模型中的最高已配置费率。新增 `platform.model.*` 调用、耗时、token、费用、重试、fallback、容量拒绝和可用并发指标，标签不含租户、用户、Run、请求标识、提示词或正文。
+- 新增 `dev/check-model-readiness.py`，支持 JSON/JSONL 目标语料，聚合词项/混合检索 Recall@K、MRR、空结果率与 P50/P95/P99，带引用问答的覆盖/精确率/拒答/UTF-16 摘录完整性、UUID 与索引代次稳定性，结构化字段与原文依据，以及 Run token、估算费用、重试、降级和供应商账单对账。只有 `target` 语料同时具备非空来源与负责人声明、门槛、干净 Git 提交、零执行错误、稳定索引、严格用量类型、显式账单币种和完整对账时自动门槛才通过；本地 Ollama 仅在精确模型费率为 `0/0`、费用与用量均为确认零值时允许用同币种空账单声明对账。报告始终禁止将其视为生产发布授权。合成夹具 `dev/fixtures/model-readiness-smoke.json` 明确不属于目标验收。
+- 模型专项自动化覆盖重试状态分类、`Retry-After`、指数退避上限、整体 deadline、槽位释放、并发占满、中断、永久错误不 fallback、显式 fallback、缺失/未知/免费价格、估算标记、指标标签白名单、Spring 配置绑定和运行用量映射；Python 契约测试验证报告不包含令牌、查询、输入正文、回答或摘录，以及目标门槛在缺少账单、来源不合法、工作树不干净、账单缺少币种或引用标识无效时失败关闭。完整操作与目标验收清单见[模型质量、成本与可靠性准入证据](production-readiness/model-quality.md)。
+- 边界：本阶段未读取或写入任何真实密钥，也未声明完成目标语料、目标 DeepSeek/Ollama 质量对照、供应商账单逐笔核对、目标速率限制、容量或长稳验收。v0.2 两次合成模型调用仅证明协议互通；真实目标文档向云端模型发送前仍需数据外发授权。评测表的既有结构不包含 token/费用列，因此成本评测通过 Run API 收集；跨供应商 fallback 不在本阶段范围。
 - 发布候选集中在 `codex/v0.2-release-candidate` 上完成。被测代码 `0f3f319` 经 JDK 25 与 Colima 隔离 PostgreSQL 运行 `./mvnw -B -ntp clean verify`，78 项测试全部通过，其中 48 项 PostgreSQL 集成测试、30 项单元与专项测试，零失败、零错误、零跳过。完整判断与生产阻断项记录在[发布候选验收与 Go/No-Go](release-readiness.md)。交付提交 `a4b9db0` 的远端 CI 通过后，经明确合并授权以快进方式合入 `main`，尚未正式发布生产。合并前主线基线 `ff79d68` 的历史验收结果保持不变。
 - 候选镜像 `ai-capability-platform-rc-image:0f3f319` 为 Linux `arm64`，本地镜像 ID 为 `sha256:fe10ba7e7b0b6aebad3553de0e3b21f2df452a9818113465621260fda1e066d9`，应用 JAR SHA-256 为 `18fe3720e7e87b84224809985e33d9a0f7692aaad224ce9400d3ae7b5de6a6f4`。候选阶段只新增运维文档、演练脚本、Prometheus 规则和合规证据，未修改业务代码、数据库迁移或镜像输入。
 - 解析隔离候选复验通过。损坏 PDF 返回 422 且不写入知识索引；解析器停机后上传返回 503，API 健康保持 `UP` 且无文档写入；解析器恢复后可上传并检索。临时容器、网络、卷与端口已清理。真实恶意文件、病毒库、seccomp、AppArmor 与目标容量仍未验收。

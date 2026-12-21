@@ -59,13 +59,24 @@ public class RetrievalComparisonService {
         private final List<RetrievalEvaluation.SampleResult> scores = new ArrayList<>();
 
         Result finish(long revision, int topK) {
-            nanos.sort(Long::compare);
-            int rank = (int) Math.ceil(nanos.size() * 0.95);
+            List<Double> sampleLatencies = nanos.stream()
+                    .map(nanosValue -> nanosValue / 1_000_000.0).toList();
+            List<Long> sorted = new ArrayList<>(nanos);
+            sorted.sort(Long::compare);
+            int rank = (int) Math.ceil(sorted.size() * 0.95);
             return new Result(RetrievalEvaluation.summarize(revision, topK, scores),
-                    nanos.get(rank - 1) / 1_000_000.0);
+                    sorted.get(rank - 1) / 1_000_000.0, sampleLatencies);
         }
     }
 
-    public record Result(RetrievalEvaluation metrics, double p95Millis) {}
+    public record Result(RetrievalEvaluation metrics, double p95Millis, List<Double> sampleLatenciesMillis) {
+        public Result(RetrievalEvaluation metrics, double p95Millis) {
+            this(metrics, p95Millis, List.of());
+        }
+
+        public Result {
+            sampleLatenciesMillis = sampleLatenciesMillis == null ? List.of() : List.copyOf(sampleLatenciesMillis);
+        }
+    }
     public record Comparison(String embeddingModelId, Result lexical, Result hybrid) {}
 }

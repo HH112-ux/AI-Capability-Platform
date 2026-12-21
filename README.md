@@ -142,6 +142,10 @@ API 与 Worker 使用相同的模式和模型名。示例绑定初始为 `local-
 | deepseek | deepseek-v4-flash | 固定通过 HTTPS 调用 api.deepseek.com/chat/completions。只通过运行时秘密注入 PLATFORM_MODEL_API_KEY |
 | ollama | qwen3.5:9b-mlx | 固定访问 127.0.0.1:11434/api/chat，不附加密钥。Java 进程与 Ollama 在同一主机运行 |
 
+模型调用默认执行有界可靠性策略：`PLATFORM_MODEL_RETRY_ATTEMPTS` 默认 `2`（允许 `0–3`），`PLATFORM_MODEL_RETRY_BACKOFF` 默认 `250ms`，`PLATFORM_MODEL_MAXIMUM_RETRY_BACKOFF` 默认 `5s`。只重试 `408`、`425`、`429`、`5xx`、超时和 I/O 失败；退避遵守 `Retry-After` 和整个 Run 截止时间，等待时释放并发槽。`PLATFORM_MODEL_FALLBACK_NAME` 可指定同一供应商的备用模型，必须位于已发布 `allowedModels` 中；Ollama 拒绝云端模型，离线桩不允许 fallback。与参数错误、鉴权失败或其他永久失败一样，工具、审批和流程动作不会被重试。
+
+模型费率可覆盖全局输入/输出费率：`PLATFORM_BILLING_MODEL_RATES="deepseek-chat=140000/280000;qwen3.5:9b-mlx=0/0"`，数值单位为每百万 token 的货币 microunits，模型名应替换为实际发布名称。显式 `0/0` 表示已确认免费，未命中的模型回退到 `PLATFORM_BILLING_INPUT_RATE` / `PLATFORM_BILLING_OUTPUT_RATE`；无价格时 `pricingConfigured=false` 且 `estimated=true`。Run 的 `usage` 还会返回 `requestedModel`、`providerAttempts`、`failedProviderAttempts`、`fallbackUsed`、`degraded` 和 `failureCodes`，估算用量不能作为最终账单。
+
 在空库中分别向 `/api/v1/apps/product-a/admin/apps/product-a/capabilities/{capabilityId}/versions/1/activate` 提交下方 JSON，能力名为 `text-generation` 和 `structured-extraction`。云端联调时将两个模型字段都改为云端模型名。已有绑定须按实际修订设置 expectedRevision。
 
 ```json
@@ -200,7 +204,25 @@ curl -fsS "$app/admin/knowledge/faq/retrieval-comparisons" -H "$json" \
   -d '{"topK":5,"samples":[{"query":"退款期限","expectedSourceKeys":["refund"]}]}'
 ```
 
-`lexical` 与 `hybrid` 各返回 `metrics` 和 `p95Millis`。两条路径使用相同的权限、词项处理和重排规则，混合路径额外执行查询向量化和向量召回。按样本交替执行，耗时包含各自检索调用，不含权限覆盖预检与评测打分。最多 20 条样本的 P95 仅供联调参考。运行中空间代次或 ACL 变化须重新评测。响应不包含查询和文档原文，使用远程向量服务时查询仍会发送给该服务。
+`lexical` 与 `hybrid` 各返回 `metrics`、`p95Millis` 与按批次样本顺序排列的 `sampleLatenciesMillis`。两条路径使用相同的权限、词项处理和重排规则，混合路径额外执行查询向量化和向量召回。按样本交替执行，耗时包含各自检索调用，不含权限覆盖预检与评测打分。单次最多 20 条样本；运行中空间代次或 ACL 变化须重新评测。响应不包含查询和文档原文，使用远程向量服务时查询仍会发送给该服务。
+
+### 模型质量与成本评测
+
+`dev/check-model-readiness.py` 接受目标标注语料 JSON 或 JSONL，可用同一套分母比较 DeepSeek 与本地 Ollama，并生成不含查询、正文、回答原文、令牌或供应商请求 ID 的 `model-readiness.json` 与 `model-readiness.md`。检索部分覆盖词项/混合 Recall@K、MRR@K、命中率、空结果率和 P50/P95/P99；问答部分检查引用覆盖、精确率、拒答、UTF-16 偏移与标注摘录；能力部分检查字段值、原文依据区间、token、估算费用、重试和降级。
+
+语料必须声明 `classification` 为 `smoke`、`synthetic` 或 `target`。只有带来源与负责人声明、门槛、干净 Git 提交和完整对账的 `target` 语料才可能得到 `AUTOMATED_TARGET_GATE_PASSED`；该状态仍不授予生产发布权限。本地 Ollama 没有供应商请求标识，只有在精确模型费率配置为 `0/0`、费用与用量均为确认值且金额为零时，才可用同币种、空 `entries` 的账单声明完成零费用对账。示例与对账格式见[模型质量、成本与可靠性准入证据](docs/production-readiness/model-quality.md)。合成夹具 `dev/fixtures/model-readiness-smoke.json` 只用于契约测试：
+
+```bash
+python3 -m unittest -v dev/test_check_model_readiness.py
+python3 dev/check-model-readiness.py \
+  --corpus /secure/evaluation/target-corpus.json \
+  --space target-space --output-dir /secure/evaluation/report \
+  --token-file /run/secrets/readiness-token \
+  --provider-billing /secure/evaluation/provider-billing.json \
+  --require-target-gate
+```
+
+令牌只从权限受限文件读取，不写入命令行参数或报告；真实模型密钥仍只通过部署环境注入。当前仓库没有目标语料、真实账单和目标容量数据，P2 目标环境验收仍需外部输入。
 
 ### 工具与审批
 

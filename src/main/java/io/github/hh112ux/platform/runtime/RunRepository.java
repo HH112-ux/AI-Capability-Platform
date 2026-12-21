@@ -652,8 +652,7 @@ public class RunRepository {
     }
 
     private void reconcileReceipt(RunSnapshot snapshot, io.github.hh112ux.platform.inference.ModelGateway.Completion completion) {
-        Usage usage = new Usage(completion.model(), completion.inputTokens(), completion.outputTokens(),
-                completion.costMicrounits(), completion.usageEstimated(), snapshot.currency());
+        Usage usage = Usage.from(completion, snapshot.currency());
         int changed = jdbc.sql("update ai_runs set actual_cost = :cost, usage_json = cast(:usage as jsonb), " +
                         "estimated_cost = :estimated, updated_at = clock_timestamp() where run_id = :runId " +
                         "and status in ('FAILED', 'TIMED_OUT', 'CANCELLED') " +
@@ -783,10 +782,50 @@ public class RunRepository {
     }
 
     public record Usage(String model, long inputTokens, long outputTokens, long cost,
-                        boolean estimated, String currency) {
+                        boolean estimated, String currency, String requestedModel,
+                        boolean pricingConfigured, String providerRequestId, int providerAttempts,
+                        int failedProviderAttempts, boolean fallbackUsed, boolean degraded,
+                        List<String> failureCodes) {
+        public Usage(String model, long inputTokens, long outputTokens, long cost,
+                     boolean estimated, String currency) {
+            this(model, inputTokens, outputTokens, cost, estimated, currency, model, false, "",
+                    1, 0, false, false, List.of());
+        }
+
+        public Usage {
+            providerRequestId = providerRequestId == null ? "" : providerRequestId;
+            requestedModel = requestedModel == null ? model : requestedModel;
+            providerAttempts = Math.max(1, providerAttempts);
+            failedProviderAttempts = Math.max(0, failedProviderAttempts);
+            failureCodes = failureCodes == null ? List.of() : List.copyOf(failureCodes);
+        }
+
+        public static Usage from(io.github.hh112ux.platform.inference.ModelGateway.Completion completion,
+                                 String currency) {
+            return new Usage(completion.model(), completion.inputTokens(), completion.outputTokens(),
+                    completion.costMicrounits(), completion.usageEstimated(), currency,
+                    completion.requestedModel(), completion.pricingConfigured(), completion.providerRequestId(),
+                    completion.providerAttempts(), completion.failedProviderAttempts(), completion.fallbackUsed(),
+                    completion.degraded(), completion.failureCodes());
+        }
+
         public Map<String, Object> asMap() {
-            return Map.of("model", model, "inputTokens", inputTokens, "outputTokens", outputTokens,
-                    "costMicrounits", cost, "estimated", estimated, "currency", currency);
+            var usage = new java.util.LinkedHashMap<String, Object>();
+            usage.put("model", model);
+            usage.put("inputTokens", inputTokens);
+            usage.put("outputTokens", outputTokens);
+            usage.put("costMicrounits", cost);
+            usage.put("estimated", estimated);
+            usage.put("currency", currency);
+            usage.put("requestedModel", requestedModel);
+            usage.put("pricingConfigured", pricingConfigured);
+            usage.put("providerRequestId", providerRequestId);
+            usage.put("providerAttempts", providerAttempts);
+            usage.put("failedProviderAttempts", failedProviderAttempts);
+            usage.put("fallbackUsed", fallbackUsed);
+            usage.put("degraded", degraded);
+            usage.put("failureCodes", failureCodes);
+            return java.util.Collections.unmodifiableMap(usage);
         }
     }
 
