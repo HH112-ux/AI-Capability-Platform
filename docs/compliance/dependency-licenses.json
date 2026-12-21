@@ -7,7 +7,7 @@
     "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.3.0?type=jar",
     "license": "MIT"
   },
-  "snapshotTimestamp": "2026-12-21T04:32:24Z",
+  "snapshotTimestamp": "2026-12-21T06:14:16Z",
   "generator": {
     "sbom": "org.cyclonedx:cyclonedx-maven-plugin:2.9.3",
     "dependencyTree": "org.apache.maven.plugins:maven-dependency-plugin:3.11.0",
