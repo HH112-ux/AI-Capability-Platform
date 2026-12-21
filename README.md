@@ -138,6 +138,17 @@ curl -fsS "$app/admin/knowledge/faq/retrieval-evaluations" -H "$json" -d '{"samp
 - OpenAI 兼容向量服务需设置 `PLATFORM_KNOWLEDGE_EMBEDDING_MODE=openai` 及同前缀的 `MODEL`、`ENDPOINT`、`KEY`。仅向获批的 HTTPS 服务发送片段和查询，要求返回 1536 维向量。向量调用独立于聊天模型，不经过 Run 账本。
 - 普通 PostgreSQL 使用数组精确计算。启用 pgvector 时，在独立新环境使用带扩展的 PostgreSQL 18 镜像（Compose 变量 `PLATFORM_POSTGRES_IMAGE`），由数据库管理员在 V13 前执行 `CREATE EXTENSION vector WITH SCHEMA public`。V13 会创建 HNSW 表达式索引。扩展集成测试可执行 `./mvnw -Dknowledge.test.image=pgvector/pgvector:pg18 -Dtest=KnowledgeAnswerIntegrationTest test`。
 
+### 对照评测
+
+向 `POST /api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/retrieval-comparisons` 提交与单次评测相同的标注。需要知识管理与读取权限。先完成当前调用者可见片段的向量化，空索引、禁用向量或缺少向量时会返回 409。
+
+```bash
+curl -fsS "$app/admin/knowledge/faq/retrieval-comparisons" -H "$json" \
+  -d '{"topK":5,"samples":[{"query":"退款期限","expectedSourceKeys":["refund"]}]}'
+```
+
+`lexical` 与 `hybrid` 各返回 `metrics` 和 `p95Millis`。两条路径使用相同的权限、词项处理和重排规则，混合路径额外执行查询向量化和向量召回。按样本交替执行，耗时包含各自检索调用，不含权限覆盖预检与评测打分。最多 20 条样本的 P95 仅供联调参考。运行中空间代次或 ACL 变化须重新评测。响应不包含查询和文档原文，使用远程向量服务时查询仍会发送给该服务。
+
 ### 工具与审批
 
 注册时可省略或传 null 的字段有 `timeoutSeconds`（默认 30，范围 1–120）和 `maxResponseCharacters`（默认 120000，范围 1–1000000）。显式传 0、负数或越界值返回 HTTP 400。两个 Schema 字段均为 JSON 字符串。

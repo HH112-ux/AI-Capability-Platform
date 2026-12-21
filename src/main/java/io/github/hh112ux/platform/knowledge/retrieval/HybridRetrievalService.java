@@ -88,11 +88,39 @@ public class HybridRetrievalService {
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public List<KnowledgeSearchResult> search(Caller caller, String spaceKey, KnowledgeSearchRequest request) {
+        return search(caller, spaceKey, request, true);
+    }
+
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public List<KnowledgeSearchResult> lexical(Caller caller, String spaceKey, KnowledgeSearchRequest request) {
+        return search(caller, spaceKey, request, false);
+    }
+
+    @Transactional
+    public String requireCompleteIndex(Caller caller, String spaceKey) {
+        caller.require("knowledge.manage");
+        caller.require("knowledge.read");
+        UUID id = space(caller, spaceKey);
+        boolean complete = settings.mode() != EmbeddingProperties.Mode.DISABLED && jdbc.sql(VISIBLE + """
+                select count(*) > 0 and count(e.chunk_id) = count(*)
+                from visible v left join knowledge_chunk_embeddings e
+                  on e.chunk_id = v.chunk_id and e.model_id = :model
+                """).param("space", id).param("subject", caller.subject()).param("model", settings.modelId())
+                .query(Boolean.class).single();
+        if (!complete) {
+            throw ApiException.conflict("KNOWLEDGE_EMBEDDINGS_INCOMPLETE",
+                    "Comparison requires embeddings for all visible chunks in a non-empty index.");
+        }
+        return settings.modelId();
+    }
+
+    private List<KnowledgeSearchResult> search(Caller caller, String spaceKey, KnowledgeSearchRequest request,
+                                               boolean includeVectors) {
         caller.require("knowledge.read");
         var plan = transactions.execute(status -> {
             scope.activate(caller);
             UUID space = space(caller, spaceKey);
-            boolean ready = settings.mode() != EmbeddingProperties.Mode.DISABLED && jdbc.sql(VISIBLE + """
+            boolean ready = includeVectors && settings.mode() != EmbeddingProperties.Mode.DISABLED && jdbc.sql(VISIBLE + """
                     select exists(select 1 from visible v join knowledge_chunk_embeddings e on e.chunk_id = v.chunk_id
                                    where e.model_id = :model)
                     """)

@@ -201,6 +201,39 @@ class KnowledgeAnswerIntegrationTest {
         assertFalse(response.body().contains("policy"));
     }
 
+    @Test
+    void comparisonRequiresCompleteVisibleCoverageAndDoesNotReturnContent() throws Exception {
+        String key = "comparison-" + UUID.randomUUID();
+        var space = knowledge.createSpace(ADMIN, new KnowledgeSpaceRequest(key, "fixture"));
+        String path = "product-a/admin/knowledge/" + space.spaceKey() + "/retrieval-comparisons";
+        String body = """
+                {"topK":1,"samples":[{"query":"refund","expectedSourceKeys":["refund-policy"]},
+                    {"query":"refund","expectedSourceKeys":["another"]}]}
+                """;
+        assertEquals(403, post(path.replace("product-a", "product-b"), body).statusCode());
+        assertEquals(409, post(path, body).statusCode());
+        knowledge.upsertDocument(ADMIN, key, new KnowledgeDocumentRequest("refund-policy", "Terms", "", "refund"));
+        assertEquals(1, retrieval.index(ADMIN, key).inserted());
+        var extra = knowledge.upsertDocument(ADMIN, key, new KnowledgeDocumentRequest("other", "Other", "", "shipment"));
+        assertEquals(409, post(path, body).statusCode());
+        knowledge.replaceAcl(ADMIN, key, extra.documentId(), new KnowledgeAcl(false, Set.of()));
+        var response = post(path, body);
+        assertEquals(200, response.statusCode(), response.body());
+        assertFalse(response.body().contains("refund"));
+        assertFalse(response.body().contains("shipment"));
+        var data = mapper.readTree(response.body());
+        assertFalse(data.path("embeddingModelId").asString("").isBlank());
+        for (String mode : java.util.List.of("lexical", "hybrid")) {
+            var result = data.path(mode);
+            assertTrue(result.path("p95Millis").asDouble(-1) >= 0);
+            var metrics = result.path("metrics");
+            assertEquals(3, metrics.path("indexRevision").asInt());
+            assertEquals(0.5, metrics.path("recallAtK").asDouble());
+            assertEquals(0.5, metrics.path("mrrAtK").asDouble());
+            assertEquals(2, metrics.path("results").size());
+        }
+    }
+
     private HttpResponse<String> post(String path, String json) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/apps/" + path))
                 .header("Content-Type", "application/json")

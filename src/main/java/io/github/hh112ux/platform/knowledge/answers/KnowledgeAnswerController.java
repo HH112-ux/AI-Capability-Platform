@@ -14,8 +14,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class KnowledgeAnswerController {
     private final CallerResolver callers;
     private final KnowledgeAnswerService service;
+    private final RetrievalComparisonService comparisons;
 
-    public KnowledgeAnswerController(CallerResolver callers, KnowledgeAnswerService service) {
+    public KnowledgeAnswerController(CallerResolver callers, KnowledgeAnswerService service,
+                              RetrievalComparisonService comparisons) {
+        this.comparisons = comparisons;
         this.callers = callers;
         this.service = service;
     }
@@ -31,5 +34,11 @@ public class KnowledgeAnswerController {
                                         @Valid @RequestBody RetrievalEvaluationRequest request,
                                         Authentication authentication) {
         return service.evaluate(callers.require(applicationId, authentication), spaceKey, request);
+    }
+
+    @PostMapping("/admin/knowledge/{spaceKey}/retrieval-comparisons")
+    public RetrievalComparisonService.Comparison compare(@PathVariable String applicationId, @PathVariable String spaceKey,
+            @Valid @RequestBody RetrievalEvaluationRequest request, Authentication authentication) {
+        return comparisons.compare(callers.require(applicationId, authentication), spaceKey, request);
     }
 }

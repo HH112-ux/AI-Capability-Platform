@@ -14,6 +14,7 @@ import io.github.hh112ux.platform.common.ApiException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Repository
@@ -57,6 +58,7 @@ public class KnowledgeRepository {
         });
     }
 
+    @Transactional(readOnly = true)
     public Optional<KnowledgeSpaceView> space(Caller caller, String spaceKey) {
         tenantScope.activate(caller);
         return jdbc.sql("select s.space_id, s.space_key, s.description, coalesce(i.revision, 0) active_revision, s.created_at, s.updated_at "
