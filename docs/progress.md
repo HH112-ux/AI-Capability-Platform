@@ -16,9 +16,13 @@
 | 仓库基础设施 | codex/repository-infrastructure | 基于 18ea8f2。MIT 许可证（版权 Caspian）、贡献与安全策略、变更记录、CI、依赖更新、问题与 PR 模板、代码所有者及编辑规范已完成；本地工作流、YAML、链接与敏感信息静态校验通过 |
 | 开源依赖证明 | codex/open-source-compliance | 基于 1b232e4。190 个 Maven 组件（18 直接、172 传递）生成 CycloneDX 1.6 SBOM、许可证清单与第三方声明；核对 3 处 BSD 映射、12 个复核项及 3 组嵌入组件，testcontainers 测试依赖中的内嵌许可冲突已明确标记。`--check` 重新解析并二次生成逐字节一致 |
 | v0.2 发布候选 | codex/v0.2-release-candidate | 交付提交 a4b9db0 已通过远端 CI 并快进合入 `main`。候选代码 0f3f319 完成 78 项全量测试与隔离演练，补充发布就绪判断、监控告警、发布回滚、备份恢复、真实 `SIGTERM` 和镜像级 SBOM。内部联调 GO，正式生产发布仍为 NO-GO |
+| v0.3 身份与权限 | codex/v0.3-idp-access | 基于 `main` 的 7a07d78。代码提交 46496cc 在 JDK 25 与隔离 PostgreSQL 18.6 上通过 84 项全量测试，身份与权限专项 15 项。交付 V15 追加式个人访问决定、管理 API 与审计、JWT `iat` 校验、SSE 断流，以及 Run、工作流、评测 Worker 在线复核。目标 IdP 与真实撤权事件传播待验收，P1 未关闭 |
 
 ## 2026-12-21 变更与证据
 
+- v0.3 身份与权限阶段以 `7a07d78` 为基线在 `codex/v0.3-idp-access` 独立开发。V15 新增 `platform_subject_access_decisions` 追加表，启用并强制 PostgreSQL 行级安全，运行账号仅可查询和插入。新增 `platform.access.manage` 权限下的个人撤权/恢复接口与 `SUBJECT_ACCESS_REVOKED`、`SUBJECT_ACCESS_RESTORED` 审计事件。JWT 现在要求有效 `iat`，API 403、SSE 断流和恢复后旧凭据/旧任务隔离均接入最新访问决定。
+- Worker 在线复核覆盖 Run 模型提交前、工作流创建审批提案或提交子 Run 前、评测每次模型调用前。撤权后对应任务以 `SUBJECT_ACCESS_REVOKED` 结束。恢复后，恢复前创建的排队任务以 `SUBJECT_ACCESS_STALE` 结束，不重新激活。已领取 Run 的未提交尝试标为 `INTERRUPTED` 并释放预算。已经发出的外部调用仍无法撤回，且目标 IdP 的事件同步适配器、真实传播时延、密钥缓存周期和生产时钟条件尚未验收。
+- 身份权限专项 `JwtIsolationIntegrationTest` 15 项通过，覆盖签名、受众、过期时间、`iat` 缺失/超前/倒置、公钥轮换、租户与应用停用、个人撤权 API/SSE/审计、恢复后旧令牌与旧任务、审批人撤权、跨租户/应用隔离、工作流审批与子 Run 入口复核以及评测 Worker 复核。被测代码提交 `46496cc` 执行 `./mvnw -B -ntp clean verify`，84 项全部通过，零失败、零错误、零跳过。尚未连接真实 IdP，也未执行生产环境流量验证。完整准入清单记录在[身份、权限与在线撤权](production-readiness/identity-access.md)，P1 继续保持打开。
 - 发布候选集中在 `codex/v0.2-release-candidate` 上完成。被测代码 `0f3f319` 经 JDK 25 与 Colima 隔离 PostgreSQL 运行 `./mvnw -B -ntp clean verify`，78 项测试全部通过，其中 48 项 PostgreSQL 集成测试、30 项单元与专项测试，零失败、零错误、零跳过。完整判断与生产阻断项记录在[发布候选验收与 Go/No-Go](release-readiness.md)。交付提交 `a4b9db0` 的远端 CI 通过后，经明确合并授权以快进方式合入 `main`，尚未正式发布生产。合并前主线基线 `ff79d68` 的历史验收结果保持不变。
 - 候选镜像 `ai-capability-platform-rc-image:0f3f319` 为 Linux `arm64`，本地镜像 ID 为 `sha256:fe10ba7e7b0b6aebad3553de0e3b21f2df452a9818113465621260fda1e066d9`，应用 JAR SHA-256 为 `18fe3720e7e87b84224809985e33d9a0f7692aaad224ce9400d3ae7b5de6a6f4`。候选阶段只新增运维文档、演练脚本、Prometheus 规则和合规证据，未修改业务代码、数据库迁移或镜像输入。
 - 解析隔离候选复验通过。损坏 PDF 返回 422 且不写入知识索引；解析器停机后上传返回 503，API 健康保持 `UP` 且无文档写入；解析器恢复后可上传并检索。临时容器、网络、卷与端口已清理。真实恶意文件、病毒库、seccomp、AppArmor 与目标容量仍未验收。
@@ -68,7 +72,8 @@
 
 ## 后续验收顺序
 
-1. 以已合入 `main` 的 v0.2 交付提交 `a4b9db0` 为基线，后续版本和功能开发分别创建独立分支。任何后续代码或配置变化都需要重新绑定提交并执行相应验证。
-2. 开启下一阶段生产准入，关闭[发布候选验收与 Go/No-Go](release-readiness.md)中的 P1 至 P8。优先对接目标 IdP，使用目标产品标注数据比较词项与混合检索的 Recall@K、MRR、空结果率和延迟，并完成模型费用与质量核对。
-3. 在目标环境完成容量、长稳与故障注入，接入生产监控和告警路由，建立包含 WAL/PITR、异地保存与定期恢复演练的备份策略。
-4. 完成真实 clamd 特征库与恶意文件、seccomp/AppArmor、生产配置失败保护、正式版本确定、新鲜漏洞扫描、镜像签名和不可变摘要发布。全部通过后再申请正式生产发布。
+1. 保持已验证的 `main` 基线 `7a07d78` 不变，v0.3 各工作流在独立分支推进，阶段完成后分别提交、推送并核对远端。任何代码或配置变化都重新绑定提交和验证结果。
+2. 在 `codex/v0.3-idp-access` 已完成的本地权限硬化基础上，补齐目标 IdP 参数、真实撤权事件同步和生产传播验收，关闭 P1。
+3. 并行推进模型与检索目标标注评测、费用对账、限流与降级，关闭 P2；推进 Worker 队列与租约指标、生产配置失败保护、容量长稳与告警值班演练，关闭 P3、P4 和 P7。
+4. 并行推进 WAL/PITR、异地加密备份与 pgvector 恢复，以及真实 clamd、恶意样本、seccomp/AppArmor 和资源耗尽验证，关闭 P5、P6。
+5. 完成正式版本、新鲜漏洞扫描、镜像签名、不可变摘要和未知许可证项复核，关闭 P8。最终发布候选重新通过全量 `clean verify` 与隔离演练，经明确发布授权后再发布生产版本。
