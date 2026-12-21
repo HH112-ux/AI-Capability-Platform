@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import io.github.hh112ux.platform.access.ApplicationAccess;
 import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.access.TenantScope;
 import io.github.hh112ux.platform.catalog.CapabilityRepository;
@@ -27,6 +28,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class WorkflowService {
+    private final ApplicationAccess access;
 
     private final WorkflowRepository repository;
     private final CapabilityRepository capabilities;
@@ -42,7 +44,9 @@ public class WorkflowService {
     public WorkflowService(WorkflowRepository repository, CapabilityRepository capabilities,
                            RunService runs, JsonSchemaService schemas, ObjectMapper mapper,
                            TransactionTemplate transactions, WorkflowProperties properties,
-                           TenantScope tenantScope, ToolRepository tools, ToolProposalService proposals) {
+                           TenantScope tenantScope, ToolRepository tools, ToolProposalService proposals,
+                         ApplicationAccess access) {
+        this.access = access;
         this.tools = tools;
         this.proposals = proposals;
         this.repository = repository;
@@ -174,6 +178,7 @@ public class WorkflowService {
                 var author = new Caller(snapshot.tenantId(), snapshot.applicationId(), snapshot.submittedBy(),
                         Set.of("tools.propose"));
                 transactions.executeWithoutResult(status -> {
+                    access.requireActive(work.tenantId(), work.applicationId());
                     var proposal = proposals.createForStep(author, gate.toolKey(), gate.toolVersion(),
                             new ToolProposalRequest(gate.target(), input, gate.ttlSeconds()),
                             snapshot.workflowRunId(), step.stepKey());
@@ -183,6 +188,7 @@ public class WorkflowService {
             }
             // Losing the workflow lease must also roll back child admission and its budget reservation.
             RunSnapshot current = transactions.execute(status -> {
+                access.requireActive(work.tenantId(), work.applicationId());
                 if (step.approval() != null) {
                     requireApprovedInput(worker, snapshot, step, input);
                 }

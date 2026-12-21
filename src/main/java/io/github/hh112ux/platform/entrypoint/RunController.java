@@ -67,6 +67,9 @@ public class RunController {
         URI events = uri(applicationId, "/runs/" + runId + "/events");
         if (request.mode() == io.github.hh112ux.platform.runtime.RunMode.SYNC) {
             RunSnapshot settled = await(caller, runId, properties.synchronousWait());
+            if (!callerResolver.stillAllowed(caller)) {
+                throw ApiException.forbidden("The authorization expired during the synchronous wait.");
+            }
             if (settled.status().terminal()) {
                 return ResponseEntity.ok().location(location).body(service.response(settled));
             }
@@ -106,22 +109,37 @@ public class RunController {
         Caller caller = callerResolver.require(applicationId, authentication);
         List<RunEvent> firstPage = service.events(caller, runId, lastEventId);
         SseEmitter emitter = new SseEmitter(Duration.ofMinutes(5).toMillis());
-        executor.submit(() -> streamEvents(caller, runId, lastEventId, firstPage, emitter));
+        var connected = new java.util.concurrent.atomic.AtomicBoolean(true);
+        emitter.onCompletion(() -> connected.set(false));
+        emitter.onTimeout(() -> connected.set(false));
+        emitter.onError(error -> connected.set(false));
+        executor.submit(() -> streamEvents(caller, runId, lastEventId, firstPage, emitter, connected));
         return emitter;
     }
 
-    private void streamEvents(Caller caller, UUID runId, long lastEventId, List<RunEvent> events, SseEmitter emitter) {
+    private void streamEvents(Caller caller, UUID runId, long lastEventId, List<RunEvent> events,
+                              SseEmitter emitter, java.util.concurrent.atomic.AtomicBoolean connected) {
         long cursor = lastEventId;
         try {
-            while (!Thread.currentThread().isInterrupted()) {
+            while (connected.get() && !Thread.currentThread().isInterrupted()) {
+                if (!callerResolver.stillAllowed(caller)) {
+                    emitter.complete();
+                    return;
+                }
                 for (RunEvent event : events) {
+                    if (caller.expired() || !connected.get()) {
+                        emitter.complete();
+                        return;
+                    }
                     cursor = event.sequence();
                     emitter.send(SseEmitter.event().id(Long.toString(event.sequence()))
                             .name(event.type()).data(event.data()));
                 }
                 RunSnapshot snapshot = service.get(caller, runId);
                 if (snapshot.status().terminal() && cursor >= snapshot.lastEventId()) {
-                    emitter.send(SseEmitter.event().name("snapshot").data(service.response(snapshot)));
+                    if (connected.get() && callerResolver.stillAllowed(caller)) {
+                        emitter.send(SseEmitter.event().name("snapshot").data(service.response(snapshot)));
+                    }
                     emitter.complete();
                     return;
                 }

@@ -3,6 +3,7 @@ package io.github.hh112ux.platform;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -812,6 +813,57 @@ class PlatformRuntimeIntegrationTests {
         assertEquals(0, countRuns("workflow-" + started.workflowRunId() + "-1"));
         assertTrue(workflowRepository.claim("idle-worker", 30).isEmpty());
         return waiting;
+    }
+
+    @Test
+    void disabledApplicationCannotResumeAnApprovedStep() {
+        var waiting = awaitReview(registerProposalTool(), 900);
+        var proposal = proposals.get(workflowReviewer, waiting.currentProposalId());
+        proposals.decide(workflowReviewer, proposal.proposalId(),
+                new ToolDecisionRequest(Decision.APPROVED, proposal.requestHash()));
+        var work = workflowRepository.claim("resume-after-disable", 30).orElseThrow();
+        try {
+            setApplicationActive(false);
+            workflows.execute(work);
+        } finally {
+            setApplicationActive(true);
+        }
+        var stopped = workflows.getRun(workflowAuthor, waiting.workflowRunId());
+        assertEquals("FAILED", stopped.status());
+        assertEquals("APPLICATION_INACTIVE", stopped.errorCode());
+        assertNull(stopped.currentRunId());
+        assertEquals(0, countRuns("workflow-" + waiting.workflowRunId() + "-1"));
+    }
+
+    @Test
+    void disabledApplicationCannotProduceAPassingEvaluation() {
+        var caller = callerWithRunRead();
+        var dataset = evaluations.createDataset(caller, new EvaluationDatasetRequest(
+                "access-" + UUID.randomUUID(), "access", List.of(
+                new io.github.hh112ux.platform.evaluation.EvaluationCaseRequest(
+                        mapper.createObjectNode().put("text", "check"),
+                        mapper.createObjectNode().put("text", "离线模型桩已收到请求：check"), "COMPLETE", 1))));
+        var run = evaluations.start(caller, new EvaluationRunRequest(dataset.datasetKey(), 1,
+                "text-generation", 1, 0.8, 60));
+        var work = evaluationRepository.claim("disabled-evaluation", 30).orElseThrow();
+        try {
+            setApplicationActive(false);
+            evaluations.execute(work, "disabled-evaluation");
+        } finally {
+            setApplicationActive(true);
+        }
+        var stopped = evaluations.get(caller, run.evaluationRunId());
+        assertEquals("FAILED", stopped.status());
+        assertEquals("APPLICATION_INACTIVE", stopped.errorCode());
+        assertFalse(stopped.eligible());
+        assertTrue(evaluations.results(caller, run.evaluationRunId()).isEmpty());
+    }
+
+    private void setApplicationActive(boolean active) {
+        int changed = scoped(() -> jdbc.sql("update platform_applications set active = :active "
+                + "where tenant_id = :tenant and application_id = 'product-a'")
+                .param("tenant", TENANT).param("active", active).update());
+        assertEquals(1, changed);
     }
 
     @Test

@@ -107,8 +107,13 @@ public class WorkflowController {
         try {
             while (connected.get()) {
                 var events = service.events(caller, workflowRunId, cursor);
+                if (!callerResolver.stillAllowed(caller)) {
+                    emitter.complete();
+                    return;
+                }
                 for (var event : events) {
-                    if (!connected.get()) {
+                    if (caller.expired() || !connected.get()) {
+                        emitter.complete();
                         return;
                     }
                     cursor = event.sequence();
@@ -123,7 +128,9 @@ public class WorkflowController {
                         continue;
                     }
                     if (snapshot.completedAt() != null) {
-                        emitter.send(SseEmitter.event().name("snapshot").data(snapshot));
+                        if (callerResolver.stillAllowed(caller)) {
+                            emitter.send(SseEmitter.event().name("snapshot").data(snapshot));
+                        }
                         emitter.complete();
                         return;
                     }

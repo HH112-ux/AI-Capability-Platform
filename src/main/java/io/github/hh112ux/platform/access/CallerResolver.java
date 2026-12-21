@@ -9,24 +9,22 @@ import io.github.hh112ux.platform.common.ApiException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
 public class CallerResolver {
 
     private final PlatformSecurityProperties properties;
 
-    private final TenantScope scope;
-    private final JdbcClient jdbc;
-    private final TransactionTemplate transactions;
+    private final ApplicationAccess access;
 
-    public CallerResolver(PlatformSecurityProperties properties, TenantScope scope, JdbcClient jdbc,
-                          TransactionTemplate transactions) {
+    public CallerResolver(PlatformSecurityProperties properties, ApplicationAccess access) {
         this.properties = properties;
-        this.scope = scope;
-        this.jdbc = jdbc;
-        this.transactions = transactions;
+        this.access = access;
+    }
+
+    public boolean stillAllowed(Caller caller) {
+        return properties.development() || (caller.expiresAt() != null && !caller.expired()
+                && access.active(caller.tenantId(), caller.applicationId()));
     }
 
     public Caller require(String requestedApplication, Authentication authentication) {
@@ -66,14 +64,7 @@ public class CallerResolver {
             throw ApiException.forbidden("The verified token is not delegated to this application.");
         }
 
-        boolean active = transactions.execute(status -> {
-            scope.activate(tenantId, applicationId);
-            return jdbc.sql("""
-                    select exists(select 1 from platform_applications a join platform_tenants t using (tenant_id)
-                                  where a.tenant_id = :tenant and a.application_id = :app and a.active and t.active)
-                    """).param("tenant", tenantId).param("app", applicationId).query(Boolean.class).single();
-        });
-        if (!active) {
+        if (!access.active(tenantId, applicationId)) {
             throw ApiException.forbidden("The verified token is not delegated to this application.");
         }
         Set<String> scopes = jwtAuthentication.getAuthorities().stream()
@@ -94,6 +85,6 @@ public class CallerResolver {
         if (!scopes.contains("runs.read.all")) {
             scopes.add("run_owner_only");
         }
-        return new Caller(tenantId, applicationId, jwt.getSubject(), Set.copyOf(scopes));
+        return new Caller(tenantId, applicationId, jwt.getSubject(), Set.copyOf(scopes), jwt.getExpiresAt());
     }
 }

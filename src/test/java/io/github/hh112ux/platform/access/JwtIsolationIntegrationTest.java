@@ -48,7 +48,7 @@ class JwtIsolationIntegrationTest {
     private static final String SPACES = APP + "knowledge/spaces";
     private static HttpServer provider;
     private static String issuer;
-    private static RSAKey key;
+    private static volatile RSAKey key;
 
     @Container
     static final PostgreSQLContainer DB = new PostgreSQLContainer("postgres:18.6")
@@ -60,10 +60,10 @@ class JwtIsolationIntegrationTest {
         key = new RSAKeyGenerator(2048).keyID("fixture").generate();
         provider = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         issuer = "http://127.0.0.1:" + provider.getAddress().getPort();
-        json("/.well-known/openid-configuration", """
+        json("/.well-known/openid-configuration", () -> """
                 {"issuer":"%s","jwks_uri":"%s/keys","id_token_signing_alg_values_supported":["RS256"]}
                 """.formatted(issuer, issuer));
-        json("/keys", new JWKSet(key.toPublicJWK()).toString());
+        json("/keys", () -> new JWKSet(key.toPublicJWK()).toString());
         provider.start();
         properties.add("platform.security.issuer-uri", () -> issuer);
         properties.add("spring.datasource.url", DB::getJdbcUrl);
@@ -75,10 +75,10 @@ class JwtIsolationIntegrationTest {
         properties.add("spring.flyway.schemas", () -> "public");
     }
 
-    private static void json(String path, String body) {
+    private static void json(String path, java.util.function.Supplier<String> body) {
         provider.createContext(path, exchange -> {
             try (exchange) {
-                byte[] data = body.getBytes(StandardCharsets.UTF_8);
+                byte[] data = body.get().getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().set("Content-Type", "application/json");
                 exchange.sendResponseHeaders(200, data.length);
                 exchange.getResponseBody().write(data);
@@ -116,6 +116,90 @@ class JwtIsolationIntegrationTest {
         var response = HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(expected, response.statusCode(), path);
         return response.body();
+    }
+
+    @Test
+    void refreshesSigningKeysOnRotationAndRejectsRetiredKeyAfterRefresh() throws Exception {
+        var original = token(claims("reader", "knowledge.read"));
+        call(200, SPACES, original, null);
+        key = new RSAKeyGenerator(2048).keyID("rotated").generate();
+        call(200, SPACES, token(claims("reader", "knowledge.read")), null);
+        call(401, SPACES, original, null);
+    }
+
+    @Autowired io.github.hh112ux.platform.runtime.RunRepository runs;
+    @Autowired io.github.hh112ux.platform.runtime.RunService runService;
+
+    @Test
+    void expiredBearerClosesTheStreamButDoesNotCancelTheDurableRun() throws Exception {
+        String auth = token(claims("subscriber", "runs.create runs.read"));
+        var receipt = mapper.readTree(call(202, APP + "capabilities/text-generation/versions/1/runs", auth,
+                "{\"input\":{\"text\":\"subscription\"},\"mode\":\"async\"}"));
+        String path = APP + "runs/" + receipt.path("runId").asString();
+        String brief = token(claims("subscriber", "runs.read").expirationTime(Date.from(Instant.now().plusSeconds(3))));
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path + "/events"))
+                .header("Authorization", "Bearer " + brief).timeout(Duration.ofSeconds(10)).build();
+        try {
+            var response = HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                    .get(8, java.util.concurrent.TimeUnit.SECONDS);
+            assertEquals(200, response.statusCode());
+            assertTrue(response.body().contains("queued"));
+            assertFalse(response.body().contains("snapshot"));
+            call(401, path, brief, null);
+            assertEquals("QUEUED", mapper.readTree(call(200, path, auth, null)).path("status").asString());
+        } finally {
+            var cancel = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                    .header("Authorization", "Bearer " + auth).DELETE().build();
+            assertEquals(200, HTTP.send(cancel, HttpResponse.BodyHandlers.discarding()).statusCode());
+        }
+    }
+
+    @Test
+    void disablingAnApplicationClosesItsStreamAndBlocksQueuedModelSubmission() throws Exception {
+        String auth = token(claims("owner", "runs.create runs.read"));
+        var receipt = mapper.readTree(call(202, APP + "capabilities/text-generation/versions/1/runs", auth,
+                "{\"input\":{\"text\":\"fixture\"},\"mode\":\"async\"}"));
+        var id = UUID.fromString(receipt.path("runId").asString());
+        String path = APP + "runs/" + id;
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path + "/events"))
+                .header("Authorization", "Bearer " + auth).timeout(Duration.ofSeconds(10)).build();
+        var response = HTTP.send(request, HttpResponse.BodyHandlers.ofInputStream());
+        assertEquals(200, response.statusCode());
+        try (var stream = response.body();
+             var db = DriverManager.getConnection(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword());
+             var sql = db.createStatement()) {
+            assertNotEquals(-1, stream.read());
+            var work = runs.claim("access-check").orElseThrow();
+            assertEquals(id, work.runId());
+            String change = "update platform_applications set active=%s where tenant_id='local-development-tenant' and application_id='product-a'";
+            try {
+                assertEquals(1, sql.executeUpdate(change.formatted("false")));
+                var closed = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                    try {
+                        return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+                    } catch (java.io.IOException failure) {
+                        throw new java.io.UncheckedIOException(failure);
+                    }
+                });
+                assertFalse(closed.get(5, java.util.concurrent.TimeUnit.SECONDS).contains("snapshot"));
+                assertTrue(runService.execute(work, "access-check"));
+                call(403, path, auth, null);
+            } finally {
+                sql.executeUpdate(change.formatted("true"));
+            }
+            var result = mapper.readTree(call(200, path, auth, null));
+            assertEquals("APPLICATION_INACTIVE", result.path("errorCode").asString());
+            assertEquals("FAILED", result.path("status").asString());
+            try (var rows = sql.executeQuery("select status from ai_run_attempts where run_id='" + id + "'")) {
+                assertTrue(rows.next());
+                assertEquals("INTERRUPTED", rows.getString(1));
+                assertFalse(rows.next());
+            }
+            try (var rows = sql.executeQuery("select reserved_budget from platform_applications where application_id='product-a' and tenant_id='local-development-tenant'")) {
+                assertTrue(rows.next());
+                assertEquals(0, rows.getLong(1));
+            }
+        }
     }
 
     @Test

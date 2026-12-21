@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import io.github.hh112ux.platform.access.ApplicationAccess;
 import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.access.TenantScope;
 import io.github.hh112ux.platform.catalog.ApplicationCapability;
@@ -25,6 +26,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class EvaluationService {
+    private final ApplicationAccess access;
 
     private final EvaluationRepository repository;
     private final CapabilityRepository capabilities;
@@ -39,7 +41,9 @@ public class EvaluationService {
     public EvaluationService(EvaluationRepository repository, CapabilityRepository capabilities,
                              ModelGateway gateway, OutputValidationService validation, ObjectMapper mapper,
                              TenantScope tenantScope, RuntimeProperties runtime, TransactionTemplate transactions,
-                             JsonSchemaService schemas) {
+                             JsonSchemaService schemas,
+                         ApplicationAccess access) {
+        this.access = access;
         this.repository = repository;
         this.capabilities = capabilities;
         this.gateway = gateway;
@@ -127,7 +131,8 @@ public class EvaluationService {
                         ? schemaForModel(evaluationCase.input()) : null;
                 ModelGateway.Completion completion = gateway.complete(execution.release(), execution.binding(),
                         execution.binding().systemPrompt(), modelInput, schema,
-                        Duration.between(Instant.now(), execution.deadlineAt()), () -> { });
+                        Duration.between(Instant.now(), execution.deadlineAt()),
+                        () -> access.requireActive(work.tenantId(), work.applicationId()));
                 OutputValidationService.ValidatedOutput output = validation.validate(execution.release(), completion.text(), evaluationCase.input());
                 boolean matches = evaluationCase.expectedOutcome().equals(output.outcome())
                         && evaluationCase.expectedOutput().equals(output.output());
@@ -142,6 +147,10 @@ public class EvaluationService {
                         output.output(), output.validation(), matches ? null : "OUTPUT_MISMATCH",
                         matches ? null : "The output did not match the expected evaluation result.", elapsedMillis(started));
             } catch (ApiException exception) {
+                if ("APPLICATION_INACTIVE".equals(exception.code())) {
+                    repository.fail(work, exception.code(), exception.getMessage());
+                    return;
+                }
                 failed++;
                 repository.saveResult(work, evaluationCase, "ERROR", null, BigDecimal.ZERO, null, null,
                         exception.code(), exception.getMessage(), elapsedMillis(started));

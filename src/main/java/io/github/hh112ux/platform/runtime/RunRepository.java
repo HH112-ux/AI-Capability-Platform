@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import tools.jackson.databind.ObjectMapper;
+import io.github.hh112ux.platform.access.ApplicationAccess;
 import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.access.TenantScope;
 import io.github.hh112ux.platform.catalog.ApplicationCapability;
@@ -24,6 +25,7 @@ import tools.jackson.databind.JsonNode;
 
 @Repository
 public class RunRepository {
+    private final ApplicationAccess access;
 
     private final JdbcClient jdbc;
     private final ObjectMapper mapper;
@@ -36,7 +38,9 @@ public class RunRepository {
 
     public RunRepository(JdbcClient jdbc, ObjectMapper mapper, CapabilityRepository capabilities,
                          TenantScope tenantScope, TransactionTemplate transactions,
-                         JsonSchemaService schemas, RuntimeProperties properties, BillingProperties billing) {
+                         JsonSchemaService schemas, RuntimeProperties properties, BillingProperties billing,
+                         ApplicationAccess access) {
+        this.access = access;
         this.jdbc = jdbc;
         this.mapper = mapper;
         this.capabilities = capabilities;
@@ -363,6 +367,7 @@ public class RunRepository {
     public void markAttemptSubmitted(RunSnapshot snapshot, String workerId, String stepKey, int attemptNumber) {
         transactions.executeWithoutResult(transaction -> {
             tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
+            access.requireActive(snapshot.tenantId(), snapshot.applicationId());
             int owned = jdbc.sql("update ai_runs set updated_at = clock_timestamp() where run_id = :runId " +
                             "and status = 'RUNNING' and lease_owner = :workerId and lease_epoch = :epoch " +
                             "and lease_expires_at > clock_timestamp() and deadline_at > clock_timestamp() " +

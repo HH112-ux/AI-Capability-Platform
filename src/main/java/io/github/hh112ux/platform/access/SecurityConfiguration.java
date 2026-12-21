@@ -64,7 +64,7 @@ public class SecurityConfiguration {
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefaultWithIssuer(issuer.toString()),
                 jwt -> jwt.getAudience() != null && jwt.getAudience().contains(properties.audience())
-                        && jwt.getExpiresAt() != null
+                        && jwt.getExpiresAt() != null && jwt.getExpiresAt().isAfter(java.time.Instant.now())
                         && validIdentity(jwt.getClaim("tenant_id"), 128)
                         && validIdentity(jwt.getClaim("app_id"), 128)
                         && validIdentity(jwt.getSubject(), 256)
