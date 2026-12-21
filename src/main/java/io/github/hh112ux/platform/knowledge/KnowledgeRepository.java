@@ -72,15 +72,15 @@ public class KnowledgeRepository {
             UUID spaceId = spaceId(caller, spaceKey);
             String lockKey = caller.tenantId() + "\u001f" + caller.applicationId() + "\u001f" + spaceId + "\u001f" + request.sourceKey();
             jdbc.sql("select pg_advisory_xact_lock(hashtextextended(:lockKey, 0))").param("lockKey", lockKey).query().singleRow();
-            DocumentRow current = jdbc.sql("select d.document_id, d.current_revision, d.status, r.content_hash from knowledge_documents d "
+            DocumentRow current = jdbc.sql("select d.document_id, d.current_revision, d.status, d.source_uri, d.title, r.content_hash from knowledge_documents d "
                             + "left join knowledge_document_revisions r on r.document_id = d.document_id and r.revision = d.current_revision "
                             + "where d.tenant_id = :tenantId and d.application_id = :applicationId and d.space_id = :spaceId and d.source_key = :sourceKey for update of d")
                     .param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId()).param("spaceId", spaceId)
                     .param("sourceKey", request.sourceKey()).query((row, index) -> new DocumentRow(
                             row.getObject("document_id", UUID.class), row.getInt("current_revision"), row.getString("status"),
-                            row.getString("content_hash"))).optional().orElse(null);
+                            row.getString("content_hash"), row.getString("title"), row.getString("source_uri"))).optional().orElse(null);
             String hash = CapabilityRepository.sha256(request.content());
-            if (current != null && hash.equals(current.contentHash()) && current.status().equals("ACTIVE")) {
+            if (current != null && hash.equals(current.contentHash()) && current.status().equals("ACTIVE") && request.title().equals(current.title()) && request.sourceUri().equals(current.sourceUri())) {
                 return document(caller, spaceKey, request.sourceKey()).orElseThrow();
             }
             UUID documentId;
@@ -117,7 +117,7 @@ public class KnowledgeRepository {
             UUID spaceId = spaceId(caller, spaceKey);
             return jdbc.sql("select d.document_id, d.source_key, d.title, d.source_uri, d.status, d.current_revision, r.content_hash, d.created_at, d.updated_at "
                             + "from knowledge_documents d left join knowledge_document_revisions r on r.document_id = d.document_id and r.revision = d.current_revision "
-                            + "where d.tenant_id = :tenantId and d.application_id = :applicationId and d.space_id = :spaceId order by d.source_key")
+                            + "where d.tenant_id = :tenantId and d.application_id = :applicationId and d.space_id = :spaceId and knowledge_can_read(d.document_id, :subject) order by d.source_key").param("subject", caller.subject())
                     .param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId()).param("spaceId", spaceId)
                     .query((row, index) -> documentRow(row)).list();
         });
@@ -178,26 +178,25 @@ public class KnowledgeRepository {
         });
     }
 
-    public List<KnowledgeSearchResult> search(Caller caller, String spaceKey, KnowledgeSearchRequest request) {
-        return transactions.execute(status -> {
+    public void replaceAcl(Caller caller, String spaceKey, UUID id, KnowledgeAcl acl) {
+        caller.require("knowledge.manage");
+        if (acl.applicationWide() && !acl.readers().isEmpty()) {
+            throw ApiException.badRequest("INVALID_ACL", "Application-wide access requires an empty readers list.");
+        }
+        transactions.executeWithoutResult(status -> {
             tenantScope.activate(caller);
-            UUID spaceId = spaceId(caller, spaceKey);
-            return jdbc.sql("select c.chunk_id, c.document_id, d.source_key, d.title, dr.revision document_revision, i.revision index_revision, c.content_text, c.start_offset, c.end_offset, "
-                            + "greatest(ts_rank_cd(c.search_vector, plainto_tsquery('simple', :query)), "
-                            + "case when position(lower(:query) in lower(c.content_text)) > 0 then 0.25 else 0 end) score "
-                            + "from knowledge_spaces s join knowledge_index_revisions i on i.index_revision_id = s.active_index_revision_id "
-                            + "join knowledge_chunks c on c.index_revision_id = i.index_revision_id "
-                            + "join knowledge_documents d on d.document_id = c.document_id and d.status = 'ACTIVE' "
-                            + "join knowledge_document_revisions dr on dr.document_revision_id = c.document_revision_id "
-                            + "and dr.revision = d.current_revision "
-                            + "where s.space_id = :spaceId and (c.search_vector @@ plainto_tsquery('simple', :query) "
-                            + "or position(lower(:query) in lower(c.content_text)) > 0) "
-                            + "order by score desc, c.document_id, c.ordinal limit :limit")
-                    .param("spaceId", spaceId).param("query", request.query()).param("limit", request.topK())
-                    .query((row, index) -> new KnowledgeSearchResult(row.getObject("chunk_id", UUID.class),
-                            row.getObject("document_id", UUID.class), row.getString("source_key"), row.getString("title"),
-                            row.getInt("document_revision"), row.getLong("index_revision"), row.getString("content_text"),
-                            row.getInt("start_offset"), row.getInt("end_offset"), row.getDouble("score"))).list();
+            UUID space = spaceId(caller, spaceKey);
+            int changed = jdbc.sql("""
+                    update knowledge_documents set readers = case when :allReaders then null else cast(:readers as text[]) end,
+                        updated_at = clock_timestamp()
+                    where document_id = :id and space_id = :space and status = 'ACTIVE'
+                    """).param("allReaders", acl.applicationWide()).param("readers", acl.readers().toArray(String[]::new))
+                    .param("id", id).param("space", space).update();
+            if (changed != 1) {
+                throw ApiException.notFound("KNOWLEDGE_DOCUMENT_NOT_FOUND", "The document is unavailable.");
+            }
+            jdbc.sql("update knowledge_spaces set updated_at = clock_timestamp() where space_id = :space")
+                    .param("space", space).update();
         });
     }
 
@@ -211,10 +210,22 @@ public class KnowledgeRepository {
                         + "values (:id, :tenantId, :applicationId, :spaceId, :revision, 'CANDIDATE', :actor)")
                 .param("id", indexId).param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId())
                 .param("spaceId", spaceId).param("revision", revision).param("actor", actor).update();
-        List<ContentRow> contents = jdbc.sql("select d.document_id, r.document_revision_id, r.content_text from knowledge_documents d "
-                        + "join knowledge_document_revisions r on r.document_id = d.document_id and r.revision = d.current_revision "
-                        + "where d.space_id = :spaceId and d.tenant_id = :tenantId and d.application_id = :applicationId and d.status = 'ACTIVE' order by d.document_id")
-                .param("spaceId", spaceId).param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId())
+        jdbc.sql("""
+                insert into knowledge_index_documents
+                (tenant_id, application_id, index_revision_id, document_id, document_revision_id, chunk_index_id)
+                select d.tenant_id, d.application_id, :indexId, d.document_id, r.document_revision_id,
+                       coalesce((select m.chunk_index_id from knowledge_index_documents m
+                                 where m.document_revision_id = r.document_revision_id
+                                 order by m.chunk_index_id limit 1), :indexId)
+                from knowledge_documents d join knowledge_document_revisions r
+                  on r.document_id = d.document_id and r.revision = d.current_revision
+                where d.space_id = :space and d.status = 'ACTIVE'
+                """).param("indexId", indexId).param("space", spaceId).update();
+        List<ContentRow> contents = jdbc.sql("""
+                select m.document_id, m.document_revision_id, r.content_text
+                from knowledge_index_documents m join knowledge_document_revisions r using (document_revision_id)
+                where m.index_revision_id = :indexId and m.chunk_index_id = :indexId
+                """).param("indexId", indexId)
                 .query((row, index) -> new ContentRow(row.getObject("document_id", UUID.class), row.getObject("document_revision_id", UUID.class), row.getString("content_text"))).list();
         for (ContentRow content : contents) {
             int ordinal = 0;
@@ -283,7 +294,7 @@ public class KnowledgeRepository {
                 row.getObject("created_at", OffsetDateTime.class).toInstant(), row.getObject("updated_at", OffsetDateTime.class).toInstant());
     }
 
-    private record DocumentRow(UUID documentId, int currentRevision, String status, String contentHash) {}
+    private record DocumentRow(UUID documentId, int currentRevision, String status, String contentHash, String title, String sourceUri) {}
     private record ContentRow(UUID documentId, UUID documentRevisionId, String text) {}
     private record Chunk(int start, int end, String text) {}
 }

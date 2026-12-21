@@ -1,6 +1,6 @@
 # AI Capability Platform
 
-面向多个产品的 AI 能力中台首个可运行交付。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI OpenAI 适配器、预算账本、租约式 Worker、文本知识检索、只读工具、工具提案审批和固定步骤工作流。
+面向多个产品的 AI 能力中台首个可运行交付。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI OpenAI 适配器、预算账本、租约式 Worker、混合检索与引用问答、只读工具、工具提案审批和固定步骤工作流。
 
 ## 本地启动
 
@@ -69,7 +69,13 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 | `GET` | `/api/v1/apps/{applicationId}/knowledge/{spaceKey}/documents` | 列出当前文档修订 |
 | `DELETE` | `/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/documents/{sourceKey}` | 删除文档并阻断后续检索 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/indexes/{targetRevision}/activate` | 按预期当前代次切换生效索引 |
-| `POST` | `/api/v1/apps/{applicationId}/knowledge/{spaceKey}/search` | 在生效索引内做词项和短语检索 |
+| `POST` | `/api/v1/apps/{applicationId}/knowledge/{spaceKey}/search` | 在生效索引内检索可读片段 |
+| `POST` | `/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/files` | 上传原件和解析文本 |
+| `GET` | `/api/v1/apps/{applicationId}/knowledge/{spaceKey}/documents/{documentId}/file` | 下载当前修订原件 |
+| `PUT` | `/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/documents/{documentId}/acl` | 替换主体读取名单 |
+| `POST` | `/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/embeddings` | 向量化一批缺失片段 |
+| `POST` | `/api/v1/apps/{applicationId}/knowledge/{spaceKey}/answers` | 提取带引用的原文句子 |
+| `POST` | `/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/retrieval-evaluations` | 评测标注来源的召回和排名 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/tools` | 注册只读或提案工具版本 |
 | `GET` | `/api/v1/apps/{applicationId}/tools` | 列出可用工具和效果类型 |
 | `GET` | `/api/v1/apps/{applicationId}/tools/{toolKey}/versions/{version}` | 查看工具契约 |
@@ -90,7 +96,27 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 
 同一个键和规范化请求会返回同一 Run。请求体改变时返回 `409 IDEMPOTENCY_CONFLICT`。Run 结果通过 `status`、`outcome`、`validation`、`usage`、`errorCode` 表达。结构化提取包含原文偏移和字段级 `FOUND` 或 `MISSING` 依据。
 
-知识接口当前处理文本文档，按 800 字符切块并保留原文偏移，使用 PostgreSQL 词项索引和短语命中排序。文档更新会构建新索引代次，只有显式激活且预期代次匹配时才切换；删除文档会立即从后续搜索中排除。对象文件解析、向量检索、重排和引用问答尚未交付。
+### 知识服务联调
+
+默认仅用 PostgreSQL 全文检索、短语和中文双字匹配。要验证混合检索，在启动 API 前设置 `PLATFORM_KNOWLEDGE_EMBEDDING_MODE=stub`，在空库执行以下命令。离线桩用于验证流程，质量评测需换成目标模型。
+
+```bash
+app=http://localhost:8080/api/v1/apps/product-a
+json='Content-Type: application/json'
+curl -fsS "$app/admin/knowledge/spaces" -H "$json" -d '{"spaceKey":"faq"}'
+printf '退款期限为七天。' | curl -fsS "$app/admin/knowledge/faq/files?restricted=true" -F sourceKey=refund -F 'file=@-;filename=refund.md'
+curl -fsS -X POST "$app/admin/knowledge/faq/embeddings"
+curl -fsS "$app/knowledge/faq/search" -H "$json" -d '{"query":"退款","topK":5}'
+curl -fsS "$app/knowledge/faq/answers" -H "$json" -d '{"question":"退款期限是多少？"}'
+curl -fsS "$app/admin/knowledge/faq/retrieval-evaluations" -H "$json" -d '{"samples":[{"query":"退款","expectedSourceKeys":["refund"]}]}'
+```
+
+- 支持 PDF 文本层、DOC、DOCX、UTF-8 Markdown 和 TXT。原件上限 10 MiB，文本上限 100 万个 UTF-16 单元。原件按修订存入 PostgreSQL，下载时校验 SHA-256。当前同步解析仅供可信文件联调，尚无病毒扫描、独立解析沙箱或 OCR。
+- 文本和文件写入都支持 `?restricted=true`，在同一事务内设为仅写入者可读。省略时新文档在应用内共享，更新保留已有 ACL。管理者可 PUT `{"applicationWide":false,"readers":["subject-id"]}`，空名单撤销全部读取，恢复共享用 `{"applicationWide":true,"readers":[]}`。读取还需要 `knowledge.read`。撤权和删除立即影响后续列表、下载、检索和问答，不清除历史存储。
+- 写入和删除自动激活新代次。未变更修订复用片段和向量。手动切换需匹配预期代次，旧代次隐藏已过期修订。向量化需同时有 `knowledge.manage` 和 `knowledge.read`，每次最多处理 32 个可读片段，重复调用直到 `hasMore=false`。尚无向量时仍可检索。
+- 问答最多引用三份来源，`startOffset` 和 `endOffset` 为解析文本的 UTF-16 左闭右开区间。缺证返回 `INSUFFICIENT_EVIDENCE`。评测一次最多 20 个样本，返回 Recall@K、MRR@K、命中率和空结果率。
+- OpenAI 兼容向量服务需设置 `PLATFORM_KNOWLEDGE_EMBEDDING_MODE=openai` 及同前缀的 `MODEL`、`ENDPOINT`、`KEY`。仅向获批的 HTTPS 服务发送片段和查询，要求返回 1536 维向量。向量调用独立于聊天模型，不经过 Run 账本。
+- 普通 PostgreSQL 使用数组精确计算。启用 pgvector 时，在独立新环境使用带扩展的 PostgreSQL 18 镜像（Compose 变量 `PLATFORM_POSTGRES_IMAGE`），由数据库管理员在 V13 前执行 `CREATE EXTENSION vector WITH SCHEMA public`。V13 会创建 HNSW 表达式索引。扩展集成测试可执行 `./mvnw -Dknowledge.test.image=pgvector/pgvector:pg18 -Dtest=KnowledgeAnswerIntegrationTest test`。
 
 ### 工具与审批
 
@@ -153,7 +179,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 ./mvnw clean verify
 ```
 
-集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描。本地 Colima 上最近一次结果为 33 项测试全部通过，其中 31 项 PostgreSQL 集成测试、2 项输出校验单元测试。
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描。本地 Colima 上最近一次结果为 43 项测试全部通过，其中 34 项 PostgreSQL 集成测试、9 项单元测试。
 
 打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
 
@@ -163,13 +189,13 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 - 已交付同步与异步 Run、数据库队列、Worker 租约、SSE 续读、取消、幂等、输入输出 JSON Schema 验证和结果审计事件。
 - 已交付租户、应用与能力绑定额度预留和结算、追加账本、迟到回执核对、PostgreSQL RLS 和分离的迁移账号。
 - 已交付应用隔离的版本化评测集、评测运行快照、独立评测 Worker、逐样本输出校验、加权得分、最低分发布资格判断和候选绑定 promote 门禁。
-- 已交付应用隔离的文本知识空间、文档修订、索引代次构建与激活、词项和短语检索、删除后失效和索引切换并发保护。
+- 已交付应用隔离的知识空间、文件修订、增量切块、文档授权、混合检索、融合重排、引用问答与检索评测、删除后失效和索引切换并发保护。
 - 已交付版本化只读工具、HTTPS 主机白名单、输入输出 Schema 校验、幂等调用、响应上限和调用回执。
 - 已交付独立的工具提案、待审列表、审批回执、过期与停用检查、一次性决定及审计。
 - 已交付固定顺序工作流、能力版本与绑定修订固定、持久化步骤结果、租约恢复、截止时间扫描和取消接口。
 - 模型执行当前由内建文本生成和结构化提取执行器处理。可通过配置选择离线桩或 Spring AI OpenAI chat 适配器。
 - 版本发布只接受两个现有能力类型。执行计划随版本保存，首版执行仍使用对应的固定步骤实现。
 
-文件上传与解析、向量检索、重排与引用问答、外部审批凭据核验与写入工具、分支及并行工作流、受限智能体、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。评测服务当前使用精确输出匹配和离线模型桩，人工评分、真实模型质量校准和自动灰度仍待后续阶段。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
+独立对象存储服务、异步解析、生成式问答、外部审批凭据核验与写入工具、分支及并行工作流、受限智能体、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。评测服务当前使用精确输出匹配和离线模型桩，人工评分、真实模型质量校准和自动灰度仍待后续阶段。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
 
 分阶段架构和目标环境验收要求见[架构与交付状态](docs/architecture.md)。

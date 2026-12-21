@@ -1,6 +1,10 @@
 package io.github.hh112ux.platform.knowledge;
 
 import java.util.List;
+import java.util.UUID;
+import java.util.Set;
+import org.springframework.transaction.annotation.Transactional;
+import io.github.hh112ux.platform.knowledge.retrieval.HybridRetrievalService;
 
 import io.github.hh112ux.platform.access.Caller;
 import org.springframework.stereotype.Service;
@@ -10,7 +14,14 @@ public class KnowledgeService {
 
     private final KnowledgeRepository repository;
 
-    public KnowledgeService(KnowledgeRepository repository) {
+    private final HybridRetrievalService retrieval;
+
+    public void replaceAcl(Caller caller, String spaceKey, UUID id, KnowledgeAcl acl) {
+        repository.replaceAcl(caller, spaceKey, id, acl);
+    }
+
+    public KnowledgeService(KnowledgeRepository repository, HybridRetrievalService retrieval) {
+        this.retrieval = retrieval;
         this.repository = repository;
     }
 
@@ -27,6 +38,16 @@ public class KnowledgeService {
     public KnowledgeDocumentView upsertDocument(Caller caller, String spaceKey, KnowledgeDocumentRequest request) {
         caller.require("knowledge.manage");
         return repository.upsertDocument(caller, spaceKey, request);
+    }
+
+    @Transactional
+    public KnowledgeDocumentView upsertDocument(Caller caller, String spaceKey, KnowledgeDocumentRequest request,
+                                                boolean restricted) {
+        var document = upsertDocument(caller, spaceKey, request);
+        if (restricted) {
+            replaceAcl(caller, spaceKey, document.documentId(), new KnowledgeAcl(false, Set.of(caller.subject())));
+        }
+        return document;
     }
 
     public List<KnowledgeDocumentView> documents(Caller caller, String spaceKey) {
@@ -47,6 +68,6 @@ public class KnowledgeService {
 
     public List<KnowledgeSearchResult> search(Caller caller, String spaceKey, KnowledgeSearchRequest request) {
         caller.require("knowledge.read");
-        return repository.search(caller, spaceKey, request);
+        return retrieval.search(caller, spaceKey, request);
     }
 }

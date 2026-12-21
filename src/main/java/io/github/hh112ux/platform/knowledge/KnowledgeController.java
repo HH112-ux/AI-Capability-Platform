@@ -1,6 +1,9 @@
 package io.github.hh112ux.platform.knowledge;
 
 import java.util.List;
+import java.util.UUID;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.access.CallerResolver;
@@ -46,8 +49,9 @@ public class KnowledgeController {
     public KnowledgeDocumentView upsertDocument(@PathVariable String applicationId,
                                                 @PathVariable String spaceKey,
                                                 @Valid @RequestBody KnowledgeDocumentRequest request,
+                                                @RequestParam(defaultValue = "false") boolean restricted,
                                                 Authentication authentication) {
-        return service.upsertDocument(caller(applicationId, authentication), spaceKey, request);
+        return service.upsertDocument(caller(applicationId, authentication), spaceKey, request, restricted);
     }
 
     @GetMapping("/knowledge/{spaceKey}/documents")
@@ -81,6 +85,14 @@ public class KnowledgeController {
                                               @Valid @RequestBody KnowledgeSearchRequest request,
                                               Authentication authentication) {
         return service.search(caller(applicationId, authentication), spaceKey, request);
+    }
+
+    @PutMapping("/admin/knowledge/{spaceKey}/documents/{id}/acl")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void replaceAcl(@PathVariable String applicationId, @PathVariable String spaceKey,
+                           @PathVariable UUID id, @Valid @RequestBody KnowledgeAcl acl,
+                           Authentication authentication) {
+        service.replaceAcl(caller(applicationId, authentication), spaceKey, id, acl);
     }
 
     private Caller caller(String applicationId, Authentication authentication) {
