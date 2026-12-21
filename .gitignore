@@ -32,6 +32,10 @@ logs/
 # macOS
 .DS_Store
 
+# Python 脚本缓存
+__pycache__/
+*.py[cod]
+
 # 本地配置与凭据
 *.env
 .env

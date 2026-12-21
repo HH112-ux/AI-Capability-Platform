@@ -1,0 +1,165 @@
+# 发布候选验收与 Go/No-Go
+
+本文记录 `codex/v0.2-release-candidate` 的集中验证结果、真实模型与 IdP 验收边界、生产发布风险和放行条件。发布决策必须绑定具体提交、镜像摘要和证据版本，不能用较早分支的专项结果替代最终候选验收。
+
+## 结论摘要
+
+| 决策对象 | 结论 | 含义 |
+|---|---|---|
+| 受控内部联调与候选验收 | **GO** | 候选代码、隔离数据库、候选镜像、解析隔离、真实信号停机、备份恢复、告警规则和合规产物均有可复现证据 |
+| 合并到 `main` 形成新区块基线 | **Conditional GO** | 需远端 CI 通过、维护者评审并取得明确合并授权。当前未合并，主线保持 `ff79d68` |
+| 正式生产发布 | **NO-GO** | 真实 IdP、真实模型费用与质量、目标环境容量、生产监控接入、生产级灾备和供应链阻断项尚未关闭 |
+
+当前版本仍为 `0.1.0-SNAPSHOT`。本报告中的 GO/NO-GO 是工程候选判断，不构成生产上线批准或开源法律意见。
+
+## 候选标识
+
+| 项目 | 值 |
+|---|---|
+| 候选分支 | `codex/v0.2-release-candidate` |
+| 主线基线 | `ff79d68`，保持未合并、未修改 |
+| 候选代码提交 | `0f3f3192ca619b97bacb69a2d0aa0d20774e8e8c` |
+| 候选镜像标签 | `ai-capability-platform-rc-image:0f3f319` |
+| 候选镜像本地 ID | `sha256:fe10ba7e7b0b6aebad3553de0e3b21f2df452a9818113465621260fda1e066d9` |
+| 镜像平台 | Linux `arm64`，本机构建，尚未推送注册表 |
+| 应用 JAR SHA-256 | `18fe3720e7e87b84224809985e33d9a0f7692aaad224ce9400d3ae7b5de6a6f4` |
+| 数据库版本 | PostgreSQL 18.6，Flyway V1 至 V13 |
+
+候选代码提交汇集以下已验证分支：`codex/v0.2-rag`、`codex/v0.2-rag-validation`、`codex/v0.2-model-integration`、`codex/v0.2-jwt-isolation`、`codex/v0.2-runtime-access`、`codex/v0.2-file-scanning`、`codex/v0.2-parser-isolation`、`codex/v0.2-production-stability`、`codex/repository-infrastructure` 和 `codex/open-source-compliance`。本阶段只新增运维文档、告警规则、演练脚本和合规证据，不修改业务代码、数据库迁移或镜像输入。
+
+## 集中验证证据
+
+### 全量构建与测试
+
+在被测代码 `0f3f319` 上使用 JDK 25、Colima Docker 和 PostgreSQL 18.6 Testcontainers 运行 `./mvnw -B -ntp clean verify`。
+
+| 项目 | 结果 |
+|---|---|
+| 总测试数 | 78 |
+| 结果 | 0 失败，0 错误，0 跳过 |
+| 测试组成 | 48 项 PostgreSQL 集成测试与 30 项单元与专项测试 |
+| 失败项 | 无 |
+| 覆盖重点 | 多应用隔离、预算与幂等、租约与恢复、审批重启、知识 ACL 与撤权、解析隔离、JWT 校验、Worker 停机、审批恢复和文件上传 |
+
+测试覆盖 V1 至 V13 空库迁移与 V10 存量库升级。`codex/v0.2-rag-validation` 的既有证据还覆盖双应用、多代次数据升级、普通 PostgreSQL 与 pgvector 路径。旧分支结果只用于对应提交，不覆盖本候选的新改动。
+
+### 隔离解析服务
+
+在候选镜像上执行 `python3 dev/check-parser.py ai-capability-platform-rc-image:0f3f319`。
+
+验证通过内容：
+
+- 损坏 PDF 返回 422，不写入知识索引。
+- 停止解析器容器后上传返回 503，API 健康检查保持可用且知识文档为空。
+- 重启解析器后可上传 Markdown 并检索到原文。
+- 临时容器、网络、卷和端口均已清理。
+
+该证据证明 Compose 参考编排下的进程与容器边界。真实恶意文件、病毒库、seccomp、AppArmor 与目标容量仍未验收。
+
+### 真实 SIGTERM 停机
+
+在候选镜像上执行 `python3 dev/check-graceful-shutdown.py ai-capability-platform-rc-image:0f3f319 python:3.12-slim`，使用位于 Worker 网络命名空间内的合成 Ollama 兼容延迟模型。
+
+实测结果：
+
+- 在途 Run 收到真实 `SIGTERM` 后在 15.2 秒完成，退出码为 `143`，属于正常 JVM 信号退出，不是强制终止的 `137`。
+- 停机排空期间租约到期时间继续前移，原 Worker 完成写入。
+- 第二个排队 Run 在停机期间保持 `QUEUED` 与 `READY`，0 次尝试。
+- 重启后的新 Worker 获取排队任务并只执行一次，两项任务均只有一次成功尝试。
+- 测试后无残留容器、网络或卷。
+
+本次覆盖普通 Run 的 Worker 排空与重启接管，没有覆盖工作流、评测和真实模型调用在停机窗口内的行为。
+
+### 备份恢复演练
+
+在候选镜像上执行 `python3 dev/check-backup-restore.py --image ai-capability-platform-rc-image:0f3f319`。
+
+实测结果：
+
+- 使用真实 `pg_dump --format=custom` 生成约 207 KB（207201 字节）归档，包含 V1 至 V13 历史和 3 条向量。
+- 源库随后删除文档并生成新修订，证明备份时点状态与源库现状可区分。
+- 全新 PostgreSQL 18.6 实例通过单事务 `pg_restore` 恢复成功。
+- 恢复后的 Flyway 历史、表所有权、文档修订、ACL、文件对象 SHA-256、索引代次、片段和向量数量与备份时点一致。
+- 恢复后的 API 可读取原件字节、执行检索与权限抽检，受限文档没有泄露到搜索。
+- 临时容器、网络、卷和随机数据库口令均被清理，没有读取本机 `.env` 或真实凭据。
+
+本次没有验证 WAL 归档、时间点恢复、异地备份、百万级数据规模、pgvector HNSW 索引重建耗时或持续 RPO/RTO。
+
+### 监控与告警
+
+- 在候选代码上启动隔离 API 并抓取真实 `/actuator/prometheus` 输出，核对 HTTP、HikariCP、JVM、磁盘和解析隔离指标。
+- 实测解析成功产生 `knowledge_parser_duration_seconds_count{result="success"}`；并发 6 次上传、解析并发为 1 时，1 次成功、5 次返回 503，并产生 `knowledge_parser_rejected_total` 5.0。
+- Prometheus `promtool check rules` 校验 `ops/prometheus/alerts.yml` 通过，共 14 条规则。
+- 监控文档明确记录：Worker 在 Compose 中不监听 HTTP，当前没有队列与租约自定义指标，需由数据库只读聚合和容器状态补充。
+
+告警规则与监控平台路由尚未接入目标环境，阈值仍待目标负载校准。
+
+### 开源合规与镜像证明
+
+| 范围 | 结果 |
+|---|---|
+| Maven 依赖 | 190 个组件，18 直接、172 传递，compile 139、runtime 9、test 42 |
+| Maven SBOM | CycloneDX 1.6，`./scripts/generate-compliance.sh --check` 逐字节一致 |
+| 运行镜像 | CycloneDX 1.7，257 个组件 |
+| 镜像组件分类 | 106 个 Ubuntu 包、1 个 Eclipse Temurin JRE、137 个 Maven 运行制品、1 个 Pebble、11 个 Go 模块、1 个发行版标识 |
+| 许可证状态 | 244 个已声明，12 个未知，1 个不适用 |
+| 镜像复现 | `./scripts/generate-image-sbom.sh --check` 对两个镜像产物逐字节一致 |
+| 人工校正 | 2 个内嵌 POM 元数据误识别、1 个 Okio 版本误标、26 个 Maven 许可证补充、3 个同源码 OS 包补充、3 个 Debian 版权人工校正、1 个 Java 运行时声明 |
+| 保留差异 | 3 项 Trivy 与 Maven 清单的许可证表述差异，未静默覆盖 |
+
+12 个未知项为 Pebble 二进制与 11 个内嵌 Go 模块。对外分发前需完成上游许可证复核或更换基础镜像。漏洞库停留在 2026-11-10，且本次镜像扫描只执行许可证与成分发现，没有完成新鲜漏洞扫描、镜像签名或注册表发布证明。
+
+### 配置与回滚兼容性
+
+- 使用一次性随机口令验证 `compose.yaml`、`compose.parser.yaml` 与 `compose.clamd.yaml` 组合能通过 `docker compose config -q`。
+- 在隔离 PostgreSQL 18.6 上，候选程序先将空库迁移至 V13，随后 `ff79d68` 主线旧程序连接同一数据库启动成功，健康检查返回 `UP`，数据库保持 V13。
+- 该实验证明增量表结构允许旧二进制启动，不证明旧程序尊重 V11 的 `readers` ACL、V12 文件对象或后续安全修复。生产回滚边界见[发布与回滚手册](operations/release-and-rollback.md)。
+
+## 真实模型与 IdP 边界
+
+### 模型
+
+- 已使用合成输入完成 DeepSeek V4 Flash 与本地 Ollama `qwen3.5:9b-mlx` 的生成与结构化提取联调，字段证据与 token 用量返回正常。
+- 本地 `embeddinggemma-2:740m` 已验证检索、引用区间和撤权后拒答；pgvector 0.8.4 与数组精确检索路径均有集成测试。
+- 真实模型密钥仅通过运行时秘密注入，本候选文档、代码、测试和产物不包含凭据。费用未与供应商账单核对，真实模型质量、速率限制、失败降级、数据外发合规和目标产品标注集验收均未完成。
+
+### IdP
+
+- 当前没有提供目标 IdP 的发行方、受众、令牌声明映射、密钥轮换周期和撤销机制。
+- 临时 OIDC 集成测试覆盖签名、受众、过期时间、租户与应用停用、公钥轮换、审批和权限隔离。
+- Worker 不保存用户令牌，当前只在关键提交前复核租户与应用启用状态，尚未接入个人权限在线续验。目标 IdP 和生产令牌生命周期未验收。
+
+## 正式生产发布阻断项
+
+以下项目关闭前，生产发布结论保持 **NO-GO**。
+
+| 编号 | 阻断项 | 当前缺口 | 关闭证据 |
+|---|---|---|---|
+| P1 | 真实 IdP 与权限传播 | 无目标 IdP 参数，个人撤权在线续验和令牌轮换周期未测 | 目标 IdP 集成报告，覆盖跨租户、应用、主体、审批人、令牌过期与撤权传播 |
+| P2 | 真实模型质量、费用与降级 | 仅有合成样例，费用未核对，目标语料评测与失败降级未完成 | 批准模型清单、供应商费用对账、数据外发评审、目标标注集指标与降级演练 |
+| P3 | 目标环境容量与稳定性 | 未执行生产规格压测、长稳测试和故障注入 | 记录硬件、并发、吞吐、P95、连接池、解析槽位、错误率和资源余量的容量报告 |
+| P4 | 生产监控接入 | 告警未接入路由，Worker 队列与租约无可抓取指标 | Prometheus 真实抓取、规则加载、告警触发到值班渠道演练，以及数据库队列监控方案 |
+| P5 | 生产备份与灾备 | 仅验证单实例逻辑备份，无定时备份、PITR、异地、加密和 RPO/RTO | 经批准的备份策略、恢复目标、定期恢复演练和 pgvector 路径恢复证据 |
+| P6 | 恶意文件与隔离边界 | 无真实 clamd 特征库、恶意样本、seccomp/AppArmor 和目标资源限制验证 | 安全测试报告，覆盖恶意样本、解析器逃逸、资源耗尽、病毒库更新和漏洞响应 |
+| P7 | 生产配置失败保护 | 默认仍为 development 与 stub，缺少按生产环境触发的启动失败保护 | 增加并测试生产配置守卫，或在部署平台强制配置校验与启动前拒绝策略 |
+| P8 | 供应链与发布制品 | 版本仍为 SNAPSHOT，无注册表不可变摘要、漏洞扫描、签名，12 个镜像组件许可证未知 | 确定发布版本，推送不可变摘要，执行新鲜漏洞扫描与签名，关闭许可证复核项 |
+
+## 明确的非本次发布范围
+
+以下内容在架构中属于后续阶段，不构成本候选的隐性承诺：独立 S3 兼容对象存储、异步解析队列、OCR、历史文件重扫、生成式问答、外部审批凭据核验、写入工具、分支与并行工作流、受限智能体、通知投递 Worker、应用管理界面、正式 OpenAPI 描述、事件与幂等清理任务、自动灰度和真实模型质量校准。
+
+## 转为生产 GO 的条件
+
+1. 关闭 P1 至 P8，并由平台负责人、安全负责人、SRE 与数据责任方书面确认。
+2. 对确定的正式版本和最终镜像摘要重新执行全量 `clean verify`、Maven 与镜像合规检查、解析隔离、真实 `SIGTERM` 和备份恢复演练。
+3. 在目标环境完成 IdP、模型、监控、容量、灾备和恶意文件验收，保存与分析本次隔离环境证据不同的真实测量记录。
+4. 记录发布提交、镜像摘要、SBOM、变更单、回滚目标、备份标识和批准人，按[发布与回滚手册](operations/release-and-rollback.md)执行发布。
+
+## 相关资料
+
+- [监控、指标与告警](operations/monitoring.md)
+- [发布与回滚手册](operations/release-and-rollback.md)
+- [备份与恢复手册](operations/backup-restore.md)
+- [开源合规与依赖证明](compliance/README.md)
+- [镜像级 SBOM 与许可证清单](compliance/images/README.md)
+- [工程进度与下一步](progress.md)

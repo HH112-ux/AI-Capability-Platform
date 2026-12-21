@@ -12,6 +12,9 @@
 - Prometheus 指标端点、存活与就绪探针，以及 Worker 停机排空和租约续租机制。
 - 仓库基础文档、MIT 许可证、贡献与安全策略、问题与拉取请求模板、依赖更新配置和持续集成工作流。
 - 可复现的 CycloneDX 1.6 SBOM、Maven 依赖许可证清单、第三方开源组件声明与合规一致性检查。
+- Prometheus 告警规则、监控接入说明、发布与回滚手册、备份恢复手册和可重复执行的隔离演练脚本。
+- 运行镜像级 CycloneDX SBOM 与镜像包许可证汇总，补充 Maven SBOM 之外的容器制品证明。
+- 真实 Worker `SIGTERM` 长任务排空演练与 PostgreSQL 逻辑备份恢复演练。
 
 ### Security
 
@@ -21,4 +24,4 @@
 
 ### Verification
 
-- 开发分支按风险执行专项回归。全量 `clean verify`、目标 IdP、真实模型费用、容量、备份恢复与生产监控接入的验证状态以 `docs/progress.md` 为准。
+- 开发分支按风险执行专项回归。候选分支已在 `0f3f319` 完成 78 项测试全量验证，并补充隔离解析、真实 `SIGTERM`、备份恢复、告警规则和镜像 SBOM 证据。目标 IdP、真实模型费用与质量、容量和生产监控接入状态以 `docs/progress.md` 与 `docs/release-readiness.md` 为准。

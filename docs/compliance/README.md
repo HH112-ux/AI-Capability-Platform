@@ -12,6 +12,10 @@
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | 面向开发者和分发审阅的第三方组件声明，由同一份清单生成 |
 | [generate-compliance.sh](../../scripts/generate-compliance.sh) | 使用固定版本插件重新生成并校验全部产物 |
 | [check_compliance.py](../../scripts/compliance/check_compliance.py) | 检查覆盖、许可证、依赖图、可复现性约束、凭据与本机路径泄漏 |
+| [镜像合规说明](images/README.md) | 运行镜像级 SBOM、包许可证清单、归一化依据和待复核项 |
+| [镜像 SBOM](images/sbom.cdx.json) | 发布候选运行镜像的 CycloneDX 1.7 文档 |
+| [镜像许可证清单](images/image-licenses.json) | 运行镜像组件的机器可读许可证清单与 Maven 交叉核对 |
+| [generate-image-sbom.sh](../../scripts/generate-image-sbom.sh) | 从本地精确候选镜像生成并校验镜像级 SBOM 与许可证清单 |
 
 ## 当前快照
 
@@ -31,6 +35,14 @@ Maven 插件只解析坐标依赖。对带内嵌许可元数据的 jar 做了人
 - `org.testcontainers:testcontainers:2.0.5`：内嵌 FastDoubleParser 的许可证文件互相冲突，且存在未见可读纯文本许可证的 BouncyCastle 重打包类。该项标记为 `needs-review`。宿主组件仅处于 `test` 作用域，当前不会进入应用运行制品；在把相关代码带入任何分发物之前必须完成上游复核。
 
 这些人工核对与具体宿主版本绑定。`check_compliance.py` 会在宿主版本消失时失败，提醒维护者重新检查新 jar；它不替代完整的二进制成分分析。
+
+## 镜像级证明
+
+候选运行镜像 `ai-capability-platform-rc-image:0f3f319` 已生成 [CycloneDX 1.7 镜像 SBOM](images/sbom.cdx.json) 和 [镜像许可证清单](images/image-licenses.json)。快照包含 257 个组件，包括 106 个 Ubuntu dpkg 软件包、Eclipse Temurin JRE、137 个 Maven 运行制品、Pebble 和 11 个内嵌 Go 模块。244 个组件有许可证元数据，12 个组件缺少可核验许可证，1 个发行版标识不适用。
+
+镜像证明与 Maven SBOM 和 `dependency-licenses.json` 交叉核对。135 个内嵌 Maven JAR 的 SHA-1 与 SHA-256 和 Maven 清单完全一致，Trivy 对 2 个嵌入 POM 元数据的误识别和 1 个 Okio 版本误标已记录依据并校正。12 个未知项、3 项保留的许可证表述差异和人工覆盖依据详见[镜像合规说明](images/README.md)。
+
+镜像产物通过 `./scripts/generate-image-sbom.sh --check ai-capability-platform-rc-image:0f3f319` 验证可逐字节复现。该证明绑定当前本地 `arm64` 镜像 ID，正式发布仍需对推送到注册表后的不可变摘要重跑，并另行完成漏洞扫描与 Pebble、Go 模块的上游许可证复核。
 
 ## 生成与校验
 
@@ -59,7 +71,7 @@ SOURCE_DATE_EPOCH=1797827544 ./scripts/generate-compliance.sh
 ## 范围与维护
 
 - 覆盖范围是 `pom.xml` 在该快照解析出的 Maven 第三方制品。根项目自身不计入 190 个组件，项目许可证见 [LICENSE](../../LICENSE)。
-- 不包含 Maven 构建插件、Docker 基础镜像与操作系统包、PostgreSQL 扩展（例如 pgvector）、外部模型、Ollama、IdP 或其他外部服务，也不声称完成全部重打包类的逐类审计。发布镜像和制品时仍需对运行镜像补做镜像级 SBOM 与包许可证核对。
+- Maven 清单不包含 Maven 构建插件、Docker 基础镜像与操作系统包、PostgreSQL 扩展（例如 pgvector）、外部模型、Ollama、IdP 或其他外部服务，也不声称完成全部重打包类的逐类审计。最终运行镜像的包与许可证另见上述镜像级证明，每次更新基础镜像或发布版本后需重新生成和审阅。
 - 依赖升级后运行生成器并审阅差异。若 `dependency-licenses.json` 的复核项、许可证、规范化依据或嵌入审计发生改变，应与代码改动一起审阅；不得为了通过检查静默删除冲突项。
 - 分发制品时保留上游 `LICENSE`、`NOTICE` 和其他随包许可文本。若修改第三方代码或改变链接、打包方式，应重新评估对应许可证义务。
 - 清单只记录公开依赖元数据和公开证据，不包含密钥、令牌、本机路径或私人配置。

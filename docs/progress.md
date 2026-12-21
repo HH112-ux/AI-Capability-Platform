@@ -11,12 +11,23 @@
 | v0.2 JWT 隔离 | codex/v0.2-jwt-isolation | 基于 f0bf716。12 项专项验证通过，目标 IdP 待联调 |
 | v0.2 运行期权限 | codex/v0.2-runtime-access | 基于 3b0e8d3。8 项 JWT 与 6 项运行期专项测试通过，未进行合并验收 |
 | v0.2 文件扫描 | codex/v0.2-file-scanning | 基于 f27493a。7 项上传、解析和扫描专项验证通过，真实 clamd 待验收 |
-| v0.2 解析隔离 | codex/v0.2-parser-isolation | 基于 fe600e8。15 项解析/扫描单元与专项测试、1 项文件入库到检索集成测试通过；隔离 Compose 验证错误文件、解析器停机无写入、健康保持与恢复检索，临时资源已清理。真实恶意样本、内核级沙箱和容量待验收 |
-| v0.2 生产稳定性 | codex/v0.2-production-stability | 基于 d851860。4 项 Worker 停机专项与 9 项 JWT 隔离集成测试通过，Compose 配置校验通过。真实长任务停机、监控接入和容量待验收 |
-| 仓库基础设施 | codex/repository-infrastructure | 基于 18ea8f2。MIT 许可证（版权 Caspian）、贡献与安全策略、变更记录、CI、依赖更新、问题与 PR 模板、代码所有者及编辑规范已完成；工作流、YAML、链接与敏感信息静态校验通过，远端 CI 待运行 |
-| 开源依赖证明 | codex/open-source-compliance | 基于 1b232e4。190 个 Maven 组件（18 直接、172 传递）生成 CycloneDX 1.6 SBOM、许可证清单与第三方声明；核对 3 处 BSD 映射、12 个复核项及 3 组嵌入组件，testcontainers 测试依赖中的内嵌许可冲突已明确标记。`--check` 重新解析并二次生成逐字节一致，待提交推送核对 |
+| v0.2 解析隔离 | codex/v0.2-parser-isolation | 基于 fe600e8。15 项解析/扫描单元与专项测试、1 项文件入库到检索集成测试通过；隔离 Compose 验证错误文件、解析器停机无写入、健康保持与恢复检索，临时资源已清理。候选阶段已在候选镜像上复验，真实恶意样本、内核级沙箱和容量待验收 |
+| v0.2 生产稳定性 | codex/v0.2-production-stability | 基于 d851860。4 项 Worker 停机专项与 9 项 JWT 隔离集成测试通过，Compose 配置校验通过。候选阶段已补真实 `SIGTERM` 长任务排空证据，生产监控接入和容量待验收 |
+| 仓库基础设施 | codex/repository-infrastructure | 基于 18ea8f2。MIT 许可证（版权 Caspian）、贡献与安全策略、变更记录、CI、依赖更新、问题与 PR 模板、代码所有者及编辑规范已完成；本地工作流、YAML、链接与敏感信息静态校验通过 |
+| 开源依赖证明 | codex/open-source-compliance | 基于 1b232e4。190 个 Maven 组件（18 直接、172 传递）生成 CycloneDX 1.6 SBOM、许可证清单与第三方声明；核对 3 处 BSD 映射、12 个复核项及 3 组嵌入组件，testcontainers 测试依赖中的内嵌许可冲突已明确标记。`--check` 重新解析并二次生成逐字节一致 |
+| v0.2 发布候选 | codex/v0.2-release-candidate | 基于候选代码 0f3f319 完成 78 项全量测试与隔离演练，补充发布就绪判断、监控告警、发布回滚、备份恢复、真实 `SIGTERM` 和镜像级 SBOM。内部联调 GO，正式生产发布仍为 NO-GO |
 
 ## 2026-12-21 变更与证据
+
+- 发布候选集中在 `codex/v0.2-release-candidate` 上完成。被测代码 `0f3f319` 经 JDK 25 与 Colima 隔离 PostgreSQL 运行 `./mvnw -B -ntp clean verify`，78 项测试全部通过，其中 48 项 PostgreSQL 集成测试、30 项单元与专项测试，零失败、零错误、零跳过。完整判断与生产阻断项记录在[发布候选验收与 Go/No-Go](release-readiness.md)，主线保持 `ff79d68`，未合并或发布。
+- 候选镜像 `ai-capability-platform-rc-image:0f3f319` 为 Linux `arm64`，本地镜像 ID 为 `sha256:fe10ba7e7b0b6aebad3553de0e3b21f2df452a9818113465621260fda1e066d9`，应用 JAR SHA-256 为 `18fe3720e7e87b84224809985e33d9a0f7692aaad224ce9400d3ae7b5de6a6f4`。候选阶段只新增运维文档、演练脚本、Prometheus 规则和合规证据，未修改业务代码、数据库迁移或镜像输入。
+- 解析隔离候选复验通过。损坏 PDF 返回 422 且不写入知识索引；解析器停机后上传返回 503，API 健康保持 `UP` 且无文档写入；解析器恢复后可上传并检索。临时容器、网络、卷与端口已清理。真实恶意文件、病毒库、seccomp、AppArmor 与目标容量仍未验收。
+- 真实 Worker `SIGTERM` 演练通过。位于 Worker 网络命名空间内的合成延迟模型保持一个 Run 跨租约续期，发送真实终止信号后该 Run 在 15.2 秒完成，退出状态为 143，租约继续前移，排队 Run 在停机期间保持 `QUEUED`、`READY` 和 0 次尝试，重启后的 Worker 只执行一次排队任务。该证据覆盖普通 Run，不包含工作流、评测和真实模型停机。
+- PostgreSQL 逻辑备份恢复演练通过。真实 `pg_dump --format=custom` 归档包含 V1 至 V13 历史和 3 条向量，在全新 PostgreSQL 18.6 实例通过单事务 `pg_restore` 恢复。Flyway 历史、表所有权、文档修订、ACL、文件 SHA-256、索引代次、片段和向量一致，源库备份后的删除与更新没有进入恢复库，恢复 API 的检索、原件下载与受限文档隔离通过。WAL/PITR、异地备份、大规模数据与持续 RPO/RTO 尚未验证。
+- 监控与告警已补齐候选证据。真实 `/actuator/prometheus` 输出核对了解析可用槽位、拒绝计数、解析耗时、HTTP、HikariCP、JVM、进程和磁盘指标。`ops/prometheus/alerts.yml` 的 14 条规则通过 Prometheus `promtool check rules`。当前 HTTP 端点不导出直方图桶，规则监测平均延迟。Compose Worker 不监听 HTTP，队列与租约仍需数据库只读聚合监控。规则尚未接入目标告警平台，阈值尚待目标负载校准。
+- 镜像级合规证明已生成并复现。`./scripts/generate-compliance.sh --check` 验证 190 个 Maven 组件及 3 个提交产物逐字节一致。`./scripts/generate-image-sbom.sh --check ai-capability-platform-rc-image:0f3f319` 验证 CycloneDX 1.7 镜像 SBOM 与镜像许可证清单逐字节一致。镜像包含 257 个组件，244 个有许可证元数据，12 个 Pebble 与 Go 模块许可证未知，1 个发行版标识不适用。135 个内嵌 Maven JAR 与 Maven SBOM 的 SHA-1、SHA-256 完全一致，人工校正依据、3 项许可证表述差异与复核项记录在[镜像合规说明](compliance/images/README.md)。
+- 配置与回滚检查完成。候选程序与 `compose.parser.yaml`、`compose.clamd.yaml` 组合通过 Compose 配置解析。隔离 PostgreSQL 18.6 上候选程序先迁移至 V13，`ff79d68` 旧程序连接同库可以启动并返回健康。该结果不证明旧程序识别 V11 `readers` ACL 或 V12 文件对象，存在受限文档时直接回滚到主线可能扩大可见范围，回滚边界记录在[发布与回滚手册](operations/release-and-rollback.md)。
+- 生产发布仍为 **NO-GO**。剩余阻断项包括目标 IdP 与权限传播、真实模型费用质量与降级、目标环境容量稳定性、生产监控路由、PITR 与异地备份、真实恶意文件与内核级隔离、生产配置失败保护，以及正式版本、漏洞扫描、镜像签名与注册表不可变摘要。未改动或读取任何真实凭据。
 
 - 目标与署名更新：用户选择 MIT 许可证，版权署名 `Caspian`，并将本仓库后续 Git 提交作者设为 `Caspian`，已推送历史不改写。仓库基础设施与开源依赖证明分别使用独立分支并行推进，解析隔离继续在当前联调链分支收尾。
 
@@ -57,7 +68,7 @@
 
 ## 后续验收顺序
 
-1. 合并前对候选版本集中跑全量构建与隔离验收，覆盖 V10 存量库升级、并发撤权、审批恢复、双模型与本地 RAG。发布前再用发布候选复验。
-2. 用目标产品标注数据比较词项与混合检索的 Recall@K、MRR、空结果率和延迟。当前样例仅用于功能回归。
-3. 对接目标 IdP，验收跨租户、应用、主体和审批人隔离，复核敏感内容外发规则。
-4. 上线前验证费用回执、容量、备份恢复、真实 clamd 与恶意文件样本、生产编排的解析隔离、撤权后的衍生数据清理。通过后再决定合入主线。
+1. 等待发布候选提交的远端 CI 通过，由维护者评审并获得明确合并授权后再决定是否合入主线。任何后续代码或配置变化都需要重新绑定提交并执行相应验证。
+2. 关闭[发布候选验收与 Go/No-Go](release-readiness.md)中的 P1 至 P8。优先对接目标 IdP，使用目标产品标注数据比较词项与混合检索的 Recall@K、MRR、空结果率和延迟，并完成模型费用与质量核对。
+3. 在目标环境完成容量、长稳与故障注入，接入生产监控和告警路由，建立包含 WAL/PITR、异地保存与定期恢复演练的备份策略。
+4. 完成真实 clamd 特征库与恶意文件、seccomp/AppArmor、生产配置失败保护、正式版本确定、新鲜漏洞扫描、镜像签名和不可变摘要发布。全部通过后再申请正式生产发布。

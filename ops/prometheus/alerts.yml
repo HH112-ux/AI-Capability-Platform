@@ -1,0 +1,216 @@
+groups:
+  - name: ai-capability-platform.availability
+    rules:
+      - alert: AICapabilityPlatformApiTargetDown
+        expr: up{job="ai-capability-platform-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform API 指标抓取失败"
+          description: "Prometheus 连续 2 分钟无法抓取 API。检查容器状态、存活探针与数据库连接。"
+          runbook: "docs/operations/monitoring.md#抓取目标不可用"
+
+      - alert: AICapabilityPlatformApi5xxRateHigh
+        expr: |
+          (
+            sum(rate(http_server_requests_seconds_count{job="ai-capability-platform-api",uri!~"/actuator/.*",status=~"5.."}[5m]))
+            /
+            sum(rate(http_server_requests_seconds_count{job="ai-capability-platform-api",uri!~"/actuator/.*"}[5m]))
+            > 0.05
+          )
+          and on()
+          (
+            sum(rate(http_server_requests_seconds_count{job="ai-capability-platform-api",uri!~"/actuator/.*",status=~"5.."}[5m]))
+            > 0.05
+          )
+        for: 10m
+        labels:
+          severity: critical
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform API 5xx 比例持续升高"
+          description: "业务接口 5xx 比例连续 10 分钟超过 5%，且每秒错误数超过 0.05。优先检查数据库连接池、解析服务和上游依赖。"
+          runbook: "docs/operations/monitoring.md#http-5xx-与平均延迟"
+
+      - alert: AICapabilityPlatformApiMeanLatencyHigh
+        expr: |
+          (
+            sum(rate(http_server_requests_seconds_sum{job="ai-capability-platform-api",uri!~"/actuator/.*"}[5m]))
+            /
+            sum(rate(http_server_requests_seconds_count{job="ai-capability-platform-api",uri!~"/actuator/.*"}[5m]))
+            > 1.5
+          )
+          and on()
+          (
+            sum(rate(http_server_requests_seconds_count{job="ai-capability-platform-api",uri!~"/actuator/.*"}[5m]))
+            > 0.05
+          )
+        for: 10m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform API 平均响应时间升高"
+          description: "业务接口平均响应时间连续 10 分钟超过 1.5 秒。当前端点未导出直方图桶，此规则监测均值，目标环境压测后应结合 SLO 调整阈值。"
+          runbook: "docs/operations/monitoring.md#http-5xx-与平均延迟"
+
+  - name: ai-capability-platform.database
+    rules:
+      - alert: AICapabilityPlatformDatabasePoolSaturated
+        expr: |
+          max by (instance, pool) (
+            hikaricp_connections_active{job="ai-capability-platform-api"}
+            /
+            hikaricp_connections_max{job="ai-capability-platform-api"}
+          ) > 0.85
+        for: 10m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 数据库连接池接近饱和"
+          description: "连接池活动连接占比连续 10 分钟超过 85%。检查慢查询、锁等待、连接泄漏以及实例池大小与数据库上限。"
+          runbook: "docs/operations/monitoring.md#数据库连接池"
+
+      - alert: AICapabilityPlatformDatabaseConnectionsPending
+        expr: |
+          max_over_time(hikaricp_connections_pending{job="ai-capability-platform-api"}[5m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 存在等待数据库连接的请求"
+          description: "最近 5 分钟出现连接池排队请求，并持续 5 分钟。结合活动连接、获取耗时与数据库监控定位瓶颈。"
+          runbook: "docs/operations/monitoring.md#数据库连接池"
+
+      - alert: AICapabilityPlatformDatabaseConnectionTimeouts
+        expr: |
+          sum(increase(hikaricp_connections_timeout_total{job="ai-capability-platform-api"}[10m])) > 0
+        labels:
+          severity: critical
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 获取数据库连接超时"
+          description: "最近 10 分钟出现连接获取超时。检查数据库可用性、连接池上限、慢查询和锁竞争。"
+          runbook: "docs/operations/monitoring.md#数据库连接池"
+
+      - alert: AICapabilityPlatformDatabaseAcquireSlow
+        expr: |
+          max_over_time(hikaricp_connections_acquire_seconds_max{job="ai-capability-platform-api"}[5m]) > 1
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 数据库连接获取耗时升高"
+          description: "最近 5 分钟连接获取最大耗时超过 1 秒，并持续 5 分钟。检查连接池压力与数据库响应时间。"
+          runbook: "docs/operations/monitoring.md#数据库连接池"
+
+  - name: ai-capability-platform.parser
+    rules:
+      - alert: AICapabilityPlatformParserExhausted
+        expr: |
+          knowledge_parser_available{job="ai-capability-platform-api"} <= 0
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 文件解析槽位耗尽"
+          description: "解析槽位连续 5 分钟为 0。检查解析并发、排队上传和解析器容器资源，谨慎调整并发上限。"
+          runbook: "docs/operations/monitoring.md#文件解析"
+
+      - alert: AICapabilityPlatformParserRejections
+        expr: |
+          sum(increase(knowledge_parser_rejected_total{job="ai-capability-platform-api"}[10m])) > 5
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 文件上传因解析容量不足被拒绝"
+          description: "最近 10 分钟超过 5 次上传返回 PARSER_BUSY。检查上传流量、解析并发和解析器资源余量。"
+          runbook: "docs/operations/monitoring.md#文件解析"
+
+      - alert: AICapabilityPlatformParserServiceFailures
+        expr: |
+          sum by (result) (
+            increase(
+              knowledge_parser_duration_seconds_count{
+                job="ai-capability-platform-api",
+                result=~"PARSER_(TIMEOUT|UNAVAILABLE)"
+              }[10m]
+            )
+          ) > 0
+        for: 2m
+        labels:
+          severity: critical
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 隔离解析服务出现超时或不可用"
+          description: "最近 10 分钟出现解析超时或不可用，并持续 2 分钟。检查解析器容器、Unix 套接字、资源上限和超时配置。"
+          runbook: "docs/operations/monitoring.md#文件解析"
+
+      - alert: AICapabilityPlatformParserSlow
+        expr: |
+          max_over_time(
+            knowledge_parser_duration_seconds_max{
+              job="ai-capability-platform-api",
+              result="success"
+            }[5m]
+          ) > 10
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 文件解析接近超时"
+          description: "最近 5 分钟成功解析的最大耗时超过 10 秒，并持续 5 分钟。默认解析超时为 15 秒，隔离 Compose 覆盖为 22 秒。"
+          runbook: "docs/operations/monitoring.md#文件解析"
+
+  - name: ai-capability-platform.runtime
+    rules:
+      - alert: AICapabilityPlatformJvmHeapPressure
+        expr: |
+          jvm_memory_usage_after_gc{
+            job="ai-capability-platform-api",
+            area="heap",
+            pool="long-lived"
+          } > 0.9
+        for: 10m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform JVM 老年代占用偏高"
+          description: "GC 后老年代占用连续 10 分钟超过 90%。检查内存上限、堆转储与对象增长。"
+          runbook: "docs/operations/monitoring.md#jvm-与磁盘"
+
+      - alert: AICapabilityPlatformGcOverheadHigh
+        expr: |
+          jvm_gc_overhead{job="ai-capability-platform-api"} > 0.25
+        for: 10m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform GC 开销偏高"
+          description: "GC 时间占比连续 10 分钟超过 25%。检查堆使用、分配速率和容器内存限制。"
+          runbook: "docs/operations/monitoring.md#jvm-与磁盘"
+
+      - alert: AICapabilityPlatformDiskSpaceLow
+        expr: |
+          disk_free_bytes{job="ai-capability-platform-api"}
+          /
+          disk_total_bytes{job="ai-capability-platform-api"}
+          < 0.1
+        for: 10m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 运行目录磁盘空间不足"
+          description: "API 运行目录可用空间连续 10 分钟低于 10%。检查日志、临时文件和数据库卷增长。"
+          runbook: "docs/operations/monitoring.md#jvm-与磁盘"
