@@ -4,11 +4,20 @@ services:
   api:
     environment:
       PLATFORM_KNOWLEDGE_SCAN_MODE: clamd
+      PLATFORM_KNOWLEDGE_SCAN_MAXIMUMSIGNATUREAGE: ${PLATFORM_KNOWLEDGE_SCAN_MAXIMUM_SIGNATURE_AGE:-72h}
       PLATFORM_KNOWLEDGE_SCAN_SOCKET: /run/clamav/clamd.ctl
     volumes:
       - clamav-socket:/run/clamav:ro
 
+  worker:
+    environment:
+      PLATFORM_KNOWLEDGE_SCAN_MODE: clamd
+      PLATFORM_KNOWLEDGE_SCAN_MAXIMUMSIGNATUREAGE: ${PLATFORM_KNOWLEDGE_SCAN_MAXIMUM_SIGNATURE_AGE:-72h}
+      PLATFORM_KNOWLEDGE_SCAN_SOCKET: /run/clamav/clamd.ctl
+
   clamd:
+    environment:
+      TZ: UTC
     image: ${CLAMAV_IMAGE:-ai-capability-platform-clamd:latest}
     platform: ${CLAMAV_PLATFORM:-linux/amd64}
     user: "100:10001"

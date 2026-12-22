@@ -261,8 +261,8 @@ def main() -> int:
             MIGRATION_DIR.glob("V*__*.sql"),
             key=lambda path: int(path.name.split("__", 1)[0][1:]),
         )
-        if [int(path.name.split("__", 1)[0][1:]) for path in migrations] != list(range(1, 14)):
-            raise CheckFailure("Expected migrations V1 through V13")
+        if len(migrations) < 15 or [int(path.name.split("__", 1)[0][1:]) for path in migrations] != list(range(1, len(migrations) + 1)):
+            raise CheckFailure("Expected contiguous migrations including V14 and V15")
 
         print(f"Using image {args.image} ({image}) with isolated network {network} ...")
         run(["docker", "network", "create", network], label="docker network create")
@@ -364,7 +364,7 @@ def main() -> int:
         if not source_vector_version:
             raise CheckFailure("pgvector extension was not installed on the source")
 
-        print("Applying Flyway V1 through V13 schema ...")
+        print(f"Applying Flyway V1 through V{len(migrations)} schema ...")
         run(
             [
                 "docker",
@@ -408,6 +408,13 @@ def main() -> int:
             ],
             label="flyway migrate",
         )
+
+        history_sql = ("SELECT version, checksum, success FROM flyway_schema_history "
+                       "WHERE version IS NOT NULL ORDER BY installed_rank")
+        source_history = docker_exec(primary, history_sql)
+        if [row.split("|")[0] for row in source_history.splitlines()] != [str(n) for n in range(1, len(migrations) + 1)] or not all(
+                row.endswith("|t") for row in source_history.splitlines()):
+            raise CheckFailure("Unexpected source Flyway history")
 
         fixture = f"""
 INSERT INTO platform_tenants(tenant_id, display_name)
@@ -524,7 +531,10 @@ INSERT INTO pitr_probe(marker) VALUES ('base_snapshot');
 
         docker_exec(
             primary,
-            "INSERT INTO pitr_probe(marker) VALUES ('after_base_before_target')",
+            "INSERT INTO pitr_probe(marker) VALUES ('after_base_before_target'); "
+            "INSERT INTO platform_subject_access_decisions"
+            "(tenant_id, application_id, subject_id, blocked, source, changed_by) "
+            "VALUES ('pitr-tenant', 'pitr-app', 'pitr-reviewer', true, 'IDP', 'pitr-drill')",
         )
         target_time = docker_exec(
             primary,
@@ -537,7 +547,10 @@ INSERT INTO pitr_probe(marker) VALUES ('base_snapshot');
         )
         docker_exec(
             primary,
-            "INSERT INTO pitr_probe(marker) VALUES ('after_target')",
+            "INSERT INTO pitr_probe(marker) VALUES ('after_target'); "
+            "INSERT INTO platform_subject_access_decisions"
+            "(tenant_id, application_id, subject_id, blocked, source, changed_by) "
+            "VALUES ('pitr-tenant', 'pitr-app', 'pitr-reviewer', false, 'IDP', 'pitr-drill')",
         )
         docker_exec(primary, "SELECT pg_switch_wal()")
         deadline = time.monotonic() + 30
@@ -868,6 +881,16 @@ printf '%s|%s\\n' "$wal_name" "$target" > /tmp/wal-uploader.args
         if source_markers != "after_base_before_target,after_target,base_snapshot":
             raise CheckFailure(f"Source markers were unexpectedly changed: {source_markers!r}")
 
+        decisions_sql = ("SELECT blocked FROM platform_subject_access_decisions "
+                         "WHERE tenant_id = 'pitr-tenant' AND application_id = 'pitr-app' "
+                         "AND subject_id = 'pitr-reviewer' ORDER BY decision_id")
+        if docker_exec(restore, decisions_sql) != "t" or docker_exec(primary, decisions_sql) != "t\nf":
+            raise CheckFailure("PITR did not preserve only the pre-target V15 revocation")
+        if docker_exec(restore, history_sql) != source_history:
+            raise CheckFailure("PITR changed Flyway history")
+        if docker_exec(restore, "SELECT count(*) FROM platform_runtime_worker_metrics(30)") != "3":
+            raise CheckFailure("PITR did not preserve the V14 Worker aggregate")
+
         restored_vector_version = docker_exec(
             restore, "SELECT extversion FROM pg_extension WHERE extname = 'vector'"
         )
@@ -926,6 +949,7 @@ printf '%s|%s\\n' "$wal_name" "$target" > /tmp/wal-uploader.args
             raise CheckFailure(f"pgvector query did not use the restored HNSW index:\n{plan}")
 
         print(f"PASS: base backup restored and promoted in {recovery_seconds:.2f}s.")
+        print(f"PASS: V1-V{len(migrations)} history, V14 Worker aggregate and V15 pre-target revocation survived.")
         print(
             f"PASS: WAL archive advanced to {archived_wal} "
             f"({archive_files} files, {archive_kib} KiB); base backup {backup_kib} KiB in {backup_seconds:.2f}s."

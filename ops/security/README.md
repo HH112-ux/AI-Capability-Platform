@@ -64,7 +64,20 @@ docker build --pull=false \
 4. 使用新镜像摘要替换运行容器，确认 `clamdscan --ping` 健康检查、`knowledge_scan_*` 指标、API 上传与日志记录正常，同时保留上一版已批准镜像用于回滚。
 5. 将当前镜像摘要、CVD 版本与更新时间写入发布记录。特征库超过批准时效时触发告警和应急刷新。
 
-宿主安装的 clamd 应使用操作系统维护的 `freshclam` 更新服务和受监督的重载流程。本次隔离演练只验证了自包含容器镜像内的官方特征库，没有验证宿主 freshclam 服务或容器自动更新。
+宿主安装的 clamd 应使用操作系统维护的 `freshclam` 更新服务和受监督的重载流程。宿主守护进程和容器均须使用 UTC，ClamAV 的 VERSION 时间没有时区。Compose 两种扫描覆盖文件都将 `PLATFORM_KNOWLEDGE_SCAN_MAXIMUM_SIGNATURE_AGE` 传给 API 与 Worker，默认 72 小时，有效范围 1 秒至 7 天。直接部署使用 `platform.knowledge.scan.maximum-signature-age`。
+
+扫描器在同一 Unix 套接字会话中先请求 VERSION，仅在时间有效时传送内容，返回结果时再次核对时间。版本无法解析、未来时间、库过期、扫描中断均拒绝上传，返回 503 且不写入知识库。监控 `knowledge_scan_signature_rejected_total` 的 invalid、future、expired 标签及扫描不可用告警。该检查在请求时触发，空闲期间还需由刷新流水线独立检查时效。
+
+在独立构建环境运行以下刷新步骤。源为已批准的加固扫描镜像摘要，输出使用每次构建独有的临时标签，不挂载服务中的数据库卷。
+
+```bash
+docker build --no-cache --platform linux/amd64 --build-arg CLAMD_IMAGE="$APPROVED_SCANNER" \
+  -f ops/security/clamd/refresh.Dockerfile -t "$NEW_SCANNER" ops/security/clamd &&
+python3 dev/check-clamd.py --image "$CANDIDATE" --clamd-image "$NEW_SCANNER"
+python3 dev/check-clamd.py --image "$CANDIDATE" --clamd-image "$EXPIRED_FIXTURE" --expect-expired
+```
+
+流水线单独检查每步退出码。更新失败、版本倒退、超龄或正向演练失败时阻断替换并告警，旧库仅可在时效内继续服务。负向用例要求已过期的独立镜像，验证干净文件也会被拒绝。用 `--network=none` 且禁用缓存重新构建可验证更新失败路径。正式替换须使用已验签的摘要。隔离实验没有安装宿主定时服务。
 
 ## 演练入口
 
