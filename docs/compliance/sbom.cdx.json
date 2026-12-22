@@ -99,7 +99,7 @@
         "value": "enabled"
       }
     ],
-    "timestamp": "2026-12-21T06:26:23Z"
+    "timestamp": "2026-12-22T05:52:31Z"
   },
   "components": [
     {
@@ -5793,45 +5793,45 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:maven/org.apache.pdfbox/fontbox@3.0.7?type=jar",
+      "bom-ref": "pkg:maven/org.apache.pdfbox/fontbox@3.0.8?type=jar",
       "publisher": "The Apache Software Foundation",
       "group": "org.apache.pdfbox",
       "name": "fontbox",
-      "version": "3.0.7",
+      "version": "3.0.8",
       "description": "The Apache FontBox library is an open source Java tool to obtain low level information from font files. FontBox is a subproject of Apache PDFBox.",
       "scope": "required",
       "hashes": [
         {
           "alg": "MD5",
-          "content": "fd7e63f326b2e92ced87c15c854bf820"
+          "content": "379e6faf6ea614ad3318eda879e4f423"
         },
         {
           "alg": "SHA-1",
-          "content": "48c70ca4297548041b7e05493a2db4780a037cf1"
+          "content": "e9f4225dc564b212ecdc31d1574f2d0c1dc3ad30"
         },
         {
           "alg": "SHA-256",
-          "content": "8149d9897ab504f7a3f3797d552cd8925ef58149b4de3fb470eb46d747e68f86"
+          "content": "a1915c24e3edbe0ecec93896dfbf6d41427810b663ade97bd4e8bae86ec3fdab"
         },
         {
           "alg": "SHA-512",
-          "content": "4b96f514e32b49e01de11ae8bff095f1053f800f36e44061f64d9afbc837bb875117e2340ca1586afa927ab0c4c67ae157906826b50ed60759521750838f00b1"
+          "content": "fdc1a5bcb016280c561e20684db77cba126660872f6ad03440596b8817ed97452e80237e0c3e41f8914711dac96abb8da8d1f37014eef7a7433fff85aff953b7"
         },
         {
           "alg": "SHA-384",
-          "content": "efecda469cf8fe4ee8cdc05d31b3b0c60866f823ffb6cef397ab7d34e8e04d9794a83ea577aaf9293c463e536253db2d"
+          "content": "a003c4f5a10df5885ae07dd485a4e2932bb9dfc1d858f44d582b6254e72171954e341f15b07f96f9fc745e47b2dfc6a5"
         },
         {
           "alg": "SHA3-384",
-          "content": "2bbfdb3d0a62a1cfe58b53912c66afaa37623446363488b7ea82b2e4096dd4bb1a353d865aba6d81bbcd6a71c36c097e"
+          "content": "019569e5e5043e27220becc49b14d781c9e96ad3a20156b1e24249e8c36b4a2d4a6373b64b8640dea9b2c05dca9bda8f"
         },
         {
           "alg": "SHA3-256",
-          "content": "e0b367ae4c69b35a344880bb3024fff7e3187e85d6da476a03b0812e5c4581b6"
+          "content": "1d7995e3c97eab0405539ce436aac2b4f832a3ca7cb8628346e05955fb85c42c"
         },
         {
           "alg": "SHA3-512",
-          "content": "c205c93c314ced55b5c4ec9c15ce580618f854a5837ce09801485b873ca78c2fa2ff27f811b6895027f8fb62bbf12c99d49c7e9d474f9f74330ad09358f104b7"
+          "content": "b00c2d71f06b9a754c5dbd667efad8edf2ac10fca14f2d222dcd09d8d1f3379a6675f7eb2a003ca7ea234ca8f67dcc7dd3d6872ce0b1401d4a13f4dd3bbd7dc0"
         }
       ],
       "licenses": [
@@ -5842,7 +5842,7 @@
           }
         }
       ],
-      "purl": "pkg:maven/org.apache.pdfbox/fontbox@3.0.7?type=jar",
+      "purl": "pkg:maven/org.apache.pdfbox/fontbox@3.0.8?type=jar",
       "externalReferences": [
         {
           "type": "website",
@@ -5862,7 +5862,7 @@
         },
         {
           "type": "vcs",
-          "url": "https://svn.apache.org/viewvc/pdfbox/tags/3.0.7/fontbox"
+          "url": "https://svn.apache.org/viewvc/pdfbox/tags/3.0.8/fontbox"
         }
       ],
       "properties": [
@@ -5878,45 +5878,45 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:maven/org.apache.pdfbox/pdfbox@3.0.7?type=jar",
+      "bom-ref": "pkg:maven/org.apache.pdfbox/pdfbox@3.0.8?type=jar",
       "publisher": "The Apache Software Foundation",
       "group": "org.apache.pdfbox",
       "name": "pdfbox",
-      "version": "3.0.7",
+      "version": "3.0.8",
       "description": "The Apache PDFBox library is an open source Java tool for working with PDF documents.",
       "scope": "required",
       "hashes": [
         {
           "alg": "MD5",
-          "content": "adeb0637e9451d49e610ee3bc16781cd"
+          "content": "92ed0441337f2ed1f43eeaa901bd7814"
         },
         {
           "alg": "SHA-1",
-          "content": "ecfc1bbfa656d3e330b8cc9e6996a18cde1c9bd0"
+          "content": "c5d8c0b56aa156d64283f07729215a9938be2e69"
         },
         {
           "alg": "SHA-256",
-          "content": "7cefa717622330951b4343abf1e5d36bccb11f4ba245d78aaa73251d08fec623"
+          "content": "97647cfbde61ebcfc06b4cf8c9b0ffcaaee073396eceb4a7f6836a9b9128903c"
         },
         {
           "alg": "SHA-512",
-          "content": "318f95178539beeaa15c7e1eba9e5634d731a0a4e62eba1e2ebfb79c07c1551b66622353946777869c3b843e2ac5c387b906b4b3a98e16e7b9176bc7fae6c6d7"
+          "content": "bd59e4918285dbed5d5a5e922368b139b2d3eed3e7b1102e726bbc69041328c82175826b92f341885f17f22c7af8438f4c5e676f25b90a8c062d42b1d7e5a57c"
         },
         {
           "alg": "SHA-384",
-          "content": "434b441750a787f8505b0028b6628e29e20fc55436a6b55c2b32868f6dd02bbf150332c5c72c912421556eb1964b3695"
+          "content": "bf70e79d86149d82d3a475bf8be8bb19dedd88ebb975af4cb4e07b53c1ee70e6d53e18a83db2ce2b48918ea733014956"
         },
         {
           "alg": "SHA3-384",
-          "content": "1c48124b8670350b5e00f6f31ba28faba43fd58fd4ea12d65c71f0b04282bffd99df7a309e4daaaf88596c952add30cc"
+          "content": "420f994bff085278cc7f2061ec10373e5c0b39809cc6dff82986b0f4ed65bdca88cb3f65fb124066c6905c02f565430a"
         },
         {
           "alg": "SHA3-256",
-          "content": "c1f8aa6f2e6962e4e59c8165206fd09540a2f7eef6b8e17d03d51570d1b5c9b7"
+          "content": "f54d3f1432e99a116d703f9d17dfca9adaf4cfe9e5dc2e57d1e6e22d7b9958b1"
         },
         {
           "alg": "SHA3-512",
-          "content": "53df73a2a025150e688be28859a719d4ccb122f577b69bb5bbdd6bc464da5e3d4cd91437bbae0474f4e199ea4106ac2844e52a3a24c0e530b22be58dae376068"
+          "content": "e344572c8bf9a207113cb4a4f9ffc15e211d23413b791a4a8c009b4976eec9b4da39b3ef80d37b32f44a1e239c3b8c9148161f918d5452584472cf9d9a721364"
         }
       ],
       "licenses": [
@@ -5927,7 +5927,7 @@
           }
         }
       ],
-      "purl": "pkg:maven/org.apache.pdfbox/pdfbox@3.0.7?type=jar",
+      "purl": "pkg:maven/org.apache.pdfbox/pdfbox@3.0.8?type=jar",
       "externalReferences": [
         {
           "type": "website",
@@ -5947,7 +5947,7 @@
         },
         {
           "type": "vcs",
-          "url": "https://svn.apache.org/viewvc/pdfbox/tags/3.0.7/pdfbox"
+          "url": "https://svn.apache.org/viewvc/pdfbox/tags/3.0.8/pdfbox"
         }
       ],
       "properties": [
@@ -5963,45 +5963,45 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:maven/org.apache.pdfbox/pdfbox-io@3.0.7?type=jar",
+      "bom-ref": "pkg:maven/org.apache.pdfbox/pdfbox-io@3.0.8?type=jar",
       "publisher": "The Apache Software Foundation",
       "group": "org.apache.pdfbox",
       "name": "pdfbox-io",
-      "version": "3.0.7",
+      "version": "3.0.8",
       "description": "The Apache PDFBox library is an open source Java tool for working with PDF documents. This artefact contains IO related classes.",
       "scope": "required",
       "hashes": [
         {
           "alg": "MD5",
-          "content": "ce78b0210c28f580cbc0550673deace3"
+          "content": "f45a2386cf4178b5955dda2807139745"
         },
         {
           "alg": "SHA-1",
-          "content": "9ca53467e2ae49a669034c0ac377992dc26e8c20"
+          "content": "0953f459ebc08048b75afc3e823aea2e0466a01b"
         },
         {
           "alg": "SHA-256",
-          "content": "b9a838291978069086efbcd1f62b81b9e4a6016e61dd2c68104ee9f4c2ff997b"
+          "content": "36a0e04001010b4c764857817412b96339930b19755e728959805cc0352061b2"
         },
         {
           "alg": "SHA-512",
-          "content": "e720d6c685cc87acb5f70e86fc425ca63a324ab4e9c0400790e4d84e385ee1b89f3d1769ccab4d1ad6705418103f68a66290b7c0be62269fb8058c2ad6cf5c9c"
+          "content": "659c72ecfa9743df09321ef594cb0e948cabff17d7aed01583f78ec344e2126e6c75506abc43bc36369c0692bf09ea9e81b956ea9a3e28af29dd5c86bae9ff7b"
         },
         {
           "alg": "SHA-384",
-          "content": "9321c186d4f0df47e116ecd51def40c49870012de5af4386e1940525eb7e5cfd24b7de634d9742b1e13ecdf70e9c167d"
+          "content": "6df807534a26d19789036801d0d36e7efc10e53e854160732cf5827219c58f1a9fd8c1f84e9d8a8d08afec05545b81bc"
         },
         {
           "alg": "SHA3-384",
-          "content": "61f9414d955862e0f91ea2c1a2f04b034a5bbc15e6177d8e7bfe776e2a51f631cdb41da6889b3ae5d337bbe5876948d1"
+          "content": "83692991b95310b6d0a20dd5f591153740286615856ff72939df44628f0221d9f9f02275a8707bf59af7d12ed941bb05"
         },
         {
           "alg": "SHA3-256",
-          "content": "4ed590da377bab6c71ba39056e4a04861e6ae01990bb9c25c3ec3ad0a37f9a40"
+          "content": "8a5620ef92655e317e1c8a9301d2a57ccd672354e6dd37fe24d5d9224867699e"
         },
         {
           "alg": "SHA3-512",
-          "content": "e36e634e56e66343db8bb62cbd6ab2568c5e19abe83e26152be2eb77249b15afd5ab6f750532d8587a33ff57afacda196bb62c0a4ed592d88e240bf259a8cd1b"
+          "content": "3b56fe5e9b77d3206ba4fb342c4a7b9329f357baf625bc5686cc89cc3df6057bcad526c90707ce2168733b3ca6113733abb9a96f1ccffbf04bfb1865b8ce4cdf"
         }
       ],
       "licenses": [
@@ -6012,7 +6012,7 @@
           }
         }
       ],
-      "purl": "pkg:maven/org.apache.pdfbox/pdfbox-io@3.0.7?type=jar",
+      "purl": "pkg:maven/org.apache.pdfbox/pdfbox-io@3.0.8?type=jar",
       "externalReferences": [
         {
           "type": "website",
@@ -6032,7 +6032,7 @@
         },
         {
           "type": "vcs",
-          "url": "https://svn.apache.org/viewvc/pdfbox/tags/3.0.7/io"
+          "url": "https://svn.apache.org/viewvc/pdfbox/tags/3.0.8/io"
         }
       ],
       "properties": [
@@ -14810,7 +14810,7 @@
         "pkg:maven/com.networknt/json-schema-validator@3.0.9?type=jar",
         "pkg:maven/com.tngtech.archunit/archunit@1.5.1?type=jar",
         "pkg:maven/io.micrometer/micrometer-registry-prometheus@1.18.1?type=jar",
-        "pkg:maven/org.apache.pdfbox/pdfbox@3.0.7?type=jar",
+        "pkg:maven/org.apache.pdfbox/pdfbox@3.0.8?type=jar",
         "pkg:maven/org.apache.poi/poi-scratchpad@5.5.1?type=jar",
         "pkg:maven/org.flywaydb/flyway-database-postgresql@12.11.0?type=jar",
         "pkg:maven/org.postgresql/postgresql@42.7.15?type=jar",
@@ -15072,24 +15072,24 @@
       ]
     },
     {
-      "ref": "pkg:maven/org.apache.pdfbox/fontbox@3.0.7?type=jar",
+      "ref": "pkg:maven/org.apache.pdfbox/fontbox@3.0.8?type=jar",
       "dependsOn": [
         "pkg:maven/commons-logging/commons-logging@1.4.0?type=jar",
-        "pkg:maven/org.apache.pdfbox/pdfbox-io@3.0.7?type=jar"
+        "pkg:maven/org.apache.pdfbox/pdfbox-io@3.0.8?type=jar"
       ]
     },
     {
-      "ref": "pkg:maven/org.apache.pdfbox/pdfbox-io@3.0.7?type=jar",
+      "ref": "pkg:maven/org.apache.pdfbox/pdfbox-io@3.0.8?type=jar",
       "dependsOn": [
         "pkg:maven/commons-logging/commons-logging@1.4.0?type=jar"
       ]
     },
     {
-      "ref": "pkg:maven/org.apache.pdfbox/pdfbox@3.0.7?type=jar",
+      "ref": "pkg:maven/org.apache.pdfbox/pdfbox@3.0.8?type=jar",
       "dependsOn": [
         "pkg:maven/commons-logging/commons-logging@1.4.0?type=jar",
-        "pkg:maven/org.apache.pdfbox/fontbox@3.0.7?type=jar",
-        "pkg:maven/org.apache.pdfbox/pdfbox-io@3.0.7?type=jar"
+        "pkg:maven/org.apache.pdfbox/fontbox@3.0.8?type=jar",
+        "pkg:maven/org.apache.pdfbox/pdfbox-io@3.0.8?type=jar"
       ]
     },
     {
