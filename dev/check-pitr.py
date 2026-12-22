@@ -421,6 +421,11 @@ INSERT INTO platform_tenants(tenant_id, display_name)
 VALUES ('pitr-tenant', 'PITR Recovery Drill');
 INSERT INTO platform_applications(tenant_id, application_id, display_name)
 VALUES ('pitr-tenant', 'pitr-app', 'PITR Recovery Drill App');
+INSERT INTO platform_subject_access_decisions
+    (tenant_id, application_id, subject_id, blocked, source, changed_by, reason,
+     event_id, source_sequence, event_fingerprint)
+VALUES ('pitr-tenant', 'pitr-app', 'pitr-event-subject', true, 'IDP', 'pitr-drill',
+        'PITR event marker', 'pitr-event-1', 42, repeat('b', 64));
 INSERT INTO knowledge_spaces(space_id, tenant_id, application_id, space_key, created_by)
 VALUES ('{SPACE_ID}', 'pitr-tenant', 'pitr-app', 'pitr-space', 'pitr-drill');
 INSERT INTO knowledge_index_revisions(
@@ -886,6 +891,24 @@ printf '%s|%s\\n' "$wal_name" "$target" > /tmp/wal-uploader.args
                          "AND subject_id = 'pitr-reviewer' ORDER BY decision_id")
         if docker_exec(restore, decisions_sql) != "t" or docker_exec(primary, decisions_sql) != "t\nf":
             raise CheckFailure("PITR did not preserve only the pre-target V15 revocation")
+        event_sql = (
+            "SELECT subject_id || '|' || CASE WHEN blocked THEN 't' ELSE 'f' END || '|' || source || '|' || "
+            "event_id || '|' || source_sequence || '|' || event_fingerprint "
+            "FROM platform_subject_access_decisions WHERE event_id IS NOT NULL ORDER BY event_id"
+        )
+        expected_event = "pitr-event-subject|t|IDP|pitr-event-1|42|" + "b" * 64
+        if docker_exec(restore, event_sql) != expected_event or docker_exec(primary, event_sql) != expected_event:
+            raise CheckFailure("PITR did not preserve V16 IDP event metadata")
+        v16_objects = docker_exec(
+            restore,
+            "SELECT (SELECT count(*) FROM pg_indexes WHERE schemaname = 'public' "
+            "AND tablename = 'platform_subject_access_decisions' "
+            "AND indexname IN ('platform_subject_access_idp_event', 'platform_subject_access_effective')) || '|' || "
+            "(SELECT count(*) FROM pg_constraint WHERE conname IN ('platform_subject_access_event_fields', "
+            "'platform_subject_access_event_source', 'platform_subject_access_sequence_nonnegative'))",
+        )
+        if v16_objects != "2|3":
+            raise CheckFailure(f"PITR did not preserve V16 event indexes or constraints: {v16_objects!r}")
         if docker_exec(restore, history_sql) != source_history:
             raise CheckFailure("PITR changed Flyway history")
         if docker_exec(restore, "SELECT count(*) FROM platform_runtime_worker_metrics(30)") != "3":
@@ -949,7 +972,8 @@ printf '%s|%s\\n' "$wal_name" "$target" > /tmp/wal-uploader.args
             raise CheckFailure(f"pgvector query did not use the restored HNSW index:\n{plan}")
 
         print(f"PASS: base backup restored and promoted in {recovery_seconds:.2f}s.")
-        print(f"PASS: V1-V{len(migrations)} history, V14 Worker aggregate and V15 pre-target revocation survived.")
+        print(f"PASS: V1-V{len(migrations)} history, V14 Worker aggregate, V15 pre-target revocation "
+              "and V16 IDP event metadata, indexes and constraints survived.")
         print(
             f"PASS: WAL archive advanced to {archived_wal} "
             f"({archive_files} files, {archive_kib} KiB); base backup {backup_kib} KiB in {backup_seconds:.2f}s."

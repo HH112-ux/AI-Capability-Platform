@@ -131,11 +131,13 @@
     },
     "backupRestore": {
       "result": "PASS",
-      "archiveBytes": 223843,
+      "archiveBytes": 223913,
       "embeddings": 3,
       "flywayRange": "V1-V16",
       "restoredRevocationStatus": 403,
-      "sourceRevocationStatus": 200
+      "sourceRevocationStatus": 200,
+      "v16EventMetadata": true,
+      "v16IndexesAndConstraints": true
     },
     "backupAutomation": {
       "result": "PASS"
@@ -143,12 +145,13 @@
     "pitr": {
       "result": "PASS",
       "flywayRange": "V1-V16",
-      "baseBackupKiB": 50316,
-      "baseBackupSeconds": 0.45,
-      "promoteSeconds": 0.66,
-      "walFiles": 7,
-      "walKiB": 98312,
-      "lastWal": "000000010000000000000006"
+      "baseBackupKiB": 50356,
+      "baseBackupSeconds": 0.36,
+      "promoteSeconds": 0.69,
+      "walFiles": 8,
+      "walKiB": 114696,
+      "lastWal": "000000010000000000000007",
+      "v16EventMetadata": true
     },
     "stability": {
       "result": "PASS",
@@ -222,6 +225,11 @@
     {
       "runId": 50968826010,
       "headSha": "6fc38562e52b909dce93a9113d6610621a49450d",
+      "conclusion": "success"
+    },
+    {
+      "runId": 50972551783,
+      "headSha": "539d904c2cd65391a2559424fffb6cb83984a888",
       "conclusion": "success"
     }
   ]

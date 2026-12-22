@@ -290,6 +290,26 @@ GRANT USAGE ON SCHEMA public TO platform_runtime;
             """)
             if len(decisions.splitlines()) != 1:
                 raise CheckFailure("Missing or duplicate API revocation and audit record")
+            idp_events = psql(service, """
+                SELECT event_id, source_sequence, event_fingerprint, source, blocked, changed_by, reason
+                FROM platform_subject_access_decisions
+                WHERE event_id IS NOT NULL
+                ORDER BY event_id
+            """)
+            expected_event = "restore-event-1|7|" + "a" * 64 + "|IDP|t|idp-restore-drill|V16 event restore marker"
+            if idp_events != expected_event:
+                raise CheckFailure(f"Unexpected V16 IDP event metadata: {idp_events!r}")
+            v16_objects = psql(service, """
+                SELECT (SELECT count(*) FROM pg_indexes WHERE schemaname = 'public'
+                        AND tablename = 'platform_subject_access_decisions'
+                        AND indexname IN ('platform_subject_access_idp_event', 'platform_subject_access_effective')),
+                       (SELECT count(*) FROM pg_constraint WHERE conname IN (
+                        'platform_subject_access_event_fields',
+                        'platform_subject_access_event_source',
+                        'platform_subject_access_sequence_nonnegative'))
+            """)
+            if v16_objects != "2|3":
+                raise CheckFailure(f"V16 event indexes or constraints are missing: {v16_objects!r}")
             privileges = psql(service, """
                 SELECT relrowsecurity, relforcerowsecurity,
                     has_table_privilege('platform_runtime', oid, 'SELECT'),
@@ -346,7 +366,8 @@ GRANT USAGE ON SCHEMA public TO platform_runtime;
             """)
             return {"docs": docs, "file": file_row, "counts": counts,
                     "history": history, "owned_tables": owned_tables,
-                    "runtime_functions": runtime_functions, "decisions": decisions}
+                    "runtime_functions": runtime_functions, "decisions": decisions,
+                    "idp_events": idp_events, "v16_objects": v16_objects}
 
         cleaned_up = False
 
@@ -465,6 +486,14 @@ GRANT USAGE ON SCHEMA public TO platform_runtime;
             if baseline_file != FILE_BYTES:
                 raise CheckFailure("Downloaded bytes differ before backup")
 
+            psql("postgres", """
+                INSERT INTO platform_subject_access_decisions
+                    (tenant_id, application_id, subject_id, blocked, source, changed_by, reason,
+                     event_id, source_sequence, event_fingerprint)
+                VALUES ('local-development-tenant', 'product-b', 'local-development:product-b',
+                        true, 'IDP', 'idp-restore-drill', 'V16 event restore marker',
+                        'restore-event-1', 7, repeat('a', 64))
+            """, "migrator")
             _, spaces, _ = request(source, f"{APP}/knowledge/spaces", 200)
             baseline_generation = next(row["activeIndexRevision"] for row in spaces if row["spaceKey"] == SPACE)
             baseline_snapshot = snapshot("postgres")
@@ -539,6 +568,9 @@ GRANT USAGE ON SCHEMA public TO platform_runtime;
             restored_snapshot = snapshot("postgres-restore")
             if restored_snapshot["decisions"] != baseline_snapshot["decisions"]:
                 raise CheckFailure("V15 revocation or audit history differs from backup point")
+            if (restored_snapshot["idp_events"] != baseline_snapshot["idp_events"]
+                    or restored_snapshot["v16_objects"] != baseline_snapshot["v16_objects"]):
+                raise CheckFailure("V16 IDP event metadata, indexes or constraints differ from backup point")
             if restored_snapshot["history"] != baseline_snapshot["history"]:
                 raise CheckFailure("Flyway history differs after restore")
             if restored_snapshot["owned_tables"] != baseline_snapshot["owned_tables"]:
@@ -609,7 +641,8 @@ GRANT USAGE ON SCHEMA public TO platform_runtime;
                   "schema ownership and ACL state.")
             print("PASS: restored API exported healthy V14 operational metrics.")
             print("PASS: V13/V14 data survived upgrades. V15 restored revocation returned 403, "
-                  "source returned 200, and audit, RLS and runtime grants were preserved.")
+                  "source returned 200, and audit, RLS and runtime grants were preserved. "
+                  "V16 IDP event metadata, unique index, effective-decision index and constraints survived.")
             print("PASS: restored API serves original content, file bytes, index generation, embeddings and search.")
             cleanup_resources()
             cleaned_up = True

@@ -19,7 +19,7 @@
 | 镜像内应用 JAR SHA-256 | `ee6bc2bcbda5d8764ad737216493ccc40840f338cc66d3e3f5cacca001399b09` |
 | 架构与系统 | Linux `arm64`，Ubuntu 24.04，Eclipse Temurin JRE 25 |
 | 数据库迁移 | Flyway V1 至 V16（新增 `V16__idp_revocation_event_sync.sql`） |
-| 远端 CI | GitHub Actions `CI` run `50968356848`（`26e3d1c`）与 run `50968826010`（`6fc3856`）在远端通过全量 `clean verify` 与许可证/SBOM 一致性检查；首轮 job 耗时 1 分 28 秒 |
+| 远端 CI | GitHub Actions `CI` run `50968356848`（`26e3d1c`）、run `50968826010`（`6fc3856`）与 run `50972551783`（`539d904`）在远端通过全量 `clean verify` 与许可证/SBOM 一致性检查；首轮 job 耗时 1 分 28 秒 |
 | 准入结论 | 工程候选 **GO**；正式生产发布 **NO-GO**；`productionReleaseAuthorized: false` |
 
 宿主 JAR 与镜像内 JAR 的 521 个归档条目在顺序、解压内容、CRC 与大小上一致；归档字节差异来自宿主与镜像构建 JDK 版本的 ZIP 输出，不代表代码或依赖不同。发布与审计需同时绑定两个 JAR SHA-256、提交与 OCI 摘要。
@@ -45,7 +45,7 @@
 | Compose 渲染 `dev/check-compose-config.py` | 基础与 4 种覆盖组合共 5 种通过 |
 | 容器运行核查 | 进程 `uid=10001 gid=10001`，`/app/application.jar` 可读，`/app` 不可写 |
 | `git diff --check` | 通过，无空白错误 |
-| 远端 CI（GitHub Actions `CI`） | run `50968356848`（`26e3d1c`）与 run `50968826010`（`6fc3856`）在远端 Ubuntu 环境通过全量验证与许可证/SBOM 检查；首轮 job 耗时 1 分 28 秒，仅有两项非阻塞工具链弃用提示（`actions/checkout@v4` 与 `actions/setup-java@v4` 的 Node.js 20 提示、`setup-java v4` 弃用提示） |
+| 远端 CI（GitHub Actions `CI`） | run `50968356848`（`26e3d1c`）、run `50968826010`（`6fc3856`）与 run `50972551783`（`539d904`）在远端 Ubuntu 环境通过全量验证与许可证/SBOM 检查；首轮 job 耗时 1 分 28 秒，仅有两项非阻塞工具链弃用提示（`actions/checkout@v4` 与 `actions/setup-java@v4` 的 Node.js 20 提示、`setup-java v4` 弃用提示） |
 
 ## RC2 镜像供应链证据
 
@@ -69,9 +69,9 @@ RC1 镜像合规产物保留在 `docs/compliance/images`，未被 RC2 覆盖。�
 | 文件加固与 AppArmor | seccomp 拒绝 AF_INET；内核 AppArmor 拒绝白名单外执行；Markdown/DOCX/PDF 正常解析；zip bomb、2049 条目 DOCX、超长文本 413 无部分写入；突发 1 成功与 7 次 `PARSER_BUSY` 无槽位泄漏；停机重启 fail-closed；profile 已卸载 | [drills.md](evidence/rc2/drills.md) |
 | 真实 clamd 正向与负向 | ClamAV 1.5.5、特征库 28218（年龄 78456 秒）拒绝 EICAR，停机 503 无部分写入与恢复通过；过期特征库 28210（年龄 769703 秒）干净上传 503 且零写入；扫描容器受限与指标导出通过 | [drills.md](evidence/rc2/drills.md) |
 | Worker SIGTERM 排空 | 在途 Run 15.3 秒完成，退出码 143，租约持续续期，排队 Run 保持未领取，重启后仅执行一次 | [drills.md](evidence/rc2/drills.md) |
-| 逻辑备份恢复 | 223843 字节归档恢复至新库，V1–V16、所有权、ACL、文件、向量与检索一致；V15 恢复库撤权 403、源库 200 | [drills.md](evidence/rc2/drills.md) |
+| 逻辑备份恢复 | 223913 字节归档恢复至新库，V1–V16、所有权、ACL、文件、向量与检索一致；V15 恢复库撤权 403、源库 200；V16 IDP 事件元数据、唯一索引、有效决定索引与 3 条事件约束保留 | [drills.md](evidence/rc2/drills.md) |
 | 定时备份与异地移交 | 加密备份、异地上传握手、失败保留本地对象并跳过清理、成功移交后清理过期对象、解密恢复通过 | [drills.md](evidence/rc2/drills.md) |
-| WAL/PITR | 基础备份 50316 KiB（0.45 秒），提升 0.66 秒，7 个 WAL 文件 98312 KiB；V1–V16 历史、V14 聚合、V15 恢复点前撤权、pgvector 0.8.4 与 HNSW 保留，恢复点后写入排除 | [drills.md](evidence/rc2/drills.md) |
+| WAL/PITR | 基础备份 50356 KiB（0.36 秒），提升 0.69 秒，8 个 WAL 文件 114696 KiB；V1–V16 历史、V14 聚合、V15 恢复点前撤权、V16 IDP 事件元数据及索引约束、pgvector 0.8.4 与 HNSW 保留，恢复点后写入排除 | [drills.md](evidence/rc2/drills.md) |
 | 持续负载与故障注入 | 60 秒、4 客户端：全部请求零错误，accept P95 22.866 ms、dispatch P95 58.947 ms，接管 40.409 ms，全部故障注入通过并清理资源 | [stability.json](evidence/rc2/stability/stability.json) |
 | 分档负载 | 2/4/6 客户端各 15 秒：三档均零错误，总体 accept P95 25.412 ms、dispatch P95 89.689 ms，六条恢复时间已记录 | [stability.json](evidence/rc2/stability-staged/stability.json) |
 | 告警路由 | 42 条规则通过；隔离 Alertmanager 0.27.0 将数据库连接超时路由至 critical、解析拒绝路由至 warning | [drills.md](evidence/rc2/drills.md) |
@@ -89,7 +89,7 @@ RC1 镜像合规产物保留在 `docs/compliance/images`，未被 RC2 覆盖。�
 | P2 | 模型质量与成本 | 模型负责人、数据责任方待指定 | RC1 已交付评测、双模型比对与账单对账工具；RC2 集成未新增目标评测执行 | 经授权标注语料、数据外发许可、DeepSeek 与本地 Ollama 真实对照、引用准确率、拒答、字段依据、真实账单逐笔对账、目标限流未完成 | **NO-GO**，目标输入阻断 |
 | P3 | 目标容量与长稳 | SRE、平台负责人待指定 | 四类直方图桶可配置；分档长稳驱动最多 12 档；候选镜像重跑 60 秒 4 客户端与 2/4/6 三档均零错误，accept P95 22.866/25.412 ms，六条恢复时间与故障注入通过，并修复 V16 迁移版本断言。见 [stability.md](stability.md)、[drills.md](evidence/rc2/drills.md) | 仅本地 2 CPU 合成环境。未在目标规格执行多档长稳与容量拐点测试，无目标数据库/网络故障注入、SSE 分位数与长尾数据 | **NO-GO**，本地复验通过，目标容量未验证 |
 | P4 | 监控与告警路由 | SRE、值班负责人待指定 | 42 条规则通过 Prometheus 2.55.1 校验；12 条记录规则按 5 分钟窗口计算 P50/P95/P99，新增 6 条分位数告警并移除旧平均延迟告警；隔离 Alertmanager 0.27.0 实际路由 critical 与 warning 通过；目标 Prometheus 快照采集仅 HTTPS 或回环 HTTP、私有令牌、无重定向 | 目标 Prometheus/Alertmanager 接入、真实值班触发、去重、静默、升级演练与阈值校准未执行 | **NO-GO**，本地规则与隔离路由通过，目标接入阻断 |
-| P5 | 灾备与备份 | 数据平台负责人、安全负责人待指定 | 候选镜像重跑逻辑恢复（223843 字节，V1–V16，V15 恢复库撤权 403）、定时备份与异地上传握手、WAL/PITR（基础备份 50316 KiB，7 个 WAL 文件 98312 KiB，V1–V16 与 pgvector 0.8.4 保留）全部通过 | RC2 演练未新增 V16 事件表业务数据恢复核对；真实异地对象存储、KMS/HSM、对象锁、跨区域恢复、批准 RPO/RTO、持续 WAL 归档与恢复后 V16 撤权保持未验收 | **NO-GO**，本地恢复复验通过，目标灾备未验证 |
+| P5 | 灾备与备份 | 数据平台负责人、安全负责人待指定 | 候选镜像重跑逻辑恢复（223913 字节，V1–V16，V15 恢复库撤权 403，V16 IDP 事件元数据、索引与约束保留）、定时备份与异地上传握手、WAL/PITR（基础备份 50356 KiB，8 个 WAL 文件 114696 KiB，V1–V16、V15 撤权与 V16 事件元数据保留，pgvector 0.8.4 与 HNSW 恢复一致）全部通过 | 真实异地对象存储、KMS/HSM、对象锁、跨区域恢复、批准 RPO/RTO、持续 WAL 归档、恢复点后的身份决定对账与目标环境 V16 撤权保持未验收 | **NO-GO**，本地恢复复验通过，目标灾备未验证 |
 | P6 | 文件安全与隔离 | 安全负责人、平台负责人待指定 | 候选镜像重跑解析隔离、seccomp 拒绝 AF_INET、内核 AppArmor 拒绝白名单外执行、压缩炸弹/条目/文本上限与槽位耗尽、真实 ClamAV 1.5.5/28218 正向与过期 28210 负向 503 零写入、Worker SIGTERM 排空 15.3 秒全部通过，profile 与临时资源已清理 | 目标内核与容器运行时组合、更多真实恶意样本、目标环境 clamd 特征库刷新与回滚调度未验收 | **NO-GO**，本地隔离复验通过，目标内核阻断 |
 | P7 | 生产配置与预检 | 平台负责人、发布负责人待指定 | `dev/check-target-preflight.py` 的 `manifest` 校验 10 类目标域与连接预算并生成无密参考部署清单；`config` 镜像生产配置校验并检查秘密文件权限、占位拒绝与日志泄露，只输出绑定名与配置键。见 [target-preflight.md](target-preflight.md) | 未取得目标部署清单、秘密管理方案与完整配置，未执行目标预发布弱配置拒绝启动和秘密注入实测；模板默认 `example_template` 会被拒绝 | **NO-GO**，工具就绪，目标清单未验收 |
 | P8 | 供应链与发布放行 | 发布负责人、安全负责人待指定 | 统一门禁校验 P1 至 P8 报告齐全、同一提交/OCI 摘要/JAR SHA-256/配置版本、报告哈希、UTC 时间、负责人/复核人、风险接受与签名策略；RC2 候选镜像完成 SBOM、许可证清单、新鲜扫描（0 HIGH/CRITICAL）、本地镜像绑定与回环 Cosign 正反向验签演练 | 生产注册表不可变摘要、正式 KMS/HSM 签名与透明日志策略、48 项残留漏洞书面接受、P1 至 P8 具名负责人与目标报告、明确发布授权均未完成 | **NO-GO**，候选可审计，正式发布阻断 |
