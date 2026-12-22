@@ -135,7 +135,10 @@ public class EvaluationService {
                 ModelGateway.Completion completion = gateway.complete(execution.release(), execution.binding(),
                         execution.binding().systemPrompt(), modelInput, schema,
                         Duration.between(Instant.now(), execution.deadlineAt()),
-                        () -> {
+                        firstCall -> {
+                            if (!repository.renew(work, (int) runtime.leaseDuration().toSeconds())) {
+                                throw ApiException.unavailable("EVALUATION_TIMEOUT", "Evaluation lease or deadline expired.");
+                            }
                             access.requireActive(work.tenantId(), work.applicationId());
                             subjectAccess.requireAvailable(work.tenantId(), work.applicationId(),
                                     execution.createdBy(), execution.createdAt());
@@ -154,7 +157,7 @@ public class EvaluationService {
                         output.output(), output.validation(), matches ? null : "OUTPUT_MISMATCH",
                         matches ? null : "The output did not match the expected evaluation result.", elapsedMillis(started));
             } catch (ApiException exception) {
-                if (List.of("APPLICATION_INACTIVE", "SUBJECT_ACCESS_REVOKED", "SUBJECT_ACCESS_STALE")
+                if (List.of("APPLICATION_INACTIVE", "SUBJECT_ACCESS_REVOKED", "SUBJECT_ACCESS_STALE", "EVALUATION_TIMEOUT")
                         .contains(exception.code())) {
                     repository.fail(work, exception.code(), exception.getMessage());
                     return;

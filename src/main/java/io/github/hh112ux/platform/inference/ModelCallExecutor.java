@@ -9,6 +9,7 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 
+import io.github.hh112ux.platform.common.ApiException;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -41,11 +42,11 @@ final class ModelCallExecutor {
     }
 
     Execution<ChatCompletionClient.Reply> direct(String requestedModel, Duration remaining,
-                                                 Runnable beforeProviderCall, DirectCall directCall) {
+                                                 ModelGateway.DispatchGuard beforeProviderCall, DirectCall directCall) {
         return execute(requestedModel, remaining, beforeProviderCall, directCall::call);
     }
 
-    <T> Execution<T> execute(String requestedModel, Duration remaining, Runnable beforeProviderCall,
+    <T> Execution<T> execute(String requestedModel, Duration remaining, ModelGateway.DispatchGuard beforeProviderCall,
                              Attempt<T> attempt) {
         properties.requireAllowed(requestedModel);
         if (remaining == null || remaining.isZero() || remaining.isNegative()) {
@@ -59,7 +60,6 @@ final class ModelCallExecutor {
         int providerAttempts = 0;
         int failedProviderAttempts = 0;
         boolean fallbackUsed = false;
-        boolean beforeCalled = false;
         List<String> failureCodes = new ArrayList<>();
         Set<String> attemptedModels = new LinkedHashSet<>();
         ModelCallFailure lastFailure = null;
@@ -96,13 +96,23 @@ final class ModelCallExecutor {
             boolean expiredBeforeCall = false;
             try {
                 long attemptBudget = deadline - nanoClock.getAsLong();
+                if (attemptBudget > 0) {
+                    // A revocation committed during backoff or slot contention must prevent dispatch.
+                    // Do not classify an access/lease failure as a retryable provider failure.
+                    try {
+                        beforeProviderCall.check(providerAttempts == 0);
+                    } catch (RuntimeException blocked) {
+                        recordCompletion(requestedModel, target.model(), "failure", fallbackUsed, false);
+                        if (providerAttempts > 0 && blocked instanceof ApiException denial) {
+                            throw new ModelGateway.RetryBlocked(denial, failureCodes);
+                        }
+                        throw blocked;
+                    }
+                    attemptBudget = deadline - nanoClock.getAsLong();
+                }
                 if (attemptBudget <= 0) {
                     expiredBeforeCall = true;
                 } else {
-                    if (!beforeCalled) {
-                        beforeProviderCall.run();
-                        beforeCalled = true;
-                    }
                     if (target.fallback() && !fallbackUsed) {
                         fallbackUsed = true;
                         metrics.counter("platform.model.fallbacks", "provider", properties.mode()).increment();

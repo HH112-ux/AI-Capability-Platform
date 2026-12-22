@@ -116,7 +116,13 @@ public class RunService {
                     snapshot.release().kind() == CapabilityKind.STRUCTURED_EXTRACTION
                             ? schemaForModel(snapshot) : null,
                     Duration.between(java.time.Instant.now(), snapshot.deadlineAt()),
-                    () -> repository.markAttemptSubmitted(snapshot, workerId, step, attemptNumber));
+                    firstCall -> {
+                        if (firstCall) {
+                            repository.markAttemptSubmitted(snapshot, workerId, step, attemptNumber);
+                        } else {
+                            repository.verifyAttemptRetry(snapshot, workerId, step, attemptNumber);
+                        }
+                    });
             repository.updateAttemptResponse(snapshot, workerId, step, attemptNumber, completion);
             repository.progress(snapshot, workerId, "Validating model output against the published contract", 80);
             OutputValidationService.ValidatedOutput result = validation.validate(
@@ -132,7 +138,9 @@ public class RunService {
                 repository.applyRequestedCancellation(snapshot);
                 return true;
             }
-            if (completion != null) {
+            if (exception instanceof ModelGateway.RetryBlocked blocked) {
+                repository.failAfterDispatch(snapshot, workerId, blocked);
+            } else if (completion != null) {
                 repository.failWithUsage(snapshot, workerId, exception.code(), exception.getMessage(),
                         RunRepository.Usage.from(completion, billing.currency()));
             } else {
