@@ -62,13 +62,34 @@ class KnowledgeAnswerIntegrationTest {
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry properties) throws Exception {
-        // Spring Boot will migrate the populated V10 database to the current version.
         Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), "platform_migrator", "migrator-test-password")
                 .schemas("public").target("10").load().migrate();
         try (var db = DriverManager.getConnection(POSTGRES.getJdbcUrl(), "platform_runtime", "runtime-test-password");
              var statement = db.createStatement();
              var fixture = KnowledgeAnswerIntegrationTest.class.getResourceAsStream("/db/v10-knowledge.sql")) {
             statement.execute(new String(fixture.readAllBytes(), StandardCharsets.UTF_8));
+        }
+        for (String version : List.of("13", "14")) {
+            var migration = Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), "platform_migrator",
+                    "migrator-test-password").schemas("public").target(version).load();
+            migration.migrate();
+            assertEquals(version, migration.info().current().getVersion().toString());
+        }
+        try (var db = DriverManager.getConnection(POSTGRES.getJdbcUrl(), "platform_migrator", "migrator-test-password");
+             var statement = db.createStatement()) {
+            statement.execute("create table platform_subject_access_latest (fixture_id integer)");
+            var upgrade = Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), "platform_migrator",
+                    "migrator-test-password").schemas("public").target("15").load();
+            var failure = assertThrows(org.flywaydb.core.api.FlywayException.class, upgrade::migrate);
+            assertTrue(failure.getMessage().contains("platform_subject_access_latest"));
+            assertEquals("14", upgrade.info().current().getVersion().toString());
+            try (var result = statement.executeQuery("select to_regclass('public.platform_subject_access_decisions') is null, "
+                    + "(select count(*) from platform_runtime_work_metrics())")) {
+                assertTrue(result.next());
+                assertTrue(result.getBoolean(1));
+                assertEquals(7, result.getInt(2));
+            }
+            statement.execute("drop table platform_subject_access_latest");
         }
         if (Boolean.getBoolean("knowledge.test.ollama")) {
             properties.add("platform.knowledge.embedding.mode", () -> "ollama");
