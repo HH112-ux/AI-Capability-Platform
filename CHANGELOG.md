@@ -23,6 +23,9 @@
 - 发布工程候选版本号 `0.3.0`，固定 Maven 与运行基础镜像摘要，并在运行镜像 OCI 标签中记录版本、提交、源码地址与 MIT 许可证。
 - 镜像漏洞门禁脚本，刷新公开漏洞库后扫描精确本地镜像并输出归一化 JSON 报告。
 - 本地回环注册表不可变摘要推送与 Cosign `v3.1.7` 离线签名、正反向验签证据。
+- 统一 RC1 候选验收驱动，覆盖 60 秒混合负载、多 Worker 竞争与接管、幂等、模型 429/超时/fallback、解析器、连接池和数据库故障注入。
+- 隔离 Prometheus 规则校验与 Alertmanager 路由演练，25 条规则通过语法验证，数据库连接超时与解析拒绝分别路由到 critical 与 warning。
+- 目标 IdP 只读探针、模型目标语料评测与双模型报告比对工具，以及目标环境实测记录模板。
 
 ### Security
 
@@ -34,7 +37,12 @@
 - 备份与 WAL 归档默认拒绝缺少异地上传器的生产配置，不把数据库口令或密钥写入命令参数、日志或仓库。
 - 运行基础镜像切换为 Ubuntu 24.04 的 `eclipse-temurin:25-jre-noble`，移除 Pebble 与 11 个内嵌 Go 模块，关闭 v0.2 遗留的 12 个未知许可证项。
 - 运行阶段安装可用 Ubuntu 安全更新，消除预候选镜像中的 2 项 HIGH 与 9 项可修复 MEDIUM 漏洞。最终镜像仍有 43 项 MEDIUM、5 项 LOW 无上游修复版本，需安全负责人风险接受。
+- 模型每次重试、退避和备用模型调用前重新检查个人访问决定、租约、取消状态与文档可见性，撤权后不再发起新的外部调用。
+- 云端允许模型逐项要求正输入与正输出费率，备用模型预算覆盖主模型全部尝试及一次备用调用的最高上界，回执与实际模型同事务持久化。
+- clamd 特征库最大年龄门槛接入 API 与 Worker 启动配置和 Compose 传递，过期或未来特征库拒绝上传。修复了两种 Compose 覆盖文件中时效环境变量拼写错误。
 
 ### Verification
 
-- 开发分支按风险执行专项回归。v0.2 发布候选在 `0f3f319` 完成 78 项测试全量验证，交付提交 `a4b9db0` 已合入 `main`。v0.3 身份、模型、运维、数据安全和发布工程分支分别完成专项与全量验证。发布工程分支在 `edc62c72aa0045d81086d02cce817e4d21a36a4c` 上通过 78 项 `clean verify`，验证相同 JDK 下构建字节可复现；镜像 SBOM 为 247 个组件、0 个未知许可证，新鲜漏洞扫描门禁通过，并对本地注册表摘要完成一次性密钥签名与正反向验签。目标环境验证与正式发布授权仍以 `docs/progress.md`、`docs/release-readiness.md` 和[发布工程准入证据](docs/production-readiness/release-engineering.md)为准。
+- 开发分支按风险执行专项回归。v0.2 发布候选在 `0f3f319` 完成 78 项测试全量验证，交付提交 `a4b9db0` 已合入 `main`。v0.3 各功能分支完成后，统一候选 `codex/v0.3-candidate` 在被测提交 `6ad0dda2cbac7818660fb604e23c6e4ca0552e02` 上通过 145 项 `clean verify`，零失败、零错误、零跳过，Python 契约测试 20 项通过。
+- 统一候选镜像 `ai-capability-platform:0.3.0-rc1-6ad0dda` 的本地镜像 ID 为 `sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809`。统一镜像完成解析隔离、seccomp/AppArmor、真实 clamd 1.5.5/28218 与 EICAR、SIGTERM 排空、逻辑备份恢复、加密定时备份、WAL/PITR、pgvector、60 秒负载与故障注入、25 条告警规则和隔离 Alertmanager 路由复验。
+- 统一候选供应链证据重新绑定至 `6ad0dda`。Maven 清单覆盖 190 个组件，镜像 SBOM 覆盖 247 个组件且 0 个未知许可证。新鲜漏洞扫描为 0 CRITICAL、0 HIGH、43 MEDIUM、5 LOW，门禁通过。回环注册表摘要推送、Cosign v3.1.7 正反向验签与 OCI subject 校验通过，正式注册表、生产签名信任根、残留风险接受与发布授权仍待完成。完整矩阵见[RC1 统一候选报告](docs/production-readiness/rc1-candidate.md)。

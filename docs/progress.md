@@ -2,7 +2,17 @@
 
 ## RC1 统一验收
 
-codex/v0.3-candidate 由 aa0d9de 接续，合入权限、计费、迁移、安全、稳定性、身份评测工具与本地签名演练。五种 Compose 渲染均验证 API 和 Worker 的参数。Prometheus 2.55.1 校验 25 条规则，隔离 Alertmanager 0.27.0 实收数据库连接超时 critical 与解析拒绝 warning 两种通知。Worker 停机脚本补充短租约实测断言。接下来绑定统一提交、镜像和全量证据。此前分支测试与调试镜像结果不替代统一验收。主线保持 7a07d78，生产 NO-GO。
+`codex/v0.3-candidate` 已从 `aa0d9de` 完成五条 RC1 工作流集成与统一复验。最终被测提交为 `6ad0dda2cbac7818660fb604e23c6e4ca0552e02`，统一镜像为 `ai-capability-platform:0.3.0-rc1-6ad0dda`，本地镜像 ID 为 `sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809`。宿主全量验收 JAR SHA-256 为 `c25358bd6b63a8853eb128418ea347fc858ee4b1f94c195174c6bfc964b114d5`，镜像内 JAR SHA-256 为 `0d79dff810d898b813b3afd5a63933347c8f7c08bd5ead5c4eb8eba2835e07e5`，两者 513 个归档条目的内容与元数据一致。
+
+阶段完成情况：
+
+- 第一阶段：修复了超时配置校验冲突、重试与备用调用前在线撤权窗口、云端逐项费率与备用预算、API 与 Worker Compose 参数传递、V14/V15 存量迁移与恢复。统一复验又发现两种 clamd Compose 覆盖文件把 `PLATFORM_KNOWLEDGE_SCAN_MAXIMUM_SIGNATURE_AGE` 错写为 `PLATFORM_KNOWLEDGE_SCAN_MAXIMUMSIGNATUREAGE`，导致外部时效配置无法进入容器。现已在两个 Compose 文件、应用配置与回归测试中修复，并修正停机演练脚本的短租约环境变量名。`6ad0dda` 上 `./mvnw -B -ntp clean verify` 共 145 项通过，零失败、零错误、零跳过，Python 契约测试 20 项通过。五种 Compose 组合渲染通过。
+- 第二阶段：统一镜像完成 60 秒、4 客户端混合负载与故障注入，全部请求零错误，受理 P95 28.363 ms，调度 P95 60.497 ms，接管 17.528 ms。六路同幂等键、模型 429/超时/fallback、解析器停机、连接池耗尽、数据库中断和 SIGKILL 租约接管均通过。Prometheus 2.55.1 校验 25 条规则，隔离 Alertmanager 0.27.0 将数据库连接超时路由到 critical、解析拒绝路由到 warning。结果只证明本地演练驱动和隔离路由，目标容量、长稳、SLO 阈值与真实值班渠道仍待验收。
+- 第三阶段：统一镜像完成解析隔离、seccomp、AppArmor 4.0.1、压缩炸弹与资源耗尽、真实 ClamAV 1.5.5/特征库 28218 与 EICAR 复验，特征库年龄 72726 秒且低于 72 小时门槛。完成 222287 字节逻辑备份恢复、加密定时备份、异地上传器握手、WAL/PITR、pgvector 0.8.4、HNSW、文件哈希、ACL 与 V15 撤权恢复。临时 AppArmor profile 与演练资源均已清理。目标异地存储、KMS/HSM、对象锁、长期特征库刷新和目标内核组合仍待验收。
+- 第四阶段：模型与身份目标验收工具、双模型报告比对工具及目标环境模板已就绪，离线与隔离专项通过。未执行真实目标 IdP、经授权标注语料上的 DeepSeek 与本地 Ollama 对照、真实账单对账或数据外发。P1 与 P2 保持打开。
+- 第五阶段：统一镜像 SBOM 为 247 个组件、246 个已声明、0 个未知、1 个不适用。新鲜漏洞扫描于 `2026-12-22T02:44:43Z` 完成，0 CRITICAL、0 HIGH、43 MEDIUM、5 LOW，无上游修复版本。回环注册表不可变摘要推送、Cosign v3.1.7 签名、正反向验签和 OCI subject 校验通过。正式注册表不可变保留、生产 KMS/HSM 信任根、透明日志或批准策略、残留风险书面接受与明确发布授权未完成。
+
+统一准入结论：受控内部联调与候选工程验收 **GO**，正式生产发布 **NO-GO**。P1 至 P8 的逐项负责人、提交、镜像摘要、测试报告、风险、未验证范围和结论见 [RC1 统一候选与生产预准入报告](production-readiness/rc1-candidate.md)。`main` 保持 `7a07d78`，未合并、未创建正式标签、未发布。
 
 ## RC1 权限复核
 
@@ -151,8 +161,8 @@ codex/v0.3-rc1-readiness 从 aa0d9de 接入超时修复 f1e6a74，补齐只读�
 
 `codex/v0.3-rc1-stability` 从集成提交 `aa0d9de` 接续并快进到 `f1e6a74`。阶段目标是在独立临时栈内测量持续混合负载、双 Worker 竞争和故障恢复。使用合成数据和受控上游，保留目标环境容量、长稳和告警路由的验收门槛。
 
-完成[稳定性驱动与故障演练](production-readiness/stability.md)，7 项契约测试通过。修复临时栈初始化与 Hikari 参数绑定后，调试镜像 `f1e6a74` 在 2 核 Docker 虚拟机执行 7 秒冒烟。113 个 Run、38 次上传、56 次检索、57 次问答和 62 次目录读取均成功，受理和调度 P95 分别为 75.232 与 60.631 ms。6 次同键提交只触发 1 次上游调用。429 与超时后降级、解析器停机、连接池耗尽、数据库中断和 SIGKILL 后租约接管全部通过，临时资源清理已核对。见[短测数据](production-readiness/evidence/stability-smoke/stability.md)。本轮只验证驱动，须对统一候选镜像重新测量，生产容量及长稳待目标环境验收。
+完成[稳定性驱动与故障演练](production-readiness/stability.md)，7 项契约测试通过。修复临时栈初始化与 Hikari 参数绑定后，调试镜像 `f1e6a74` 在 2 核 Docker 虚拟机执行 7 秒冒烟。113 个 Run、38 次上传、56 次检索、57 次问答和 62 次目录读取均成功，受理和调度 P95 分别为 75.232 与 60.631 ms。6 次同键提交只触发 1 次上游调用。429 与超时后降级、解析器停机、连接池耗尽、数据库中断和 SIGKILL 后租约接管全部通过，临时资源清理已核对。见[短测数据](production-readiness/evidence/stability-smoke/stability.md)。该结果只验证驱动。后续已在统一候选镜像上完成 60 秒、4 客户端复验，见[统一 RC1 实测](production-readiness/evidence/rc1/stability/stability.md)，生产容量及长稳仍待目标环境验收。
 
 ## RC1 签名演练工具
 
-codex/v0.3-rc1-release 基于 e7ce773 增加[回环注册表与 Cosign 正反向验证](production-readiness/rc1-signature.md)。旧镜像 edc62c7 的摘要 2fb79904… 已实测通过签名、错误公钥拒绝、附件主体及签名包摘要检查，临时容器与密钥卷无残留。此结果仅验证工具，最终候选须以新镜像重跑并保留公开材料。生产信任根、透明日志和正式注册表均未验收。
+codex/v0.3-rc1-release 基于 e7ce773 增加[回环注册表与 Cosign 正反向验证](production-readiness/rc1-signature.md)。旧镜像 edc62c7 的摘要 2fb79904… 曾用于验证工具，后续已在统一候选镜像 `034d26dd...` 上重新完成摘要推送、Cosign v3.1.7 签名、正反向验签与附件主体核验，证据见 `docs/production-readiness/evidence/rc1/signature/`。生产信任根、透明日志和正式注册表均未验收。

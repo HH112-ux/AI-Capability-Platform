@@ -4,11 +4,13 @@
 
 ## 基线与制品
 
-v0.2 已完成并合入 `main`，当前 v0.3 工作以 `main` 的 `7a07d78` 为基线。v0.3 数据安全加固仍在独立分支验证，正式生产发布尚未执行。
+v0.2 已完成并合入 `main`，当前 v0.3 RC1 统一候选在 `codex/v0.3-candidate` 上以 `main` 的 `7a07d78` 为基线，被测提交为 `6ad0dda2cbac7818660fb604e23c6e4ca0552e02`，镜像为 `ai-capability-platform:0.3.0-rc1-6ad0dda`，本地镜像摘要为 `sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809`。正式生产发布尚未执行。
 
 `codex/v0.3-operations` 基于 `main` 的 `7a07d78`，补齐生产配置失败保护和 Worker 队列、租约与心跳聚合指标。该分支的自动化证据不等同于目标环境放行，正式发布仍需完成目标 IdP、真实模型质量与费用、容量、监控路由、灾备与文件安全验收，并获得明确发布授权。
 
 v0.3 生产准入以 `main` 提交 `7a07d78` 为基线。`codex/v0.3-release-engineering` 分支的代码提交 `edc62c72aa0045d81086d02cce817e4d21a36a4c` 已确定候选版本 `0.3.0`，但在其他 P1 至 P8 工作流完成目标环境验收、最终合并候选获得全量验收并取得明确发布授权前，不得创建正式版本或执行生产发布。发布工程证据见[发布工程与供应链准入证据](../production-readiness/release-engineering.md)。
+
+当前统一 RC1 候选已汇集五条 v0.3 工作流，在 `6ad0dda` 上通过 145 项全量自动化测试、Python 契约测试、统一镜像隔离演练和供应链门禁。正式放行仍为 NO-GO，完整 P1 至 P8 矩阵见[RC1 统一候选与生产预准入报告](../production-readiness/rc1-candidate.md)。
 
 | 项目 | 要求 |
 |---|---|
@@ -19,7 +21,7 @@ v0.3 生产准入以 `main` 提交 `7a07d78` 为基线。`codex/v0.3-release-eng
 | 运行制品 | 同一镜像承担 API、Worker 和解析服务三种入口 |
 | 证明文件 | 记录最终提交、镜像 manifest digest、Maven SBOM、镜像 SBOM、新鲜漏洞报告、正式签名与验签记录、全量测试结果 |
 
-发布工程分支在 `edc62c72aa0045d81086d02cce817e4d21a36a4c` 上使用 JDK 25 与 Colima PostgreSQL 18.6 运行 `./mvnw -B -ntp clean verify`，78 项测试全部通过，0 失败、0 错误、0 跳过；本地产物具有相同工具链下的字节可复现性。该结果仅绑定发布工程分支自身，不包含其他 v0.3 工作流改动。发布时必须在最终合并候选提交上重新运行全量验证并以远端 CI 结果为准，不能把独立分支结果直接当作生产放行证据。
+发布工程分支历史证据绑定 `edc62c72aa0045d81086d02cce817e4d21a36a4c` 与 78 项测试，不包含其他 v0.3 工作流。统一 RC1 候选在被测提交 `6ad0dda2cbac7818660fb604e23c6e4ca0552e02` 上运行 `./mvnw -B -ntp clean verify`，145 项测试全部通过，0 失败、0 错误、0 跳过。发布时仍必须对冻结候选重新运行全量验证并以远端 CI 结果为准。
 
 ## 生产配置前置检查
 
@@ -33,9 +35,10 @@ v0.3 生产准入以 `main` 提交 `7a07d78` 为基线。`codex/v0.3-release-eng
 | `PLATFORM_SECURITY_AUDIENCE` | 目标 IdP 为本 API 分配的非空受众 |
 | `PLATFORM_SECURITY_ALLOWED_ORIGINS` | 空列表表示仅服务端调用；非空时只能是 HTTPS 非回环来源，禁止通配符与本地 HTTP 默认值 |
 | `PLATFORM_MODEL_MODE`、模型与端点 | 经批准的 `openai`、`deepseek` 或本地 `ollama`，禁止 `stub`；云端模式必须配置密钥，OpenAI 端点必须是无内嵌凭据的 HTTPS URL；Ollama 禁止 `:cloud` 或 `-cloud` 模型 |
-| `PLATFORM_BILLING_*` | 云端模型至少配置一项非零输入或输出费率；本地 Ollama 允许零费率 |
+| `PLATFORM_BILLING_*` | 云端 `allowedModels` 中每个模型均要求正输入和正输出费率，显式 `0/0` 不能作为云端免费价格；本地 Ollama 允许确认零费率 |
 | `PLATFORM_KNOWLEDGE_EMBEDDING_MODE` | 按数据边界选择 `disabled`、`openai` 或 `ollama`，禁止 `stub` |
 | `PLATFORM_KNOWLEDGE_SCAN_MODE` | 对不可信上传启用 `clamd`。宿主机 clamd 使用 `compose.clamd.yaml`，容器化 clamd 使用 `compose.clamd-container.yaml`；确认官方特征库版本与受控刷新链路、套接字权限和容量 |
+| `PLATFORM_KNOWLEDGE_SCAN_MAXIMUM_SIGNATURE_AGE` | 特征库最大年龄，默认 `72h`，有效范围 1 秒至 7 天。两种 clamd Compose 覆盖文件均向 API 与 Worker 传递该变量，特征库过期或未来时间时上传 fail-closed |
 | `PLATFORM_KNOWLEDGE_PARSER_SOCKET` | 必须配置隔离解析服务的绝对 Unix 套接字路径 |
 | 解析器隔离 | 默认启用 `compose.parser.yaml` 中的自定义 seccomp。生产 Linux 主机还应安装并加载 `ops/security/apparmor/ai-capability-platform-parser`，叠加 `compose.parser-apparmor.yaml` |
 | `PLATFORM_TOOL_ALLOWED_HOSTS` | 只列已批准主机，禁止 `*` 通配符 |
@@ -46,7 +49,7 @@ v0.3 生产准入以 `main` 提交 `7a07d78` 为基线。`codex/v0.3-release-eng
 | 指标令牌 | 独立监控身份，具备 `platform.metrics.read`，限制抓取来源和轮换周期 |
 | 监控抓取 | 独立监控身份具备 `platform.metrics.read`，确认 V14 聚合指标可见且 Worker 心跳能写入 |
 
-API 与 Worker 都执行同一组生产配置校验。即使文件扫描和解析动作仅由 API 执行，Worker 配置也应保持相同值，避免部署模板只更新一个角色。`compose.parser.yaml` 和 `compose.clamd.yaml` 已向 Worker 传播相应模式或套接字标记以满足统一启动保护，但不为 Worker 挂载解析或扫描套接字。
+API 与 Worker 都执行同一组生产配置校验。即使文件扫描和解析动作仅由 API 执行，Worker 配置也应保持相同值，避免部署模板只更新一个角色。`compose.parser.yaml` 与两种 clamd 覆盖文件已向 Worker 传播相应模式、套接字与特征库时效参数以满足统一启动保护，但不为 Worker 挂载解析或扫描套接字。
 
 上线前在预发布环境以 `PLATFORM_ENVIRONMENT=production` 启动一次 API 和 Worker，核对弱配置拒绝启动及错误日志不含秘密，再执行合成请求验证。
 
@@ -67,6 +70,8 @@ API 与 Worker 都执行同一组生产配置校验。即使文件扫描和解�
 13. 使用 `./scripts/generate-image-vulnerability-report.sh <镜像引用>` 刷新公开漏洞库并执行漏洞门禁，确认 `CRITICAL` 与 `HIGH` 为 0；对剩余 `MEDIUM`/`LOW` 取得安全负责人书面风险接受或完成修复。
 14. 使用 `./scripts/generate-image-sbom.sh <镜像引用>` 与 `--check` 生成并复现镜像 SBOM，确认组件数和许可证未知项符合预期。
 15. 将授权镜像推送至生产注册表，记录不可变 `@sha256:` 摘要，使用正式签名密钥签名并按照批准策略完成 `cosign verify`；不得仅对可变标签验签。
+16. 使用 `python3 dev/check-stability.py --image <镜像> --seconds <时长> --clients <并发> --output-dir <新目录>` 执行混合负载与故障注入，保留原始分母、延迟、资源与恢复报告。本地合成测量不得表述为目标生产容量。
+17. 使用 `python3 dev/check-alert-routing.py` 校验 Prometheus 规则与隔离 Alertmanager 路由，并在目标环境完成真实值班渠道的触发演练。
 
 ## 镜像签名与不可变摘要
 

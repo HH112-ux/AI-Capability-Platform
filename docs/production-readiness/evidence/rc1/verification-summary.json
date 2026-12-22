@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 1,
+  "classification": "rc1-engineering-candidate",
+  "productionReleaseAuthorized": false,
+  "recordedAt": "2026-12-22T02:45:37Z",
+  "branch": "codex/v0.3-candidate",
+  "baseMainCommit": "7a07d78d9867adc56189fed0e76a6a8e49823225",
+  "testedCodeCommit": "6ad0dda2cbac7818660fb604e23c6e4ca0552e02",
+  "environment": {
+    "hostJdk": "25.0.2",
+    "python": "3.15.0",
+    "dockerServer": "29.5.2",
+    "colimaKernel": "6.8.0-117-generic",
+    "colimaCpus": 2,
+    "colimaMemoryBytes": 4095643648,
+    "appArmorParser": "4.0.1",
+    "postgresImage": "postgres:18.6",
+    "pgvectorImage": "platform-pgvector:18.6",
+    "pgvectorImageId": "sha256:63bf15d29edc709a26c1acedb536040c0d9ef710ee4bd37b4ab04b4e8baf82fa"
+  },
+  "artifacts": {
+    "mavenJar": {
+      "fileName": "ai-capability-platform-0.3.0.jar",
+      "sha256": "c25358bd6b63a8853eb128418ea347fc858ee4b1f94c195174c6bfc964b114d5"
+    },
+    "ociImage": {
+      "reference": "ai-capability-platform:0.3.0-rc1-6ad0dda",
+      "imageId": "sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809",
+      "revisionLabel": "6ad0dda2cbac7818660fb604e23c6e4ca0552e02",
+      "versionLabel": "0.3.0",
+      "os": "linux",
+      "architecture": "arm64",
+      "createdAt": "2026-12-22T02:36:23Z",
+      "dockerSizeBytes": 235164971,
+      "embeddedApplicationJarSha256": "0d79dff810d898b813b3afd5a63933347c8f7c08bd5ead5c4eb8eba2835e07e5"
+    },
+    "embeddedJarComparison": {
+      "archiveEntries": 513,
+      "contentDifferences": 0,
+      "entryMetadataDifferences": 0,
+      "explanation": "Host JDK 25.0.2 and image build JDK 25.0.4.1 produce identical entry contents, order, CRC, sizes and timestamps. Compressed archive bytes differ only in ZIP extra-field bytes."
+    }
+  },
+  "automatedVerification": {
+    "mavenCleanVerify": {
+      "command": "JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-25.jdk/Contents/Home TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock ./mvnw -B -ntp clean verify",
+      "tests": 145,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "result": "BUILD SUCCESS",
+      "durationSeconds": 53.731
+    },
+    "pythonContractTests": {
+      "command": "python3 -B -m unittest discover -s dev -p 'test_*.py'",
+      "tests": 20,
+      "result": "OK"
+    },
+    "composeConfigurations": [
+      "base",
+      "base + parser",
+      "base + parser + parser-apparmor",
+      "base + parser + clamd",
+      "base + parser + clamd-container"
+    ],
+    "composeResult": "PASS"
+  },
+  "drills": {
+    "parserIsolation": {
+      "result": "PASS",
+      "checks": [
+        "invalid PDF rejected with no writes",
+        "parser outage returned 503 while API health stayed UP",
+        "parser recovery restored upload and search"
+      ],
+      "cleanedUp": true
+    },
+    "fileHardening": {
+      "result": "PASS",
+      "checks": [
+        "non-root, read-only root, cap-drop ALL, no-new-privileges, network none, 2 CPU, 1024 MiB, 128 PIDs and restricted tmpfs",
+        "custom seccomp denied AF_INET sockets",
+        "AppArmor 4.0.1 denied an unlisted executable",
+        "Markdown, DOCX and PDF parsed under isolation",
+        "zip bomb, 2049-entry DOCX and oversized text returned 413 with no partial writes",
+        "burst produced 1 success and 7 PARSER_BUSY with no slot leak",
+        "parser outage and restart stayed fail-closed"
+      ],
+      "profileUnloaded": true
+    },
+    "clamdAndEicar": {
+      "result": "PASS",
+      "clamavVersion": "1.5.5",
+      "signatureVersion": "28218",
+      "dailyDatabaseBuiltAt": "2026-12-21T06:25:47Z",
+      "signatureAgeSeconds": 72726,
+      "clamdImageId": "sha256:91e6ecbb967fb3b8e64bc417845d7a9088fd4fd8bd1862f11c3a2569cbbfbcd8",
+      "checks": [
+        "real clamd rejected dynamically generated EICAR",
+        "clean upload succeeded",
+        "clamd outage returned 503 with no partial writes",
+        "restart restored scanning",
+        "scan metrics exported success, FILE_REJECTED and FILE_SCAN_UNAVAILABLE series"
+      ]
+    },
+    "gracefulShutdown": {
+      "result": "PASS",
+      "inFlightRunSeconds": 15.3,
+      "workerExitCode": 143,
+      "leaseAdvanced": true,
+      "queuedRunUnclaimedDuringDrain": true,
+      "restartedWorkerExecutedQueuedRunOnce": true
+    },
+    "logicalBackupRestore": {
+      "result": "PASS",
+      "archiveBytes": 222287,
+      "embeddings": 3,
+      "flywayVersions": "V1-V15",
+      "checks": [
+        "source mutations stayed isolated from restored instance",
+        "schema ownership, ACL, audit and runtime grants preserved",
+        "V15 restored revocation returned 403 while source returned 200",
+        "V14 operational metrics exported up=1 after restore",
+        "original file bytes, index generation, embeddings and search preserved"
+      ],
+      "cleanedUp": true
+    },
+    "backupAutomation": {
+      "result": "PASS",
+      "checks": [
+        "encrypted backup verified, offsite-transferred and restored",
+        "expired retention objects removed only after successful handoff",
+        "upload failure retained local encrypted objects and skipped cleanup",
+        "no plaintext archive or database password exposed"
+      ]
+    },
+    "pitrAndPgvector": {
+      "result": "PASS",
+      "promotionSeconds": 0.68,
+      "baseBackupKiB": 50284,
+      "baseBackupSeconds": 0.34,
+      "walArchiveFiles": 8,
+      "walArchiveKiB": 114696,
+      "pgvectorVersion": "0.8.4",
+      "checks": [
+        "V1-V15 history, V14 Worker aggregate and V15 pre-target revocation survived",
+        "archive-wal.sh was atomic, idempotent, overwrite-safe and fail-closed when offsite was required",
+        "post-target writes were excluded",
+        "HNSW index, nearest neighbor, file bytes and hash and ACL survived"
+      ]
+    },
+    "stabilityAndFaultInjection": {
+      "result": "PASS",
+      "report": "docs/production-readiness/evidence/rc1/stability/stability.json",
+      "reportSha256": "bbee069ddc3ab0ef1579ba371f8eb221e214cdc7ba846c4a0c822dc34f8225cf",
+      "seconds": 60,
+      "runClients": 4,
+      "requests": {
+        "catalog": 545,
+        "accept": 1077,
+        "completion": 1077,
+        "endToEnd": 1077,
+        "search": 532,
+        "answer": 532,
+        "upload": 397
+      },
+      "errors": 0,
+      "acceptP95Ms": 28.363,
+      "dispatchP95Ms": 60.497,
+      "takeoverMs": 17.528,
+      "checks": [
+        "six concurrent identical idempotency keys produced one Run, one provider call and one settlement",
+        "model 429, retry-after and timeout fell back once and recovered primary model",
+        "parser outage returned 503 with no partial writes",
+        "pool exhaustion recovered after lock release",
+        "database outage transitioned metricsUp from 0 to 1 and recovered",
+        "SIGKILL Worker had prepared work taken over by survivor while submitted external outcome remained unknown"
+      ],
+      "cleanedUp": true
+    },
+    "alertRouting": {
+      "result": "PASS",
+      "prometheusVersion": "2.55.1",
+      "alertmanagerVersion": "0.27.0",
+      "rules": 25,
+      "routes": [
+        "critical AICapabilityPlatformDatabaseConnectionTimeouts",
+        "warning AICapabilityPlatformParserRejections"
+      ],
+      "realOnCallChannelsContacted": false
+    }
+  },
+  "supplyChain": {
+    "maven": {
+      "components": 190,
+      "direct": 18,
+      "transitive": 172,
+      "reviewItems": 12,
+      "embeddedAudits": 3,
+      "check": "PASS"
+    },
+    "imageSbom": {
+      "components": 247,
+      "withLicenses": 246,
+      "unknownLicenses": 0,
+      "notApplicable": 1,
+      "embeddedMavenJarsMatched": 135,
+      "check": "PASS"
+    },
+    "vulnerabilityScan": {
+      "tool": "trivy 0.76.2",
+      "vulnerabilityDbUpdatedAt": "2026-12-22T01:12:17Z",
+      "vulnerabilityDbDownloadedAt": "2026-12-22T02:44:39Z",
+      "javaDbUpdatedAt": "2026-12-21T01:02:40Z",
+      "javaDbNextUpdate": "2026-12-24T01:02:40Z",
+      "generatedAt": "2026-12-22T02:44:43Z",
+      "critical": 0,
+      "high": 0,
+      "medium": 43,
+      "low": 5,
+      "fixable": 0,
+      "gate": "PASS"
+    },
+    "signature": {
+      "result": "PASS",
+      "validationOnly": true,
+      "imageDigest": "sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809",
+      "signatureManifestDigest": "sha256:9609760d8ec429e8fe7d8b434567c274afb46e19066ca4c65d1313e871de8a38",
+      "cosignVersion": "v3.1.7",
+      "publicKeyDigest": "sha256:8fd5684aaec428499c5c751eb0307dec6f45b10ff504d17ed313504fb991ab75",
+      "bundleDigest": "sha256:4fb2718f0814934d74e445f3ce2d63b824d877513b71878691f7187143f67ca3",
+      "positiveExit": 0,
+      "wrongKeyExit": 1,
+      "rekorThreshold": 0,
+      "timestampThreshold": 0,
+      "evidence": "docs/production-readiness/evidence/rc1/signature/signature.json"
+    }
+  },
+  "boundaries": [
+    "Real target IdP integration and external revocation propagation are not verified.",
+    "Authorized target corpus, real DeepSeek versus Ollama quality comparison and provider billing reconciliation are not verified.",
+    "Target production capacity, long soak, SLO calibration and real on-call routing are not verified.",
+    "Target offsite storage, KMS/HSM key custody, object lock and approved RPO/RTO are not verified.",
+    "Target kernel/runtime, broader malware samples and continuous signature refresh operations are not verified.",
+    "Production registry immutability, formal signing trust root, transparency policy and residual medium/low risk acceptance are not approved.",
+    "No merge to main, release tag or production release has been performed or authorized."
+  ]
+}

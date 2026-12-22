@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "snapshotTimestamp": "2026-12-21T06:26:23Z",
+  "snapshotTimestamp": "2026-12-22T02:33:38Z",
   "image": {
-    "reference": "ai-capability-platform:0.3.0-candidate-edc62c7",
-    "localId": "sha256:2fb79904a3e2b19ca87eaab5968d05c677fab4dd06d8af1b2a1c061de52f2202",
+    "reference": "ai-capability-platform:0.3.0-rc1-6ad0dda",
+    "localId": "sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809",
     "os": "linux",
     "architecture": "arm64",
     "variant": null,
-    "created": "2026-12-21T06:31:47Z",
-    "sizeBytes": 235094446,
-    "rootPurl": "pkg:oci/ai-capability-platform@sha256:2fb79904a3e2b19ca87eaab5968d05c677fab4dd06d8af1b2a1c061de52f2202?arch=arm64",
-    "applicationJarSha1": "66e275f7bd64612e2b98ec8b13d8e2b02781be2c",
-    "applicationJarSha256": "a983ec8e48ef1ccaf1fad17ca70da04c2f540864ceb95d296bf40cbe649e7b55"
+    "created": "2026-12-22T02:36:23Z",
+    "sizeBytes": 235164971,
+    "rootPurl": "pkg:oci/ai-capability-platform@sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809?arch=arm64",
+    "applicationJarSha1": "ed6cdeed05748e89bfbe998130cc504f01a3ed6f",
+    "applicationJarSha256": "0d79dff810d898b813b3afd5a63933347c8f7c08bd5ead5c4eb8eba2835e07e5"
   },
   "generator": {
     "script": "scripts/generate-image-sbom.sh",
@@ -496,8 +496,8 @@
     ],
     "rootApplicationJar": {
       "component": "io.github.hh112ux:ai-capability-platform:0.3.0",
-      "sha1": "66e275f7bd64612e2b98ec8b13d8e2b02781be2c",
-      "sha256": "a983ec8e48ef1ccaf1fad17ca70da04c2f540864ceb95d296bf40cbe649e7b55"
+      "sha1": "ed6cdeed05748e89bfbe998130cc504f01a3ed6f",
+      "sha256": "0d79dff810d898b813b3afd5a63933347c8f7c08bd5ead5c4eb8eba2835e07e5"
     },
     "licenseDifferencesBetweenTrivyAndMavenInventory": [
       {
@@ -3008,8 +3008,8 @@
       "version": "0.3.0",
       "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.3.0",
       "imagePath": "app/application.jar",
-      "sha1": "66e275f7bd64612e2b98ec8b13d8e2b02781be2c",
-      "sha256": "a983ec8e48ef1ccaf1fad17ca70da04c2f540864ceb95d296bf40cbe649e7b55"
+      "sha1": "ed6cdeed05748e89bfbe998130cc504f01a3ed6f",
+      "sha256": "0d79dff810d898b813b3afd5a63933347c8f7c08bd5ead5c4eb8eba2835e07e5"
     },
     {
       "bomRef": "pkg:maven/io.micrometer/context-propagation@1.2.1",

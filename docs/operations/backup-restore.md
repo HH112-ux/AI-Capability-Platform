@@ -128,7 +128,7 @@ python3 dev/check-pitr.py --image <带 pgvector 的 PostgreSQL 18 镜像>
 
 ## 验证边界
 
-分支内的隔离演练已经覆盖 PostgreSQL 18.6 逻辑备份、加密定时备份脚本、失败保护、异地上传器握手、过期清理、参考 WAL 归档脚本的原子提交与失败保护、时间点恢复、pgvector 0.8.4 扩展与 HNSW 索引恢复、文件哈希和 ACL。演练结果只对记录中的提交、镜像与本地环境有效，详见[工程进度](../progress.md)和[发布候选验收](../release-readiness.md)。
+分支内的隔离演练已经覆盖 PostgreSQL 18.6 逻辑备份、加密定时备份脚本、失败保护、异地上传器握手、过期清理、参考 WAL 归档脚本的原子提交与失败保护、时间点恢复、pgvector 0.8.4 扩展与 HNSW 索引恢复、文件哈希和 ACL。统一 RC1 候选 `6ad0dda` 与镜像 `034d26dd...` 已重新通过上述演练，并验证 V15 个人撤权在逻辑恢复与 PITR 恢复后仍然有效，源库备份后的重新授权不会进入恢复库。演练结果只对记录中的提交、镜像与本地环境有效，详见[RC1 统一候选报告](../production-readiness/rc1-candidate.md)、[工程进度](../progress.md)和[发布候选验收](../release-readiness.md)。
 
 以下内容仍需在目标环境完成真实验收：
 

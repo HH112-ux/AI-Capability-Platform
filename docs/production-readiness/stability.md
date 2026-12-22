@@ -23,4 +23,20 @@ API 连接池、排队、租约、解析槽位和 Worker 心跳来自实际 Prom
 - 用短事务锁住个人访问决定表，观察 API 池占满、等待、超时和解锁后的恢复。独立停止数据库，验证聚合指标失效、恢复和后续 Run。
 - 暂停一个 Worker，确认另一个同时持有 PREPARED 和 SUBMITTED，再对其发送 SIGKILL。幸存者只能接管尚未提交的任务。已发出的调用保持外部结果未知并等待对账。
 
+## 统一 RC1 本地实测
+
+2026-12-22 UTC 在提交 `6ad0dda2cbac7818660fb604e23c6e4ca0552e02` 与镜像 `sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809` 上执行 60 秒、4 个 Run 客户端演练，完整报告见 [stability.json](evidence/rc1/stability/stability.json) 与 [stability.md](evidence/rc1/stability/stability.md)。
+
+| 项目 | 结果 |
+|---|---|
+| 环境 | Colima Linux `arm64`，2 CPU，4095643648 字节内存，PostgreSQL 18.6，合成模型与本地向量桩 |
+| 请求 | catalog 545、accept 1077、completion 1077、endToEnd 1077、search 532、answer 532、upload 397，全部零错误 |
+| 吞吐 | accept 与 completion 17.884 次/秒，upload 6.592 次/秒，search 与 answer 8.834 次/秒 |
+| 延迟 | accept P95 28.363 ms，completion P95 244.364 ms，endToEnd P95 269.55 ms，upload P95 465.416 ms，search P95 26.036 ms，answer P95 33.449 ms |
+| 调度与接管 | dispatch P95 60.497 ms，SIGKILL 后租约到期到第二轮启动 17.528 ms |
+| 资源 | API CPU 最大 39.83%，Worker 最大约 15%，PostgreSQL CPU 最大 35.32%，解析器最大 144.09% |
+| 故障注入 | 幂等、模型 429/超时/fallback、解析器停机、连接池耗尽、数据库中断、SIGKILL 接管全部通过，资源清理成功 |
+
+这些结果来自本地 2 CPU 合成环境，只用于证明驱动、故障注入和基线行为可重复，不能当作目标生产容量、长稳或 SLO 承诺。
+
 生产准入仍需使用批准的目标实例、限额和语料，运行多档并发、足量持续负载和重复故障试验，记录各档原始分母、错误预算、SSE 时延、容量拐点与资源余量。真实模型、持续长稳、告警路由与值班响应需要独立证据。

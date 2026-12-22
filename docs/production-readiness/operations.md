@@ -2,6 +2,8 @@
 
 本文记录 `codex/v0.3-operations` 对 **P7 生产配置失败保护** 与 **P4 Worker 队列、租约和积压可观测性** 的代码、测试和未验证边界。分支基于 `main` 的 `7a07d78`，不合并主线，不构成正式发布授权。目标环境部署、告警路由和容量结论仍须按本文末尾的清单另行验收。
 
+五条工作流合入后，统一 RC1 候选 `6ad0dda` 已重新验证生产配置守卫、25 条 Prometheus 规则、隔离 Alertmanager 两种路由和 60 秒混合负载中的队列、心跳、租约及故障恢复。统一证据与最新结论见[RC1 统一候选报告](rc1-candidate.md)。
+
 ## 1. 加固结论
 
 | 项目 | 本轮交付 | 当前结论 |
@@ -75,7 +77,7 @@ Prometheus 名称由 Micrometer 将点转换为下划线：
 | `RuntimeOperationalMetricsIntegrationTest` | 1 项通过：V14 迁移、三类任务聚合、跨应用/跨租户计数、RLS 隔离、过期租约、心跳写入/失联/注销/清理、Micrometer 与 `/actuator/prometheus` 导出 |
 | 全量 `clean verify` | 97 项通过：49 项 PostgreSQL 集成测试、48 项单元与专项测试，零失败、零错误、零跳过 |
 | `dev/check-backup-restore.py` | 隔离演练通过：216139 字节自定义归档包含 V1 至 V14、V14 表与聚合函数；全新 PostgreSQL 18.6 恢复后历史、所有权、ACL、文件、向量与检索一致，恢复 API 导出 `platform_work_metrics_up 1` |
-| Prometheus 规则 | `promtool check rules` 校验 21 条规则成功 |
+| Prometheus 规则 | 本分支 `promtool check rules` 校验 21 条规则成功。统一 RC1 候选已合并扫描告警，共 25 条规则校验通过，并完成隔离 Alertmanager 路由演练 |
 | Compose 覆盖配置 | 主配置叠加 parser 与 clamd 通过 `docker compose config -q` |
 
 最终分支提交前执行的集中命令为：

@@ -5,7 +5,7 @@
 
 面向多个产品的 AI 能力中台首个可运行交付。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI OpenAI 适配器、预算账本、租约式 Worker、混合检索与引用问答、只读工具、工具提案审批和固定步骤工作流。
 
-当前 `main` 基线保持已验证的 v0.2 交付，v0.3 生产准入在各独立分支完成加固后于 `codex/v0.3-candidate` 形成合并候选，确定版本为 `0.3.0`，尚未正式发布。候选汇集身份与权限、模型质量与成本、运维、灾备与文件安全和发布工程改动，已完成基础镜像与安全更新加固、镜像 247 个组件的许可证核对（0 个未知项）、新鲜漏洞扫描、本地注册表不可变摘要与本地签名验签。目标 IdP、真实模型质量与费用、生产容量、生产监控路由、目标环境灾备与文件隔离、正式注册表签名、最终候选复验和发布授权仍未关闭，详见[工程进度与下一步](docs/progress.md)、[发布候选验收与 Go/No-Go](docs/release-readiness.md)及各工作流的生产准入证据。
+当前 `main` 保持已验证的 `7a07d78` 基线，v0.3 工作流在 `codex/v0.3-candidate` 集成形成 RC1 工程候选，被测提交为 `6ad0dda`，版本为 `0.3.0`，尚未正式发布。统一候选镜像 `ai-capability-platform:0.3.0-rc1-6ad0dda` 的镜像摘要为 `sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809`，已完成 145 项 Maven 全量验收、20 项 Python 契约测试、五种 Compose 渲染、解析隔离、seccomp/AppArmor、真实 clamd/EICAR、Worker 排空、加密备份、逻辑恢复、WAL/PITR、60 秒混合负载与故障注入、25 条 Prometheus 规则与隔离 Alertmanager 路由、镜像 SBOM（247 个组件，0 个未知许可证）、新鲜漏洞扫描（0 HIGH/CRITICAL）以及本地 Cosign 正反向验签。真实目标 IdP、授权标注语料与账单、生产容量与长稳、目标监控值班、异地灾备与正式发布信任根仍阻止生产放行，详见[RC1 统一候选报告](docs/production-readiness/rc1-candidate.md)、[工程进度与下一步](docs/progress.md)和[发布候选验收与 Go/No-Go](docs/release-readiness.md)。
 
 [工程进度与下一步](docs/progress.md)
 
@@ -308,7 +308,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 ./mvnw clean verify
 ```
 
-集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖双应用隔离、生成与结构化提取、检索问答与引用、JWT、租户与应用停用、个人撤权与恢复、SSE 断流、Run/工作流/评测 Worker 在线复核、预算与幂等、租约与恢复、审批和工作流恢复、模型重试与计费、生产配置守卫、V14 聚合函数与心跳、文件扫描、解析子进程、seccomp/AppArmor、clamd、备份与 PITR 等路径。v0.3 各独立分支的证据与未验证范围记录在[工程进度](docs/progress.md)、[身份与权限](docs/production-readiness/identity-access.md)、[模型质量](docs/production-readiness/model-quality.md)、[运维](docs/production-readiness/operations.md)和[发布工程](docs/production-readiness/release-engineering.md)，最终合并候选结果另行绑定其被测提交与镜像摘要。
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖双应用隔离、生成与结构化提取、检索问答与引用、JWT、租户与应用停用、个人撤权与恢复、SSE 断流、Run/工作流/评测 Worker 在线复核、预算与幂等、租约与恢复、审批和工作流恢复、模型重试与计费、生产配置守卫、V14 聚合函数与心跳、文件扫描、解析子进程、seccomp/AppArmor、clamd、备份与 PITR 等路径。统一 RC1 候选 `6ad0dda` 在 JDK 25 与隔离 PostgreSQL 18.6 上通过 145 项 `clean verify`，零失败、零错误、零跳过。统一证据与 P1 至 P8 准入矩阵见[RC1 统一候选报告](docs/production-readiness/rc1-candidate.md)，各工作流补充证据见[身份与权限](docs/production-readiness/identity-access.md)、[模型质量](docs/production-readiness/model-quality.md)、[运维](docs/production-readiness/operations.md)、[稳定性](docs/production-readiness/stability.md)和[发布工程](docs/production-readiness/release-engineering.md)。
 
 打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
 
@@ -326,7 +326,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 - 已交付固定顺序工作流、能力版本与绑定修订固定、持久化步骤结果、租约恢复、截止时间扫描和取消接口。
 - 模型执行当前由内建文本生成和结构化提取执行器处理。可通过配置选择离线桩、Spring AI OpenAI、DeepSeek 或本机 Ollama。
 - 版本发布只接受两个现有能力类型。执行计划随版本保存，首版执行仍使用对应的固定步骤实现。
-- 当前版本提供生产配置启动保护、Worker 心跳与任务队列聚合指标、25 条 Prometheus 告警规则、监控接入说明、发布与回滚手册、加密定时备份与 WAL/PITR 恢复脚本、真实 seccomp/AppArmor 与 clamd 文件安全演练、真实 `SIGTERM` 演练与镜像级 SBOM。生产环境仍需完成目标 IdP、模型费用与质量、容量、真实异地存储与密钥托管、监控平台路由和最终发布候选验收。
+- 当前版本提供生产配置启动保护、Worker 心跳与任务队列聚合指标、25 条 Prometheus 告警规则、监控接入说明、发布与回滚手册、加密定时备份与 WAL/PITR 恢复脚本、真实 seccomp/AppArmor 与 clamd 文件安全演练、真实 `SIGTERM` 演练、持续负载与故障注入驱动，以及统一候选镜像级 SBOM、漏洞扫描和本地摘要签名验证。生产环境仍需完成目标 IdP、真实模型费用与质量、目标容量与长稳、真实异地存储与密钥托管、目标监控值班路由、正式签名信任根和明确发布授权。
 
 独立对象存储服务、异步解析、生成式问答、外部审批凭据核验与写入工具、分支及并行工作流、受限智能体、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。评测服务当前使用精确输出匹配和离线模型桩，人工评分、真实模型质量校准和自动灰度仍待后续阶段。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
 

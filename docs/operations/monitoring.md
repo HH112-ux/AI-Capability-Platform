@@ -55,9 +55,9 @@ HTTP 端点只导出 `_count`、`_sum` 与 `_max`。告警规则使用平均响�
 
 ## 告警规则
 
-规则文件位于 [ops/prometheus/alerts.yml](../../ops/prometheus/alerts.yml)，共 21 条规则，已使用 Prometheus 2.55.1 的 `promtool check rules` 校验。队列与 Worker 规则使用聚合指标；多 API 副本导出同一份数据库快照时，规则用 `max by` 去重，避免副本数放大积压或过期租约数量。
+规则文件位于 [ops/prometheus/alerts.yml](../../ops/prometheus/alerts.yml)，共 25 条规则，已在统一 RC1 候选提交 `6ad0dda` 上使用 Prometheus 2.55.1 的 `promtool check rules` 校验。队列与 Worker 规则使用聚合指标；多 API 副本导出同一份数据库快照时，规则用 `max by` 去重，避免副本数放大积压或过期租约数量。
 
-v0.3 数据安全分支的规则文件包含 18 条规则，已通过 `promtool check rules`。新增扫描槽位、拒绝计数、不可用和慢扫描告警。规则尚未加载到目标 Prometheus，也未完成到值班渠道的触发演练。
+隔离 Alertmanager 0.27.0 演练已在统一候选提交上实际接收并路由 `AICapabilityPlatformDatabaseConnectionTimeouts` 到 `/critical`、`AICapabilityPlatformParserRejections` 到 `/warning`，未向任何真实值班渠道发送消息。规则尚未加载到目标 Prometheus，目标集群的阈值校准、去重、静默、升级和值班触发仍待验收。
 
 | 告警 | 条件 | 级别 | 首要动作 |
 |---|---|---|---|

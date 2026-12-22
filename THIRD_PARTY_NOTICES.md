@@ -3,7 +3,7 @@
 > 本文件由 `scripts/generate-compliance.sh` 自动生成，请勿手工修改。
 > 更新 Maven 依赖后应重新生成并审阅差异；工程清单不构成法律意见。
 
-- 依赖快照时间（UTC）：`2026-12-21T06:14:16Z`
+- 依赖快照时间（UTC）：`2026-12-21T06:26:23Z`
 - 项目：`io.github.hh112ux:ai-capability-platform:0.3.0`
 - 覆盖范围：190 个第三方 Maven 组件，其中直接依赖 18 个、传递依赖 172 个。
 - Maven 作用域：compile 139 个、runtime 9 个、test 42 个。

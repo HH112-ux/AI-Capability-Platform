@@ -2,9 +2,29 @@
 
 本文记录 v0.3 发布工程工作流（`codex/v0.3-release-engineering`，基线 `main` 提交 `7a07d78`）的版本固化、镜像加固、开源合规、新鲜漏洞扫描、本地注册表摘要验证、签名与最终候选全量验收证据。当前仍属于生产准入的工程证据阶段，未向生产注册表发布镜像，也未获得正式生产发布授权，生产发布结论保持 **NO-GO**。
 
-本分支的镜像与测试结果绑定发布工程分支提交 `edc62c7`，不包含 P1 至 P7 其他独立分支的改动。后续评审通过的合并候选需要重新构建镜像、重新生成 SBOM 与漏洞报告、重新签名，并集中重跑全量验收与隔离演练。
+本分支的历史镜像与测试结果绑定发布工程分支提交 `edc62c7`，不包含 P1 至 P7 其他独立分支的改动。五条工作流合入后的统一复验结果记录在下一节，取代这些历史数据用于当前 RC1 判断。
 
-## 结论摘要
+## 统一 RC1 候选供应链证据
+
+五条功能分支合入 `codex/v0.3-candidate` 后，统一候选已在 `6ad0dda2cbac7818660fb604e23c6e4ca0552e02` 与镜像 `ai-capability-platform:0.3.0-rc1-6ad0dda` 上重新完成全部供应链验证。以下结果替代本页后续 `edc62c7` 分支历史数据作为当前 RC1 证据，完整 P1 至 P8 矩阵见[RC1 统一候选报告](rc1-candidate.md)。
+
+| 项目 | 统一 RC1 结果 | 证据 |
+|---|---|---|
+| 被测提交与镜像 | `6ad0dda2cbac7818660fb604e23c6e4ca0552e02`，`sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809` | [verification-summary.json](evidence/rc1/verification-summary.json) |
+| 全量自动化验收 | `./mvnw -B -ntp clean verify` 145 项通过，0 失败、0 错误、0 跳过。Python 契约测试 20 项通过 | [verification-summary.json](evidence/rc1/verification-summary.json) |
+| Maven 合规 | 190 个组件，直接 18，传递 172，12 个复核项，3 组嵌入审计，`--check` 通过 | [Maven SBOM](../compliance/sbom.cdx.json)、[依赖许可证清单](../compliance/dependency-licenses.json)、[第三方声明](../../THIRD_PARTY_NOTICES.md) |
+| 镜像 SBOM 与许可证 | 247 个组件，246 个已声明，0 个未知，1 个不适用，135 个嵌入 Maven JAR 哈希一致，`--check` 逐字节复现 | [镜像 SBOM](../compliance/images/sbom.cdx.json)、[镜像许可证清单](../compliance/images/image-licenses.json) |
+| 新鲜漏洞扫描 | Trivy `0.76.2`，漏洞库更新于 `2026-12-22T01:12:17Z`，报告生成于 `2026-12-22T02:44:43Z`。0 CRITICAL、0 HIGH、43 MEDIUM、5 LOW，可修复 0，门禁 PASS | [vulnerabilities.json](../compliance/images/vulnerabilities.json) |
+| 摘要与签名演练 | 回环注册表 manifest digest 与本地镜像 ID 一致，Cosign `v3.1.7` 正向退出 0，错误公钥退出 1，签名 subject 与 bundle 摘要核对通过。使用一次性本地密钥且离线验证阈值设零 | [signature.json](evidence/rc1/signature/signature.json)、[rc1-signature.md](rc1-signature.md) |
+| 应用 JAR | 宿主全量验收 JAR SHA-256 `c25358bd6b63a8853eb128418ea347fc858ee4b1f94c195174c6bfc964b114d5`，镜像内 JAR SHA-256 `0d79dff810d898b813b3afd5a63933347c8f7c08bd5ead5c4eb8eba2835e07e5`。513 个归档条目内容、顺序、大小、CRC、时间戳与权限一致，字节差异仅来自构建 JDK 的 ZIP 扩展字段输出 | [verification-summary.json](evidence/rc1/verification-summary.json) |
+
+统一 RC1 候选仍未取得正式生产发布资格。生产注册表不可变保留、KMS/HSM 正式签名密钥、透明日志或经批准策略、安全负责人书面残留风险接受、目标环境 P1 至 P7 验收以及用户明确发布授权均未完成。以下“版本与构建输入”至“最终代码提交全量验收”保留发布工程分支的历史构建过程，用于追溯版本和镜像加固来源，不代表当前统一候选只包含该分支改动。
+
+## 发布工程分支历史记录（edc62c7）
+
+以下各节保留 `codex/v0.3-release-engineering` 独立开发阶段的版本、镜像、扫描与签名过程，用于追溯 RC1 基线来源，不表示当前统一候选仍只包含该分支或仍停留在该镜像。
+
+### 历史结论摘要
 
 | 项目 | 当前结果 | 证据与边界 |
 |---|---|---|
@@ -65,7 +85,7 @@ docker build --pull=false \
   -t ai-capability-platform:0.3.0-candidate-edc62c7 .
 ```
 
-### 最终本地候选镜像
+### 发布工程分支本地候选镜像（edc62c7）
 
 | 项目 | 值 |
 |---|---|
@@ -173,7 +193,7 @@ v0.2 候选镜像中的 12 个未知许可证项来自 Ubuntu 26.04 基础镜像
 3. 将正式镜像推送至授权注册表，记录不可变 digest，并对该 digest 重新执行 `cosign verify` 与 SBOM/漏洞报告绑定。
 4. 将正式签名公钥或证书指纹写入发布变更单，不把本地验证公钥当作生产信任根。
 
-## 最终代码提交全量验收
+## 发布工程分支全量验收（edc62c7）
 
 在 `edc62c72aa0045d81086d02cce817e4d21a36a4c` 上使用 JDK `25.0.2`、Colima Docker、PostgreSQL 18.6 Testcontainers 执行 `./mvnw -B -ntp clean verify`：
 
@@ -204,7 +224,7 @@ v0.2 候选镜像中的 12 个未知许可证项来自 Ubuntu 26.04 基础镜像
 3. **透明日志与正式验签策略未确定**：本次离线验签跳过 Rekor 与时间戳检查。生产发布需要决定上传透明日志或采用经安全负责人批准的签名策略。
 4. **残留 MEDIUM/LOW 风险未接受**：最终镜像 43 项 MEDIUM 与 5 项 LOW 在 Ubuntu 24.04 仓库当前无修复版本，需安全负责人书面风险接受并设置持续扫描与漏洞响应流程。
 5. **目标环境验证未完成**：P1 目标 IdP、P2 真实模型质量与费用、P3 容量与长稳、P4 目标监控告警、P5 定时备份/PITR/异地加密、P6 真实恶意样本与内核级隔离、P7 目标部署配置实测均未由最终候选完成。
-6. **合并候选尚未形成**：本分支不包含 P1 至 P7 功能改动。正式发布前需要将所有评审通过的独立分支合入候选分支，核对迁移编号、兼容性与冲突，重新构建镜像并绑定新提交和新摘要。
+6. **独立分支不含 P1 至 P7 功能（统一 RC1 已补齐）**：本分支历史证据不包含其他工作流改动。统一候选 `6ad0dda` 已合入并通过全量复验，正式发布前仍须冻结最终候选并按发布授权流程重新绑定新提交和新摘要。
 7. **正式发布授权未获得**：用户尚未授权创建正式版本标签、推送生产注册表或执行生产发布。
 
 满足上述条件并取得用户明确发布授权后，方可按[发布与回滚手册](../operations/release-and-rollback.md)执行正式发布。
