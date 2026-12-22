@@ -18,7 +18,7 @@
 | 镜像内应用 JAR SHA-256 | `ee6bc2bcbda5d8764ad737216493ccc40840f338cc66d3e3f5cacca001399b09` |
 | 架构与系统 | Linux `arm64`，Ubuntu 24.04，Eclipse Temurin JRE 25 |
 | 数据库迁移 | Flyway V1 至 V16（新增 `V16__idp_revocation_event_sync.sql`） |
-| 远端 CI | 本分支尚未推送，未执行远端 CI |
+| 远端 CI | GitHub Actions `CI` run `50968356848` 在证据提交 `26e3d1c` 上通过，耗时 1 分 28 秒，包含全量 `clean verify` 与许可证/SBOM 一致性检查 |
 | 准入结论 | 工程候选 **GO**；正式生产发布 **NO-GO**；`productionReleaseAuthorized: false` |
 
 宿主 JAR 与镜像内 JAR 的 521 个归档条目在顺序、解压内容、CRC 与大小上一致；归档字节差异来自宿主与镜像构建 JDK 版本的 ZIP 输出，不代表代码或依赖不同。发布与审计需同时绑定两个 JAR SHA-256、提交与 OCI 摘要。
@@ -44,6 +44,7 @@
 | Compose 渲染 `dev/check-compose-config.py` | 基础与 4 种覆盖组合共 5 种通过 |
 | 容器运行核查 | 进程 `uid=10001 gid=10001`，`/app/application.jar` 可读，`/app` 不可写 |
 | `git diff --check` | 通过，无空白错误 |
+| 远端 CI（GitHub Actions `CI` run `50968356848`） | 证据提交 `26e3d1c` 推送后在远端 Ubuntu 环境通过全量验证与许可证/SBOM 检查，耗时 1 分 28 秒；仅有两项非阻塞工具链弃用提示（`actions/checkout@v4` 与 `actions/setup-java@v4` 的 Node.js 20 提示、`setup-java v4` 弃用提示） |
 
 ## RC2 镜像供应链证据
 
