@@ -3,7 +3,7 @@
 > 本文件由 `scripts/generate-compliance.sh` 自动生成，请勿手工修改。
 > 更新 Maven 依赖后应重新生成并审阅差异；工程清单不构成法律意见。
 
-- 依赖快照时间（UTC）：`2026-12-21T06:26:23Z`
+- 依赖快照时间（UTC）：`2026-12-22T05:52:31Z`
 - 项目：`io.github.hh112ux:ai-capability-platform:0.3.0`
 - 覆盖范围：190 个第三方 Maven 组件，其中直接依赖 18 个、传递依赖 172 个。
 - Maven 作用域：compile 139 个、runtime 9 个、test 42 个。
@@ -160,9 +160,9 @@
 | `org.apache.commons:commons-math3:3.6.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/commons/commons-math3/3.6.1/commons-math3-3.6.1.pom) |
 | `org.apache.logging.log4j:log4j-api:2.26.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-api/2.26.1/log4j-api-2.26.1.pom) |
 | `org.apache.logging.log4j:log4j-to-slf4j:2.26.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-to-slf4j/2.26.1/log4j-to-slf4j-2.26.1.pom) |
-| `org.apache.pdfbox:fontbox:3.0.7` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/pdfbox/fontbox/3.0.7/fontbox-3.0.7.pom) |
-| `org.apache.pdfbox:pdfbox-io:3.0.7` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/pdfbox/pdfbox-io/3.0.7/pdfbox-io-3.0.7.pom) |
-| `org.apache.pdfbox:pdfbox:3.0.7` | `compile` | 是 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/pdfbox/pdfbox/3.0.7/pdfbox-3.0.7.pom) |
+| `org.apache.pdfbox:fontbox:3.0.8` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/pdfbox/fontbox/3.0.8/fontbox-3.0.8.pom) |
+| `org.apache.pdfbox:pdfbox-io:3.0.8` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/pdfbox/pdfbox-io/3.0.8/pdfbox-io-3.0.8.pom) |
+| `org.apache.pdfbox:pdfbox:3.0.8` | `compile` | 是 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/pdfbox/pdfbox/3.0.8/pdfbox-3.0.8.pom) |
 | `org.apache.poi:poi-scratchpad:5.5.1` | `compile` | 是 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/poi/poi-scratchpad/5.5.1/poi-scratchpad-5.5.1.pom) |
 | `org.apache.poi:poi:5.5.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/poi/poi/5.5.1/poi-5.5.1.pom) |
 | `org.apache.tomcat.embed:tomcat-embed-core:11.0.30` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/tomcat/embed/tomcat-embed-core/11.0.30/tomcat-embed-core-11.0.30.pom) |
