@@ -1,5 +1,12 @@
 # 工程进度与下一步
 
+## 2026-12-22 RC2 IdP 撤权同步
+
+- `codex/v0.3-idp-sync` 从 `codex/v0.3-candidate` 建立，新增签名 Webhook 撤权连接器（`aaef13061085`）：`POST /api/v1/integrations/idp/revocation-events` 仅接受活动或上一轮密钥签名的 HMAC-SHA256 事件，校验时间戳防重放窗口、事件年龄、字段约束、应用存在性及原始请求体摘要；连接器关闭时 fail-closed。签名密钥仅由 `PLATFORM_IDP_SYNC_*` 运行时注入，配置对象与错误信息不回显秘密。
+- V16 为 V15 追加表增加 `event_id`、`source_sequence`、`event_fingerprint`、`received_at` 与事件唯一索引，保留强制 RLS 和运行账号最小权限。成功事件在同一事务写入决定与 `SUBJECT_ACCESS_REVOKED`/`SUBJECT_ACCESS_RESTORED` 审计；重复事件幂等返回，同标识不同内容返回 409，乱序旧事件仅留审计，最新决定按发生时间、序号和本地决定顺序确定。
+- 在 JDK 25 与隔离 PostgreSQL 18.6 上执行 `./mvnw -B -ntp clean verify`，151 项全部通过，零失败、零错误、零跳过；其中属性测试 3 项、JWT/IdP 集成专项 18 项，定向合计 21 项。专项验证了有效、重复、冲突、乱序、上一轮密钥、错误签名、过期时间戳、超龄事件、未知应用、API 403、SSE 断流、Worker 阻断、恢复后旧令牌与旧任务失效以及新令牌可继续提交。完整契约与边界见 [IdP 撤权同步](production-readiness/idp-sync.md)。
+- 未验证范围：真实目标 IdP 的协议对接、密钥托管与轮换周期、时钟同步、真实传播时延和值班告警路由。本地模拟 IdP 结果不作为目标环境证据，P1 保持打开；未修改 `main`、未发布。
+
 ## RC1 统一验收
 
 `codex/v0.3-candidate` 已从 `aa0d9de` 完成五条 RC1 工作流集成与统一复验。最终被测提交为 `6ad0dda2cbac7818660fb604e23c6e4ca0552e02`，统一镜像为 `ai-capability-platform:0.3.0-rc1-6ad0dda`，本地镜像 ID 为 `sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809`。宿主全量验收 JAR SHA-256 为 `c25358bd6b63a8853eb128418ea347fc858ee4b1f94c195174c6bfc964b114d5`，镜像内 JAR SHA-256 为 `0d79dff810d898b813b3afd5a63933347c8f7c08bd5ead5c4eb8eba2835e07e5`，两者 513 个归档条目的内容与元数据一致。证据提交 `84b2f7a` 已推送，GitHub Actions `CI` run `50957404730` 在远端通过全量验证与许可证/SBOM 检查，耗时 1 分 29 秒，另有两项非阻塞的 actions Node.js 24/`setup-java` 弃用提示。

@@ -80,7 +80,9 @@ curl -X PUT http://localhost:8080/api/v1/apps/product-a/admin/access/subjects/al
 
 恢复时把 `blocked` 设为 `false`。查询使用同一路径的 `GET`。决定追加保存并写入 `SUBJECT_ACCESS_REVOKED` 或 `SUBJECT_ACCESS_RESTORED` 审计事件，不能就地改写历史决定。被撤权主体的后续 API 请求返回 `403 SUBJECT_ACCESS_REVOKED`，现有 Run 和工作流 SSE 会关闭连接。恢复后，撤销前签发的旧令牌收到 `403 SUBJECT_ACCESS_STALE`，恢复前创建、恢复后才执行的任务以 `SUBJECT_ACCESS_STALE` 错误码结束，需要重新认证并提交新工作。使用恢复后的新令牌或恢复后新建任务可正常执行。
 
-个人访问决定按租户、应用和主体隔离。该接口只阻断该主体继续使用平台，不删除其历史创建的文档、评测集或其他持久数据。目标 IdP 的真实撤权事件同步适配器尚未交付，生产接入和时延验收要求见[身份、权限与在线撤权](docs/production-readiness/identity-access.md)。
+个人访问决定按租户、应用和主体隔离。该接口只阻断该主体继续使用平台，不删除其历史创建的文档、评测集或其他持久数据。目标 IdP 的协议确认、真实接入和时延验收要求见[身份、权限与在线撤权](docs/production-readiness/identity-access.md)。
+
+RC2 候选分支补充了受控 IdP 撤权 Webhook 连接器。启用 `PLATFORM_IDP_SYNC_ENABLED=true` 并通过运行时注入配置当前及可选上一轮 HMAC-SHA256 密钥后，IdP 可向 `POST /api/v1/integrations/idp/revocation-events` 发送签名的 `REVOKE`/`RESTORE` 事件。入口不需要业务 JWT，而是强制核对 `X-IdP-Key-Id`、`X-IdP-Timestamp`、`X-IdP-Event-Id` 与 `X-IdP-Signature: v1=<hex>`；V16 保存事件唯一标识、来源序号、内容指纹与接收时间，重复事件幂等返回，乱序旧事件仅留审计而不覆盖较新决定，同标识不同内容返回 409。签名、防重放窗口、字段规则、重试语义与指标见[IdP 撤权同步](docs/production-readiness/idp-sync.md)。真实目标 IdP 的协议确认、密钥托管与传播时延仍需目标环境实测，P1 保持打开。
 
 ### 令牌过期、应用停用与任务恢复
 
