@@ -14,6 +14,15 @@
 - `dev/check-stability.py` 扩展为可配置多档负载（`--stages clients:seconds`，最多 12 档），输出顶层 `stages` 分档统计、`recovery` 六条恢复时间与 `prometheusSnapshots`；目标 Prometheus 采集仅允许 HTTPS 或 `127.0.0.1` 回环 HTTP、私有令牌文件、无重定向与白名单查询。新增 `dev/report-soak-slo.py` 与策略样例，对分类、干净提交、镜像摘要、UTC 时间、元数据、阶段分母、快照和阈值失败关闭，并固定声明不授予生产发布权。
 - 验证：Python 契约测试 30 项通过；JDK 25 与隔离 PostgreSQL 18.6 上 `./mvnw -B -ntp clean verify` 146 项通过，零失败、零错误、零跳过。
 - 未验证范围：目标规格容量、长稳与容量拐点、目标 Prometheus/Alertmanager 实际接入、真实值班触发、去重、静默和升级演练、SSE 时延与真实模型长尾。本地合成演练结果不作为目标环境证据，P3 与 P4 保持打开；未修改 `main`、未发布。
+
+## 2026-12-22 RC2 目标环境预检
+
+- `codex/v0.3-target-preflight` 从 `codex/v0.3-candidate` 建立，新增无密预检工具 `dev/check-target-preflight.py`、目标环境描述模板 `dev/fixtures/target-environment.example.json` 和 `dev/test_check_target_preflight.py`。
+- `manifest` 子命令校验计算规格、PostgreSQL 18.6/pgvector 0.8.4、连接预算、磁盘与增长余量、网络 TLS/入口 CIDR/默认拒绝出站/时钟偏差、DeepSeek 与本地 Ollama 端点及费率/出站授权/语料授权、IdP 签名撤权与传播预算、Prometheus 直方图与 Alertmanager 值班参数、KMS/HSM 与异地对象锁/RPO/RTO、秘密绑定与轮换；任一弱项或缺失失败关闭。清单包含明文秘密字段或密钥形态字符串时拒绝且不回显原值。
+- `config` 子命令镜像 `ProductionConfigurationValidator` 与属性范围约束，提前拒绝弱生产配置；`--secret-file` 与 `--log-file` 检查私有文件权限、缺失/占位秘密和日志泄露，只输出绑定名与配置键，不输出值。`manifest` 同时生成不含秘密值的参考部署清单 `deployment-plan.json` 与连接预算。
+- 验证：Python 契约测试 24 项全部通过；模板默认分类为 `example_template`，未经替换直接运行会被拒绝。详细字段与边界见 [目标环境预检与参考部署清单](production-readiness/target-preflight.md)。
+- 未验证范围：工具仅做离线清单参数与生产配置校验，不执行目标网络主动探测，不替代 P1 至 P8 目标实测和具名负责人结论；目标 IdP、模型账单、容量长稳、告警值班、异地灾备与正式签名仍待目标输入。未修改 `main`、未发布。
+
 ## RC1 统一验收
 
 `codex/v0.3-candidate` 已从 `aa0d9de` 完成五条 RC1 工作流集成与统一复验。最终被测提交为 `6ad0dda2cbac7818660fb604e23c6e4ca0552e02`，统一镜像为 `ai-capability-platform:0.3.0-rc1-6ad0dda`，本地镜像 ID 为 `sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809`。宿主全量验收 JAR SHA-256 为 `c25358bd6b63a8853eb128418ea347fc858ee4b1f94c195174c6bfc964b114d5`，镜像内 JAR SHA-256 为 `0d79dff810d898b813b3afd5a63933347c8f7c08bd5ead5c4eb8eba2835e07e5`，两者 513 个归档条目的内容与元数据一致。证据提交 `84b2f7a` 已推送，GitHub Actions `CI` run `50957404730` 在远端通过全量验证与许可证/SBOM 检查，耗时 1 分 29 秒，另有两项非阻塞的 actions Node.js 24/`setup-java` 弃用提示。
