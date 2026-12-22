@@ -148,3 +148,7 @@ codex/v0.3-rc1-readiness 从 aa0d9de 接入超时修复 f1e6a74，补齐只读�
 `codex/v0.3-rc1-stability` 从集成提交 `aa0d9de` 接续并快进到 `f1e6a74`。阶段目标是在独立临时栈内测量持续混合负载、双 Worker 竞争和故障恢复。使用合成数据和受控上游，保留目标环境容量、长稳和告警路由的验收门槛。
 
 完成[稳定性驱动与故障演练](production-readiness/stability.md)，7 项契约测试通过。修复临时栈初始化与 Hikari 参数绑定后，调试镜像 `f1e6a74` 在 2 核 Docker 虚拟机执行 7 秒冒烟。113 个 Run、38 次上传、56 次检索、57 次问答和 62 次目录读取均成功，受理和调度 P95 分别为 75.232 与 60.631 ms。6 次同键提交只触发 1 次上游调用。429 与超时后降级、解析器停机、连接池耗尽、数据库中断和 SIGKILL 后租约接管全部通过，临时资源清理已核对。见[短测数据](production-readiness/evidence/stability-smoke/stability.md)。本轮只验证驱动，须对统一候选镜像重新测量，生产容量及长稳待目标环境验收。
+
+## RC1 签名演练工具
+
+codex/v0.3-rc1-release 基于 e7ce773 增加[回环注册表与 Cosign 正反向验证](production-readiness/rc1-signature.md)。旧镜像 edc62c7 的摘要 2fb79904… 已实测通过签名、错误公钥拒绝、附件主体及签名包摘要检查，临时容器与密钥卷无残留。此结果仅验证工具，最终候选须以新镜像重跑并保留公开材料。生产信任根、透明日志和正式注册表均未验收。
