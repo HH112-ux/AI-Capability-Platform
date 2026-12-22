@@ -17,7 +17,7 @@ public record BillingProperties(String currency, long inputMicrounitsPerMillionT
     @ConstructorBinding
     public BillingProperties {
         currency = currency == null || currency.isBlank() ? "USD" : currency.toUpperCase(java.util.Locale.ROOT);
-        if (currency.length() != 3 || inputMicrounitsPerMillionTokens < 0 || outputMicrounitsPerMillionTokens < 0) {
+        if (!currency.matches("[A-Z]{3}") || inputMicrounitsPerMillionTokens < 0 || outputMicrounitsPerMillionTokens < 0) {
             throw new IllegalArgumentException("Configure a three-letter billing currency and non-negative model rates.");
         }
         modelRates = modelRates == null ? "" : modelRates.strip();
@@ -29,9 +29,9 @@ public record BillingProperties(String currency, long inputMicrounitsPerMillionT
         this(currency, inputMicrounitsPerMillionTokens, outputMicrounitsPerMillionTokens, "");
     }
 
-    public boolean ratesConfigured() {
-        return inputMicrounitsPerMillionTokens > 0 || outputMicrounitsPerMillionTokens > 0
-                || !parseModelRates(modelRates).isEmpty();
+    public boolean hasCloudRates(String model) {
+        Rate effective = rate(model);
+        return effective.input() > 0 && effective.output() > 0;
     }
 
     public boolean ratesConfigured(String model) {
@@ -49,15 +49,29 @@ public record BillingProperties(String currency, long inputMicrounitsPerMillionT
 
     public long reservationFor(io.github.hh112ux.platform.catalog.ApplicationCapability binding,
                                tools.jackson.databind.JsonNode input) {
+        return reservationFor(binding, input, 0, null);
+    }
+
+    public long reservationFor(io.github.hh112ux.platform.catalog.ApplicationCapability binding,
+                               tools.jackson.databind.JsonNode input, int retries, String fallback) {
         long inputBound = input.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8).length
                 + binding.systemPrompt().getBytes(java.nio.charset.StandardCharsets.UTF_8).length + 32_768L;
         Set<String> models = new LinkedHashSet<>();
         models.add(binding.textModel());
         models.add(binding.extractionModel());
-        long pricedBound = models.stream()
-                .filter(this::ratesConfigured)
-                .mapToLong(model -> cost(model, inputBound, binding.maximumOutputTokens()))
-                .max().orElse(0);
+        long pricedBound = 0;
+        try {
+            for (String model : models) {
+                long primary = cost(model, inputBound, binding.maximumOutputTokens());
+                long alternate = fallback == null || fallback.equals(model) ? 0
+                        : cost(fallback, inputBound, binding.maximumOutputTokens());
+                long total = Math.addExact(Math.multiplyExact(primary, retries + 1L), alternate);
+                pricedBound = Math.max(pricedBound, total);
+            }
+        } catch (ArithmeticException overflow) {
+            // Outside every permitted binding limit. Reject before reserving funds.
+            return Long.MAX_VALUE;
+        }
         return Math.max(250_000L, Math.max(pricedBound,
                 binding.maximumOutputTokens() * 2_048L + input.toString().length() * 32L));
     }

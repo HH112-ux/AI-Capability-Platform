@@ -104,14 +104,15 @@ platform:
     base-url: ${PLATFORM_MODEL_BASE_URL:https://api.openai.com/v1}
     api-key: ${PLATFORM_MODEL_API_KEY:}
     default-model: ${PLATFORM_MODEL_NAME:gpt-4.1-mini}
-    connect-timeout: PT5S
-    request-timeout: PT90S
+    allowed-models: ${PLATFORM_MODEL_ALLOWED_MODELS:}
+    connect-timeout: ${PLATFORM_MODEL_CONNECT_TIMEOUT:PT5S}
+    request-timeout: ${PLATFORM_MODEL_REQUEST_TIMEOUT:PT90S}
     retry-attempts: ${PLATFORM_MODEL_RETRY_ATTEMPTS:2}
     retry-backoff: ${PLATFORM_MODEL_RETRY_BACKOFF:250ms}
     maximum-retry-backoff: ${PLATFORM_MODEL_MAXIMUM_RETRY_BACKOFF:5s}
     fallback-model: ${PLATFORM_MODEL_FALLBACK_NAME:}
     maximum-response-characters: 120000
-    maximum-concurrent-requests: 32
+    maximum-concurrent-requests: ${PLATFORM_MODEL_MAXIMUM_CONCURRENT_REQUESTS:32}
   billing:
     currency: ${PLATFORM_BILLING_CURRENCY:USD}
     input-microunits-per-million-tokens: ${PLATFORM_BILLING_INPUT_RATE:0}

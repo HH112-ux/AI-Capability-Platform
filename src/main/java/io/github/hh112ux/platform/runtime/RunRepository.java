@@ -16,6 +16,7 @@ import io.github.hh112ux.platform.catalog.ApplicationCapability;
 import io.github.hh112ux.platform.catalog.CapabilityRelease;
 import io.github.hh112ux.platform.catalog.CapabilityRepository;
 import io.github.hh112ux.platform.common.ApiException;
+import io.github.hh112ux.platform.inference.ModelProperties;
 import org.slf4j.MDC;
 import java.time.OffsetDateTime;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -37,11 +38,13 @@ public class RunRepository {
     private final JsonSchemaService schemas;
     private final RuntimeProperties properties;
     private final BillingProperties billing;
+    private final ModelProperties models;
 
     public RunRepository(JdbcClient jdbc, ObjectMapper mapper, CapabilityRepository capabilities,
                          TenantScope tenantScope, TransactionTemplate transactions,
                          JsonSchemaService schemas, RuntimeProperties properties, BillingProperties billing,
-                         ApplicationAccess access, SubjectAccessService subjectAccess) {
+                         ApplicationAccess access, SubjectAccessService subjectAccess, ModelProperties models) {
+        this.models = models;
         this.access = access;
         this.subjectAccess = subjectAccess;
         this.jdbc = jdbc;
@@ -113,7 +116,7 @@ public class RunRepository {
                         "INVALID_INPUT", String.join(" ", inputValidation.errors()));
             }
             validateFields(release, request.input());
-            long reservation = billing.reservationFor(binding, request.input());
+            long reservation = billing.reservationFor(binding, request.input(), models.retryAttempts(), models.fallbackModel());
             if (reservation > binding.budgetLimit()) {
                 throw quotaExceeded("per-run budget");
             }
@@ -338,6 +341,10 @@ public class RunRepository {
     }
 
     public int beginAttempt(RunSnapshot snapshot, String workerId, String stepKey) {
+        if (!billing.currency().equals(snapshot.currency()) || snapshot.reservation() <
+                billing.reservationFor(snapshot.binding(), snapshot.input(), models.retryAttempts(), models.fallbackModel())) {
+            throw ApiException.conflict("BILLING_CONFIGURATION_CHANGED", "The worker cannot honor the original budget.");
+        }
         return transactions.execute(transaction -> {
             tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
             int owned = jdbc.sql("update ai_runs set updated_at = clock_timestamp() where run_id = :runId " +
@@ -400,17 +407,20 @@ public class RunRepository {
             tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
             jdbc.sql("select run_id from ai_runs where run_id = :runId for update")
                     .param("runId", snapshot.runId()).query(UUID.class).single();
-            int recorded = jdbc.sql("update ai_run_attempts set status = 'SUCCEEDED', input_tokens = :inputTokens, " +
+            int recorded = jdbc.sql("update ai_run_attempts set status = 'SUCCEEDED', model_id = :actualModel, input_tokens = :inputTokens, " +
                             "output_tokens = :outputTokens, actual_cost = :cost, estimated_cost = :estimated, " +
                             "provider_request_id = :providerId, completed_at = clock_timestamp() " +
                             "where run_id = :runId and tenant_id = :tenantId and application_id = :applicationId " +
                             "and step_key = :stepKey and attempt_number = :attempt and lease_epoch = :epoch and status = 'SUBMITTED'")
-                    .param("inputTokens", completion.inputTokens()).param("outputTokens", completion.outputTokens())
+                    .param("actualModel", completion.model()).param("inputTokens", completion.inputTokens()).param("outputTokens", completion.outputTokens())
                     .param("cost", completion.costMicrounits()).param("estimated", completion.usageEstimated())
                     .param("providerId", completion.providerRequestId()).param("runId", snapshot.runId())
                     .param("tenantId", snapshot.tenantId()).param("applicationId", snapshot.applicationId())
                     .param("stepKey", stepKey).param("attempt", attemptNumber).param("epoch", snapshot.leaseEpoch()).update();
             if (recorded == 1) {
+                // Persist the receipt in the same transaction as the attempt for recovery after worker loss.
+                jdbc.sql("update ai_runs set usage_json = cast(:usage as jsonb) where run_id = :id and status = 'RUNNING'")
+                        .param("usage", write(completion.usage(snapshot.currency()))).param("id", snapshot.runId()).update();
                 reconcileReceipt(snapshot, completion);
             }
         });
@@ -647,6 +657,12 @@ public class RunRepository {
     }
 
     private Usage recordedUsage(RunSnapshot snapshot) {
+        var receipt = jdbc.sql("select usage_json::text from ai_runs where run_id = :id "
+                        + "and usage_json ->> 'providerAttempts' is not null")
+                .param("id", snapshot.runId()).query(String.class).optional();
+        if (receipt.isPresent()) {
+            return mapper.readValue(receipt.get(), Usage.class);
+        }
         return jdbc.sql("select model_id, coalesce(input_tokens, 0) input_tokens, coalesce(output_tokens, 0) output_tokens, " +
                         "coalesce(actual_cost, 0) actual_cost, estimated_cost from ai_run_attempts " +
                         "where run_id = :runId and status = 'SUCCEEDED' order by attempt_number desc limit 1")
@@ -786,7 +802,7 @@ public class RunRepository {
     public record EnqueueResult(RunSnapshot snapshot, boolean existing) {
     }
 
-    public record Usage(String model, long inputTokens, long outputTokens, long cost,
+    public record Usage(String model, long inputTokens, long outputTokens, @com.fasterxml.jackson.annotation.JsonProperty("costMicrounits") long cost,
                         boolean estimated, String currency, String requestedModel,
                         boolean pricingConfigured, String providerRequestId, int providerAttempts,
                         int failedProviderAttempts, boolean fallbackUsed, boolean degraded,
