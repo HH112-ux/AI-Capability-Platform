@@ -142,3 +142,9 @@ API 和 Worker 已传递模型配置。五种 Compose 组合首次复核中容�
 ## RC1 目标环境工具
 
 codex/v0.3-rc1-readiness 从 aa0d9de 接入超时修复 f1e6a74，补齐只读身份探针、逐笔账单差额、供应商零价边界、私有令牌文件与禁止重定向、双模型同语料对照及[目标验收模板](production-readiness/target-verification.md)。13 项合成 Python 契约通过。待授权语料、真实目标 IdP 身份和账单，未向外部发送样本或读取真实密钥，P1 与 P2 仍打开。
+
+## v0.3 RC1 稳定性演练
+
+`codex/v0.3-rc1-stability` 从集成提交 `aa0d9de` 接续并快进到 `f1e6a74`。阶段目标是在独立临时栈内测量持续混合负载、双 Worker 竞争和故障恢复。使用合成数据和受控上游，保留目标环境容量、长稳和告警路由的验收门槛。
+
+完成[稳定性驱动与故障演练](production-readiness/stability.md)，7 项契约测试通过。修复临时栈初始化与 Hikari 参数绑定后，调试镜像 `f1e6a74` 在 2 核 Docker 虚拟机执行 7 秒冒烟。113 个 Run、38 次上传、56 次检索、57 次问答和 62 次目录读取均成功，受理和调度 P95 分别为 75.232 与 60.631 ms。6 次同键提交只触发 1 次上游调用。429 与超时后降级、解析器停机、连接池耗尽、数据库中断和 SIGKILL 后租约接管全部通过，临时资源清理已核对。见[短测数据](production-readiness/evidence/stability-smoke/stability.md)。本轮只验证驱动，须对统一候选镜像重新测量，生产容量及长稳待目标环境验收。
