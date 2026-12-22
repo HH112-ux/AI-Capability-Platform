@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "classification": "rc1-engineering-candidate",
   "productionReleaseAuthorized": false,
-  "recordedAt": "2026-12-22T02:45:37Z",
+  "recordedAt": "2026-12-22T02:56:04Z",
   "branch": "codex/v0.3-candidate",
   "baseMainCommit": "7a07d78d9867adc56189fed0e76a6a8e49823225",
   "testedCodeCommit": "6ad0dda2cbac7818660fb604e23c6e4ca0552e02",
@@ -120,6 +120,45 @@
         "restart restored scanning",
         "scan metrics exported success, FILE_REJECTED and FILE_SCAN_UNAVAILABLE series"
       ]
+    },
+    "expiredSignatureBlock": {
+      "result": "PASS",
+      "candidateImageReference": "ai-capability-platform:0.3.0-rc1-6ad0dda",
+      "candidateImageId": "sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809",
+      "scannerImageReference": "ai-capability-platform-clamd:local",
+      "scannerImageId": "sha256:1f64277b1402d0aced0ec9a684ad2eb2b886dff2df613159bcf6e94a1e40dfbf",
+      "clamavVersion": "1.5.5",
+      "signatureVersion": "28210",
+      "dailyDatabaseBuiltAt": "2026-12-13T06:26:32Z",
+      "signatureAgeSeconds": 764928,
+      "command": "python3 -B dev/check-clamd.py --image ai-capability-platform:0.3.0-rc1-6ad0dda --clamd-image ai-capability-platform-clamd:local --expect-expired",
+      "exitCode": 0,
+      "checks": [
+        "daily database exceeded the 72-hour freshness threshold",
+        "clean upload returned HTTP 503 with code FILE_SCAN_UNAVAILABLE",
+        "document, file-object and chunk counts all remained zero",
+        "knowledge_scan_signature_rejected_total{reason=\"expired\"} exported value 1"
+      ],
+      "cleanedUp": true
+    },
+    "signatureRefreshFailureProtection": {
+      "result": "PASS",
+      "baseImageReference": "ai-capability-platform-clamd:rc1-fresh",
+      "baseImageId": "sha256:91e6ecbb967fb3b8e64bc417845d7a9088fd4fd8bd1862f11c3a2569cbbfbcd8",
+      "command": "docker build --no-cache --network=none --platform linux/amd64 --build-arg CLAMD_IMAGE=ai-capability-platform-clamd:rc1-fresh -f ops/security/clamd/refresh.Dockerfile -t rc1-refresh-denied-check:local ops/security/clamd",
+      "startedAt": "2026-12-22T02:55:25Z",
+      "endedAt": "2026-12-22T02:55:36Z",
+      "durationSeconds": 11,
+      "exitCode": 11,
+      "failureReason": "freshclam could not resolve database.clamav.net and failed the daily database update",
+      "failedOutputImageExists": false,
+      "sourceImagesUnchanged": true,
+      "checks": [
+        "no-cache rebuild with network disabled failed closed with exit code 11",
+        "no rc1-refresh-denied-check:local image or tag was produced",
+        "existing scanner and unified candidate images retained their original IDs"
+      ],
+      "cleanedUp": true
     },
     "gracefulShutdown": {
       "result": "PASS",

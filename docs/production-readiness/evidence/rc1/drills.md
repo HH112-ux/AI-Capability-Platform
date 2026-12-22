@@ -10,6 +10,8 @@
 | 解析隔离 | `python3 -B dev/check-parser.py <image>` | 损坏 PDF 无写入，停机返回 503，健康保持，恢复后可检索 |
 | 文件加固 | `python3 -B dev/check-file-hardening.py --image <image> --apparmor-profile ai-capability-platform-parser` | seccomp 拒绝 AF_INET，AppArmor 4.0.1 拒绝白名单外执行，压缩炸弹与资源耗尽 fail-closed，槽位与停机恢复通过，profile 已卸载 |
 | 真实 clamd | `python3 -B dev/check-clamd.py --image <image> --clamd-image ai-capability-platform-clamd:rc1-fresh` | ClamAV 1.5.5、特征库 28218 拒绝 EICAR，干净文件入库，停机返回 503 且无部分写入，恢复与扫描指标通过 |
+| 过期特征库负向复验 | `python3 -B dev/check-clamd.py --image ai-capability-platform:0.3.0-rc1-6ad0dda --clamd-image ai-capability-platform-clamd:local --expect-expired` | 统一候选镜像复用已过期特征库 28210。日库年龄 764928 秒，干净文件返回 503 `FILE_SCAN_UNAVAILABLE`，文档、文件对象和片段计数均为 0，过期拒绝计数为 1 |
+| 特征库更新失败保护 | `docker build --no-cache --network=none --platform linux/amd64 --build-arg CLAMD_IMAGE=ai-capability-platform-clamd:rc1-fresh -f ops/security/clamd/refresh.Dockerfile -t rc1-refresh-denied-check:local ops/security/clamd` | `freshclam` 因无法解析更新域名在 11 秒后以退出码 11 失败，未产出失败标签，原有扫描镜像与统一候选镜像摘要保持不变 |
 | Worker 排空 | `python3 -B dev/check-graceful-shutdown.py <image> python:3.12-slim` | SIGTERM 后 15.3 秒完成在途任务，退出码 143，租约继续续期，排队任务停机期间未领取，重启后仅执行一次 |
 | 逻辑恢复 | `python3 -B dev/check-backup-restore.py --image <image>` | 222287 字节归档恢复至新库，V1 至 V15、所有权、ACL、文件、向量和检索一致，V15 恢复库撤权返回 403，V14 指标恢复为 1 |
 | 定时备份 | `python3 -B dev/check-backup-automation.py` | 加密归档、异地上传器握手、失败保留本地对象、仅成功移交后清理过期对象，新库恢复通过 |
