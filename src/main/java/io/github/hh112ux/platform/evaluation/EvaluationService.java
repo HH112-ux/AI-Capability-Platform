@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import io.github.hh112ux.platform.access.ApplicationAccess;
 import io.github.hh112ux.platform.access.Caller;
+import io.github.hh112ux.platform.access.SubjectAccessService;
 import io.github.hh112ux.platform.access.TenantScope;
 import io.github.hh112ux.platform.catalog.ApplicationCapability;
 import io.github.hh112ux.platform.catalog.CapabilityKind;
@@ -27,6 +28,7 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class EvaluationService {
     private final ApplicationAccess access;
+    private final SubjectAccessService subjectAccess;
 
     private final EvaluationRepository repository;
     private final CapabilityRepository capabilities;
@@ -42,8 +44,9 @@ public class EvaluationService {
                              ModelGateway gateway, OutputValidationService validation, ObjectMapper mapper,
                              TenantScope tenantScope, RuntimeProperties runtime, TransactionTemplate transactions,
                              JsonSchemaService schemas,
-                         ApplicationAccess access) {
+                         ApplicationAccess access, SubjectAccessService subjectAccess) {
         this.access = access;
+        this.subjectAccess = subjectAccess;
         this.repository = repository;
         this.capabilities = capabilities;
         this.gateway = gateway;
@@ -132,7 +135,14 @@ public class EvaluationService {
                 ModelGateway.Completion completion = gateway.complete(execution.release(), execution.binding(),
                         execution.binding().systemPrompt(), modelInput, schema,
                         Duration.between(Instant.now(), execution.deadlineAt()),
-                        () -> access.requireActive(work.tenantId(), work.applicationId()));
+                        firstCall -> {
+                            if (!repository.renew(work, (int) runtime.leaseDuration().toSeconds())) {
+                                throw ApiException.unavailable("EVALUATION_TIMEOUT", "Evaluation lease or deadline expired.");
+                            }
+                            access.requireActive(work.tenantId(), work.applicationId());
+                            subjectAccess.requireAvailable(work.tenantId(), work.applicationId(),
+                                    execution.createdBy(), execution.createdAt());
+                        });
                 OutputValidationService.ValidatedOutput output = validation.validate(execution.release(), completion.text(), evaluationCase.input());
                 boolean matches = evaluationCase.expectedOutcome().equals(output.outcome())
                         && evaluationCase.expectedOutput().equals(output.output());
@@ -147,7 +157,8 @@ public class EvaluationService {
                         output.output(), output.validation(), matches ? null : "OUTPUT_MISMATCH",
                         matches ? null : "The output did not match the expected evaluation result.", elapsedMillis(started));
             } catch (ApiException exception) {
-                if ("APPLICATION_INACTIVE".equals(exception.code())) {
+                if (List.of("APPLICATION_INACTIVE", "SUBJECT_ACCESS_REVOKED", "SUBJECT_ACCESS_STALE", "EVALUATION_TIMEOUT")
+                        .contains(exception.code())) {
                     repository.fail(work, exception.code(), exception.getMessage());
                     return;
                 }

@@ -1,0 +1,1092 @@
+{
+  "schemaVersion": 2,
+  "classification": "local_synthetic",
+  "productionReleaseAuthorized": false,
+  "result": "PASS",
+  "phase": "complete",
+  "clients": 6,
+  "seconds": 45,
+  "stagePlan": [
+    {
+      "clients": 2,
+      "seconds": 15
+    },
+    {
+      "clients": 4,
+      "seconds": 15
+    },
+    {
+      "clients": 6,
+      "seconds": 15
+    }
+  ],
+  "startedAt": "2026-12-22T04:24:11.150588+00:00",
+  "driverSha256": "e2f7f7b3d2809e03211e073f65b84b225ce3e46c06caf6ec4e595916741edd3b",
+  "imageId": "sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708",
+  "architecture": "arm64",
+  "revision": "e69e052df24dd71ab69b1772ff5bf20c92c6031a",
+  "dockerCpus": 2,
+  "dockerMemoryBytes": 4095643648,
+  "postgresVersion": "18.6",
+  "race": {
+    "concurrentSubmissions": 6,
+    "distinctRuns": 1,
+    "providerRequests": 1,
+    "reservations": 1,
+    "settlements": 1,
+    "changedInputStatus": 409
+  },
+  "load": {
+    "catalog": {
+      "requests": 414,
+      "successes": 414,
+      "errors": {},
+      "errorRate": 0.0,
+      "successPerSecond": 9.044,
+      "successLatencyMs": {
+        "samples": 414,
+        "max": 86.411,
+        "p50": 4.474,
+        "p95": 11.014,
+        "p99": 27.269
+      }
+    },
+    "answer": {
+      "requests": 403,
+      "successes": 403,
+      "errors": {},
+      "errorRate": 0.0,
+      "successPerSecond": 8.804,
+      "successLatencyMs": {
+        "samples": 403,
+        "max": 104.482,
+        "p50": 6.002,
+        "p95": 21.789,
+        "p99": 45.605
+      }
+    },
+    "accept": {
+      "requests": 792,
+      "successes": 792,
+      "errors": {},
+      "errorRate": 0.0,
+      "successPerSecond": 17.302,
+      "successLatencyMs": {
+        "samples": 792,
+        "max": 91.278,
+        "p50": 9.095,
+        "p95": 25.412,
+        "p99": 54.626
+      }
+    },
+    "search": {
+      "requests": 403,
+      "successes": 403,
+      "errors": {},
+      "errorRate": 0.0,
+      "successPerSecond": 8.804,
+      "successLatencyMs": {
+        "samples": 403,
+        "max": 95.334,
+        "p50": 6.179,
+        "p95": 25.389,
+        "p99": 44.703
+      }
+    },
+    "completion": {
+      "requests": 792,
+      "successes": 792,
+      "errors": {},
+      "errorRate": 0.0,
+      "successPerSecond": 17.302,
+      "successLatencyMs": {
+        "samples": 792,
+        "max": 379.843,
+        "p50": 219.538,
+        "p95": 324.418,
+        "p99": 332.702
+      }
+    },
+    "endToEnd": {
+      "requests": 792,
+      "successes": 792,
+      "errors": {},
+      "errorRate": 0.0,
+      "successPerSecond": 17.302,
+      "successLatencyMs": {
+        "samples": 792,
+        "max": 436.397,
+        "p50": 228.997,
+        "p95": 334.205,
+        "p99": 357.192
+      }
+    },
+    "upload": {
+      "requests": 314,
+      "successes": 314,
+      "errors": {},
+      "errorRate": 0.0,
+      "successPerSecond": 6.86,
+      "successLatencyMs": {
+        "samples": 314,
+        "max": 523.59,
+        "p50": 282.239,
+        "p95": 369.66,
+        "p99": 465.48
+      }
+    },
+    "dispatchMs": {
+      "samples": 792,
+      "max": 117.685,
+      "p50": 37.054,
+      "p95": 89.689,
+      "p99": 108.514
+    },
+    "workersCompletingRuns": 2,
+    "elapsedSecondsWithDrain": 45.774,
+    "resources": {
+      "activeWorkers": {
+        "samples": 45,
+        "max": 2.0,
+        "p50": 2.0,
+        "p95": 2.0,
+        "p99": 2.0
+      },
+      "apiCpuPercent": {
+        "samples": 7,
+        "max": 25.83,
+        "p50": 18.08,
+        "p95": 25.83,
+        "p99": 25.83
+      },
+      "apiMemoryMiB": {
+        "samples": 7,
+        "max": 210.1,
+        "p50": 209.5,
+        "p95": 210.1,
+        "p99": 210.1
+      },
+      "expiredLeases": {
+        "samples": 45,
+        "max": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "metricsUp": {
+        "samples": 45,
+        "max": 1.0,
+        "p50": 1.0,
+        "p95": 1.0,
+        "p99": 1.0
+      },
+      "oldestSeconds": {
+        "samples": 45,
+        "max": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "parserCpuPercent": {
+        "samples": 7,
+        "max": 150.23,
+        "p50": 133.29,
+        "p95": 150.23,
+        "p99": 150.23
+      },
+      "parserFree": {
+        "samples": 45,
+        "max": 2.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 2.0
+      },
+      "parserMemoryMiB": {
+        "samples": 7,
+        "max": 112.6,
+        "p50": 103.7,
+        "p95": 112.6,
+        "p99": 112.6
+      },
+      "poolActive": {
+        "samples": 45,
+        "max": 4.0,
+        "p50": 0.0,
+        "p95": 1.0,
+        "p99": 4.0
+      },
+      "poolMax": {
+        "samples": 45,
+        "max": 4.0,
+        "p50": 4.0,
+        "p95": 4.0,
+        "p99": 4.0
+      },
+      "poolPending": {
+        "samples": 45,
+        "max": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "postgresCpuPercent": {
+        "samples": 7,
+        "max": 21.37,
+        "p50": 16.72,
+        "p95": 21.37,
+        "p99": 21.37
+      },
+      "postgresMemoryMiB": {
+        "samples": 7,
+        "max": 128.9,
+        "p50": 119.4,
+        "p95": 128.9,
+        "p99": 128.9
+      },
+      "queue": {
+        "samples": 45,
+        "max": 4.0,
+        "p50": 1.0,
+        "p95": 3.0,
+        "p99": 4.0
+      },
+      "worker0CpuPercent": {
+        "samples": 7,
+        "max": 8.06,
+        "p50": 6.71,
+        "p95": 8.06,
+        "p99": 8.06
+      },
+      "worker0MemoryMiB": {
+        "samples": 7,
+        "max": 163.0,
+        "p50": 162.4,
+        "p95": 163.0,
+        "p99": 163.0
+      },
+      "worker1CpuPercent": {
+        "samples": 7,
+        "max": 17.23,
+        "p50": 6.85,
+        "p95": 17.23,
+        "p99": 17.23
+      },
+      "worker1MemoryMiB": {
+        "samples": 7,
+        "max": 162.1,
+        "p50": 161.6,
+        "p95": 162.1,
+        "p99": 162.1
+      }
+    }
+  },
+  "stages": [
+    {
+      "stage": 1,
+      "clients": 2,
+      "seconds": 15,
+      "load": {
+        "catalog": {
+          "requests": 137,
+          "successes": 137,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 9.012,
+          "successLatencyMs": {
+            "samples": 137,
+            "max": 65.521,
+            "p50": 4.894,
+            "p95": 14.94,
+            "p99": 30.903
+          }
+        },
+        "accept": {
+          "requests": 143,
+          "successes": 143,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 9.406,
+          "successLatencyMs": {
+            "samples": 143,
+            "max": 55.845,
+            "p50": 8.845,
+            "p95": 34.946,
+            "p99": 54.626
+          }
+        },
+        "completion": {
+          "requests": 143,
+          "successes": 143,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 9.406,
+          "successLatencyMs": {
+            "samples": 143,
+            "max": 379.843,
+            "p50": 219.005,
+            "p95": 241.455,
+            "p99": 293.229
+          }
+        },
+        "endToEnd": {
+          "requests": 143,
+          "successes": 143,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 9.406,
+          "successLatencyMs": {
+            "samples": 143,
+            "max": 416.329,
+            "p50": 227.372,
+            "p95": 270.911,
+            "p99": 344.344
+          }
+        },
+        "upload": {
+          "requests": 111,
+          "successes": 111,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 7.301,
+          "successLatencyMs": {
+            "samples": 111,
+            "max": 471.21,
+            "p50": 264.974,
+            "p95": 353.122,
+            "p99": 465.48
+          }
+        },
+        "search": {
+          "requests": 132,
+          "successes": 132,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 8.683,
+          "successLatencyMs": {
+            "samples": 132,
+            "max": 95.334,
+            "p50": 6.803,
+            "p95": 36.119,
+            "p99": 87.682
+          }
+        },
+        "answer": {
+          "requests": 132,
+          "successes": 132,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 8.683,
+          "successLatencyMs": {
+            "samples": 132,
+            "max": 104.482,
+            "p50": 6.351,
+            "p95": 30.754,
+            "p99": 94.008
+          }
+        }
+      },
+      "resources": {
+        "activeWorkers": {
+          "samples": 14,
+          "max": 2.0,
+          "p50": 2.0,
+          "p95": 2.0,
+          "p99": 2.0
+        },
+        "apiCpuPercent": {
+          "samples": 2,
+          "max": 25.83,
+          "p50": 16.63,
+          "p95": 25.83,
+          "p99": 25.83
+        },
+        "apiMemoryMiB": {
+          "samples": 2,
+          "max": 202.6,
+          "p50": 200.6,
+          "p95": 202.6,
+          "p99": 202.6
+        },
+        "expiredLeases": {
+          "samples": 14,
+          "max": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "metricsUp": {
+          "samples": 14,
+          "max": 1.0,
+          "p50": 1.0,
+          "p95": 1.0,
+          "p99": 1.0
+        },
+        "oldestSeconds": {
+          "samples": 14,
+          "max": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "parserCpuPercent": {
+          "samples": 2,
+          "max": 150.23,
+          "p50": 130.64,
+          "p95": 150.23,
+          "p99": 150.23
+        },
+        "parserFree": {
+          "samples": 14,
+          "max": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "parserMemoryMiB": {
+          "samples": 2,
+          "max": 106.5,
+          "p50": 103.7,
+          "p95": 106.5,
+          "p99": 106.5
+        },
+        "poolActive": {
+          "samples": 14,
+          "max": 3.0,
+          "p50": 0.0,
+          "p95": 3.0,
+          "p99": 3.0
+        },
+        "poolMax": {
+          "samples": 14,
+          "max": 4.0,
+          "p50": 4.0,
+          "p95": 4.0,
+          "p99": 4.0
+        },
+        "poolPending": {
+          "samples": 14,
+          "max": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "postgresCpuPercent": {
+          "samples": 2,
+          "max": 15.62,
+          "p50": 10.18,
+          "p95": 15.62,
+          "p99": 15.62
+        },
+        "postgresMemoryMiB": {
+          "samples": 2,
+          "max": 106.4,
+          "p50": 94.16,
+          "p95": 106.4,
+          "p99": 106.4
+        },
+        "queue": {
+          "samples": 14,
+          "max": 2.0,
+          "p50": 0.0,
+          "p95": 2.0,
+          "p99": 2.0
+        },
+        "worker0CpuPercent": {
+          "samples": 2,
+          "max": 7.92,
+          "p50": 5.96,
+          "p95": 7.92,
+          "p99": 7.92
+        },
+        "worker0MemoryMiB": {
+          "samples": 2,
+          "max": 161.0,
+          "p50": 159.4,
+          "p95": 161.0,
+          "p99": 161.0
+        },
+        "worker1CpuPercent": {
+          "samples": 2,
+          "max": 17.23,
+          "p50": 5.59,
+          "p95": 17.23,
+          "p99": 17.23
+        },
+        "worker1MemoryMiB": {
+          "samples": 2,
+          "max": 159.2,
+          "p50": 158.3,
+          "p95": 159.2,
+          "p99": 159.2
+        }
+      }
+    },
+    {
+      "stage": 2,
+      "clients": 4,
+      "seconds": 15,
+      "load": {
+        "catalog": {
+          "requests": 139,
+          "successes": 139,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 9.135,
+          "successLatencyMs": {
+            "samples": 139,
+            "max": 39.367,
+            "p50": 4.171,
+            "p95": 8.946,
+            "p99": 17.995
+          }
+        },
+        "accept": {
+          "requests": 281,
+          "successes": 281,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 18.468,
+          "successLatencyMs": {
+            "samples": 281,
+            "max": 55.016,
+            "p50": 8.702,
+            "p95": 21.631,
+            "p99": 37.849
+          }
+        },
+        "completion": {
+          "requests": 281,
+          "successes": 281,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 18.468,
+          "successLatencyMs": {
+            "samples": 281,
+            "max": 328.726,
+            "p50": 218.219,
+            "p95": 232.087,
+            "p99": 259.864
+          }
+        },
+        "endToEnd": {
+          "requests": 281,
+          "successes": 281,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 18.468,
+          "successLatencyMs": {
+            "samples": 281,
+            "max": 360.938,
+            "p50": 227.336,
+            "p95": 247.666,
+            "p99": 314.774
+          }
+        },
+        "upload": {
+          "requests": 105,
+          "successes": 105,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 6.901,
+          "successLatencyMs": {
+            "samples": 105,
+            "max": 411.07,
+            "p50": 282.239,
+            "p95": 360.539,
+            "p99": 402.445
+          }
+        },
+        "search": {
+          "requests": 137,
+          "successes": 137,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 9.004,
+          "successLatencyMs": {
+            "samples": 137,
+            "max": 35.08,
+            "p50": 5.444,
+            "p95": 12.004,
+            "p99": 29.447
+          }
+        },
+        "answer": {
+          "requests": 136,
+          "successes": 136,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 8.938,
+          "successLatencyMs": {
+            "samples": 136,
+            "max": 31.768,
+            "p50": 5.754,
+            "p95": 13.207,
+            "p99": 28.45
+          }
+        }
+      },
+      "resources": {
+        "activeWorkers": {
+          "samples": 15,
+          "max": 2.0,
+          "p50": 2.0,
+          "p95": 2.0,
+          "p99": 2.0
+        },
+        "apiCpuPercent": {
+          "samples": 3,
+          "max": 18.08,
+          "p50": 17.01,
+          "p95": 18.08,
+          "p99": 18.08
+        },
+        "apiMemoryMiB": {
+          "samples": 3,
+          "max": 209.5,
+          "p50": 209.5,
+          "p95": 209.5,
+          "p99": 209.5
+        },
+        "expiredLeases": {
+          "samples": 15,
+          "max": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "metricsUp": {
+          "samples": 15,
+          "max": 1.0,
+          "p50": 1.0,
+          "p95": 1.0,
+          "p99": 1.0
+        },
+        "oldestSeconds": {
+          "samples": 15,
+          "max": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "parserCpuPercent": {
+          "samples": 3,
+          "max": 140.05,
+          "p50": 136.41,
+          "p95": 140.05,
+          "p99": 140.05
+        },
+        "parserFree": {
+          "samples": 15,
+          "max": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "parserMemoryMiB": {
+          "samples": 3,
+          "max": 109.9,
+          "p50": 83.06,
+          "p95": 109.9,
+          "p99": 109.9
+        },
+        "poolActive": {
+          "samples": 15,
+          "max": 1.0,
+          "p50": 0.0,
+          "p95": 1.0,
+          "p99": 1.0
+        },
+        "poolMax": {
+          "samples": 15,
+          "max": 4.0,
+          "p50": 4.0,
+          "p95": 4.0,
+          "p99": 4.0
+        },
+        "poolPending": {
+          "samples": 15,
+          "max": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "postgresCpuPercent": {
+          "samples": 3,
+          "max": 19.81,
+          "p50": 16.72,
+          "p95": 19.81,
+          "p99": 19.81
+        },
+        "postgresMemoryMiB": {
+          "samples": 3,
+          "max": 122.0,
+          "p50": 119.4,
+          "p95": 122.0,
+          "p99": 122.0
+        },
+        "queue": {
+          "samples": 15,
+          "max": 1.0,
+          "p50": 0.0,
+          "p95": 1.0,
+          "p99": 1.0
+        },
+        "worker0CpuPercent": {
+          "samples": 3,
+          "max": 8.06,
+          "p50": 6.71,
+          "p95": 8.06,
+          "p99": 8.06
+        },
+        "worker0MemoryMiB": {
+          "samples": 3,
+          "max": 162.6,
+          "p50": 162.4,
+          "p95": 162.6,
+          "p99": 162.6
+        },
+        "worker1CpuPercent": {
+          "samples": 3,
+          "max": 7.4,
+          "p50": 6.34,
+          "p95": 7.4,
+          "p99": 7.4
+        },
+        "worker1MemoryMiB": {
+          "samples": 3,
+          "max": 161.7,
+          "p50": 161.6,
+          "p95": 161.7,
+          "p99": 161.7
+        }
+      }
+    },
+    {
+      "stage": 3,
+      "clients": 6,
+      "seconds": 15,
+      "load": {
+        "catalog": {
+          "requests": 138,
+          "successes": 138,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 9.012,
+          "successLatencyMs": {
+            "samples": 138,
+            "max": 86.411,
+            "p50": 4.415,
+            "p95": 10.103,
+            "p99": 16.422
+          }
+        },
+        "accept": {
+          "requests": 368,
+          "successes": 368,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 24.032,
+          "successLatencyMs": {
+            "samples": 368,
+            "max": 91.278,
+            "p50": 9.753,
+            "p95": 24.708,
+            "p99": 54.649
+          }
+        },
+        "completion": {
+          "requests": 368,
+          "successes": 368,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 24.032,
+          "successLatencyMs": {
+            "samples": 368,
+            "max": 352.851,
+            "p50": 220.482,
+            "p95": 328.551,
+            "p99": 341.896
+          }
+        },
+        "endToEnd": {
+          "requests": 368,
+          "successes": 368,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 24.032,
+          "successLatencyMs": {
+            "samples": 368,
+            "max": 436.397,
+            "p50": 230.868,
+            "p95": 338.977,
+            "p99": 359.573
+          }
+        },
+        "upload": {
+          "requests": 98,
+          "successes": 98,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 6.4,
+          "successLatencyMs": {
+            "samples": 98,
+            "max": 523.59,
+            "p50": 303.789,
+            "p95": 420.07,
+            "p99": 523.59
+          }
+        },
+        "search": {
+          "requests": 134,
+          "successes": 134,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 8.751,
+          "successLatencyMs": {
+            "samples": 134,
+            "max": 42.524,
+            "p50": 6.298,
+            "p95": 25.389,
+            "p99": 37.867
+          }
+        },
+        "answer": {
+          "requests": 135,
+          "successes": 135,
+          "errors": {},
+          "errorRate": 0.0,
+          "successPerSecond": 8.816,
+          "successLatencyMs": {
+            "samples": 135,
+            "max": 76.502,
+            "p50": 6.058,
+            "p95": 14.761,
+            "p99": 49.137
+          }
+        }
+      },
+      "resources": {
+        "activeWorkers": {
+          "samples": 15,
+          "max": 2.0,
+          "p50": 2.0,
+          "p95": 2.0,
+          "p99": 2.0
+        },
+        "apiCpuPercent": {
+          "samples": 2,
+          "max": 20.1,
+          "p50": 18.58,
+          "p95": 20.1,
+          "p99": 20.1
+        },
+        "apiMemoryMiB": {
+          "samples": 2,
+          "max": 210.1,
+          "p50": 210.0,
+          "p95": 210.1,
+          "p99": 210.1
+        },
+        "expiredLeases": {
+          "samples": 15,
+          "max": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "metricsUp": {
+          "samples": 15,
+          "max": 1.0,
+          "p50": 1.0,
+          "p95": 1.0,
+          "p99": 1.0
+        },
+        "oldestSeconds": {
+          "samples": 15,
+          "max": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "parserCpuPercent": {
+          "samples": 2,
+          "max": 133.29,
+          "p50": 129.87,
+          "p95": 133.29,
+          "p99": 133.29
+        },
+        "parserFree": {
+          "samples": 15,
+          "max": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "parserMemoryMiB": {
+          "samples": 2,
+          "max": 112.6,
+          "p50": 94.0,
+          "p95": 112.6,
+          "p99": 112.6
+        },
+        "poolActive": {
+          "samples": 15,
+          "max": 4.0,
+          "p50": 0.0,
+          "p95": 4.0,
+          "p99": 4.0
+        },
+        "poolMax": {
+          "samples": 15,
+          "max": 4.0,
+          "p50": 4.0,
+          "p95": 4.0,
+          "p99": 4.0
+        },
+        "poolPending": {
+          "samples": 15,
+          "max": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "postgresCpuPercent": {
+          "samples": 2,
+          "max": 21.37,
+          "p50": 20.02,
+          "p95": 21.37,
+          "p99": 21.37
+        },
+        "postgresMemoryMiB": {
+          "samples": 2,
+          "max": 128.9,
+          "p50": 123.8,
+          "p95": 128.9,
+          "p99": 128.9
+        },
+        "queue": {
+          "samples": 15,
+          "max": 4.0,
+          "p50": 1.0,
+          "p95": 4.0,
+          "p99": 4.0
+        },
+        "worker0CpuPercent": {
+          "samples": 2,
+          "max": 7.1,
+          "p50": 6.66,
+          "p95": 7.1,
+          "p99": 7.1
+        },
+        "worker0MemoryMiB": {
+          "samples": 2,
+          "max": 163.0,
+          "p50": 162.8,
+          "p95": 163.0,
+          "p99": 163.0
+        },
+        "worker1CpuPercent": {
+          "samples": 2,
+          "max": 7.75,
+          "p50": 6.85,
+          "p95": 7.75,
+          "p99": 7.75
+        },
+        "worker1MemoryMiB": {
+          "samples": 2,
+          "max": 162.1,
+          "p50": 162.0,
+          "p95": 162.1,
+          "p99": 162.1
+        }
+      }
+    }
+  ],
+  "model": {
+    "failureCodes": [
+      "MODEL_HTTP_429",
+      "MODEL_TIMEOUT"
+    ],
+    "attempts": 3,
+    "retryAfterSeconds": 1,
+    "retryDelayMs": 1023.9,
+    "timeoutToFallbackMs": 8224.409,
+    "degradedRunMs": 9428.584,
+    "nextPrimarySuccess": true
+  },
+  "parser": {
+    "uploadStatus": 503,
+    "partialWrites": 0,
+    "restartToSearchMs": 3387.394
+  },
+  "pool": {
+    "active": 4.0,
+    "pending": 7.0,
+    "timeouts": 8.0,
+    "responseCounts": {
+      "200": 4,
+      "500": 6
+    },
+    "probeCycleMs": 7136.335,
+    "unlockObservedToSuccessMs": 15.086
+  },
+  "database": {
+    "duringOutageStatus": 500,
+    "metricsUpTransition": [
+      0,
+      1
+    ],
+    "recoveredWorkers": 2,
+    "restartToReadMs": 547.21,
+    "restartToRunMs": 1148.848
+  },
+  "takeover": {
+    "signal": "SIGKILL",
+    "exitCode": 137,
+    "leaseSeconds": 6,
+    "preparedEpochs": [
+      1,
+      2
+    ],
+    "expiryToSecondStartMs": 36.861,
+    "killToSuccessMs": 6127.477,
+    "killToUnknownObservedMs": 6238.03,
+    "submittedOutcome": "EXTERNAL_OUTCOME_UNKNOWN",
+    "submittedReconciliations": 1,
+    "submittedProviderCalls": 1,
+    "preparedProviderCalls": 1
+  },
+  "slo": {
+    "accept": {
+      "observedMs": 25.412,
+      "referenceMs": 150,
+      "atOrBelowReference": true,
+      "basis": "client_round_trip_p95"
+    },
+    "dispatch": {
+      "observedMs": 89.689,
+      "referenceMs": 100,
+      "atOrBelowReference": true,
+      "basis": "db_ready_to_claim_p95"
+    },
+    "takeover": {
+      "observedMs": 36.861,
+      "referenceMs": 10000,
+      "atOrBelowReference": true,
+      "basis": "single_expiry_to_started_event"
+    },
+    "streaming": {
+      "measured": false
+    }
+  },
+  "recovery": {
+    "parserRestartToSearchMs": 3387.394,
+    "poolUnlockToSuccessMs": 15.086,
+    "databaseRestartToReadMs": 547.21,
+    "databaseRestartToRunMs": 1148.848,
+    "takeoverExpiryToStartMs": 36.861,
+    "takeoverKillToSuccessMs": 6127.477
+  },
+  "cleanedUp": true,
+  "finishedAt": "2026-12-22T04:25:39.326036+00:00"
+}

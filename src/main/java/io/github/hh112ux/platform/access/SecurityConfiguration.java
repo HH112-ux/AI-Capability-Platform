@@ -40,6 +40,7 @@ public class SecurityConfiguration {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(authorize -> authorize
                             .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC, jakarta.servlet.DispatcherType.ERROR).permitAll()
+                            .requestMatchers("/api/v1/integrations/idp/revocation-events").permitAll()
                             .requestMatchers("/actuator/prometheus").hasAuthority("SCOPE_platform.metrics.read")
                             .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info",
                                     "/api/v1/health").permitAll()
@@ -68,6 +69,9 @@ public class SecurityConfiguration {
                 JwtValidators.createDefaultWithIssuer(issuer.toString()),
                 jwt -> jwt.getAudience() != null && jwt.getAudience().contains(properties.audience())
                         && jwt.getExpiresAt() != null && jwt.getExpiresAt().isAfter(java.time.Instant.now())
+                        && jwt.getIssuedAt() != null
+                        && !jwt.getIssuedAt().isAfter(java.time.Instant.now().plusSeconds(60))
+                        && jwt.getIssuedAt().isBefore(jwt.getExpiresAt())
                         && validIdentity(jwt.getClaim("tenant_id"), 128)
                         && validIdentity(jwt.getClaim("app_id"), 128)
                         && validIdentity(jwt.getSubject(), 256)
@@ -89,9 +93,9 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    CorsConfigurationSource corsConfigurationSource() {
+    CorsConfigurationSource corsConfigurationSource(PlatformSecurityProperties properties) {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:5173"));
+        configuration.setAllowedOrigins(properties.allowedOrigins());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key", "Last-Event-ID"));
         configuration.setExposedHeaders(List.of("Location", "Retry-After"));

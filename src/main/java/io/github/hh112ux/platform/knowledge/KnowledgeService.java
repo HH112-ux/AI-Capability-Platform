@@ -66,6 +66,10 @@ public class KnowledgeService {
         return repository.activateIndex(caller, spaceKey, targetRevision, request.expectedCurrentRevision());
     }
 
+    public void requireVisible(Caller caller, String spaceKey, long revision, List<UUID> chunks) {
+        retrieval.requireVisible(caller, spaceKey, revision, chunks);
+    }
+
     public List<KnowledgeSearchResult> search(Caller caller, String spaceKey, KnowledgeSearchRequest request) {
         caller.require("knowledge.read");
         return retrieval.search(caller, spaceKey, request);

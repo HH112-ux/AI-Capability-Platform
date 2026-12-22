@@ -6,6 +6,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import io.github.hh112ux.platform.runtime.RuntimeProperties;
+import io.github.hh112ux.platform.operations.WorkerHeartbeat;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +22,7 @@ public class EvaluationWorkerService {
     private final EvaluationRepository repository;
     private final EvaluationService evaluations;
     private final RuntimeProperties properties;
+    private final WorkerHeartbeat heartbeat;
     private final String workerId;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
     private final Object lifecycle = new Object();
@@ -28,11 +30,14 @@ public class EvaluationWorkerService {
 
     public EvaluationWorkerService(EvaluationRepository repository, EvaluationService evaluations,
                                    RuntimeProperties properties,
+                                   WorkerHeartbeat heartbeat,
                                    @org.springframework.beans.factory.annotation.Value("${HOSTNAME:local-worker}") String hostname) {
         this.repository = repository;
         this.evaluations = evaluations;
         this.properties = properties;
+        this.heartbeat = heartbeat;
         this.workerId = hostname + "-evaluation-" + java.util.UUID.randomUUID().toString().substring(0, 8);
+        heartbeat.register(workerId, "evaluation");
     }
 
     @Scheduled(fixedDelayString = "${platform.runtime.worker-poll-interval:PT1S}")
@@ -69,6 +74,8 @@ public class EvaluationWorkerService {
         } catch (InterruptedException exception) {
             executor.shutdownNow();
             Thread.currentThread().interrupt();
+        } finally {
+            heartbeat.unregister(workerId);
         }
     }
 }

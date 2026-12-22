@@ -1,4 +1,203 @@
 groups:
+  - name: ai-capability-platform.latency-recordings
+    rules:
+      - record: platform:http_server_requests_seconds:p50
+        expr: |
+          histogram_quantile(0.50,
+            sum by (job, le) (
+              rate(http_server_requests_seconds_bucket{
+                job="ai-capability-platform-api",
+                uri!~"/actuator/.*"
+              }[5m])
+            )
+          )
+
+      - record: platform:http_server_requests_seconds:p95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (job, le) (
+              rate(http_server_requests_seconds_bucket{
+                job="ai-capability-platform-api",
+                uri!~"/actuator/.*"
+              }[5m])
+            )
+          )
+
+      - record: platform:http_server_requests_seconds:p99
+        expr: |
+          histogram_quantile(0.99,
+            sum by (job, le) (
+              rate(http_server_requests_seconds_bucket{
+                job="ai-capability-platform-api",
+                uri!~"/actuator/.*"
+              }[5m])
+            )
+          )
+
+      - record: platform:model_latency_seconds:p50
+        expr: |
+          histogram_quantile(0.50,
+            sum by (job, le) (
+              rate(platform_model_latency_seconds_bucket{
+                job="ai-capability-platform-api"
+              }[5m])
+            )
+          )
+
+      - record: platform:model_latency_seconds:p95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (job, le) (
+              rate(platform_model_latency_seconds_bucket{
+                job="ai-capability-platform-api"
+              }[5m])
+            )
+          )
+
+      - record: platform:model_latency_seconds:p99
+        expr: |
+          histogram_quantile(0.99,
+            sum by (job, le) (
+              rate(platform_model_latency_seconds_bucket{
+                job="ai-capability-platform-api"
+              }[5m])
+            )
+          )
+
+      - record: platform:knowledge_parser_duration_seconds:p50
+        expr: |
+          histogram_quantile(0.50,
+            sum by (job, le) (
+              rate(knowledge_parser_duration_seconds_bucket{
+                job="ai-capability-platform-api",
+                result="success"
+              }[5m])
+            )
+          )
+
+      - record: platform:knowledge_parser_duration_seconds:p95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (job, le) (
+              rate(knowledge_parser_duration_seconds_bucket{
+                job="ai-capability-platform-api",
+                result="success"
+              }[5m])
+            )
+          )
+
+      - record: platform:knowledge_parser_duration_seconds:p99
+        expr: |
+          histogram_quantile(0.99,
+            sum by (job, le) (
+              rate(knowledge_parser_duration_seconds_bucket{
+                job="ai-capability-platform-api",
+                result="success"
+              }[5m])
+            )
+          )
+
+      - record: platform:knowledge_scan_duration_seconds:p50
+        expr: |
+          histogram_quantile(0.50,
+            sum by (job, le) (
+              rate(knowledge_scan_duration_seconds_bucket{
+                job="ai-capability-platform-api",
+                result="success"
+              }[5m])
+            )
+          )
+
+      - record: platform:knowledge_scan_duration_seconds:p95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (job, le) (
+              rate(knowledge_scan_duration_seconds_bucket{
+                job="ai-capability-platform-api",
+                result="success"
+              }[5m])
+            )
+          )
+
+      - record: platform:knowledge_scan_duration_seconds:p99
+        expr: |
+          histogram_quantile(0.99,
+            sum by (job, le) (
+              rate(knowledge_scan_duration_seconds_bucket{
+                job="ai-capability-platform-api",
+                result="success"
+              }[5m])
+            )
+          )
+
+  - name: ai-capability-platform.latency-alerts
+    rules:
+      - alert: AICapabilityPlatformApiP95LatencyHigh
+        expr: platform:http_server_requests_seconds:p95{job="ai-capability-platform-api"} > 1.0
+        for: 10m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform API P95 响应时间升高"
+          description: "业务接口 5 分钟窗口 P95 连续 10 分钟超过 1 秒。结合直方图桶、入口流量、数据库连接池和外部依赖定位长尾。"
+          runbook: "docs/operations/monitoring.md#http-5xx-与平均延迟"
+
+      - alert: AICapabilityPlatformApiP99LatencyHigh
+        expr: platform:http_server_requests_seconds:p99{job="ai-capability-platform-api"} > 2.5
+        for: 10m
+        labels:
+          severity: critical
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform API P99 长尾严重升高"
+          description: "业务接口 5 分钟窗口 P99 连续 10 分钟超过 2.5 秒。检查尾部桶溢出（最高桶计数）、连接池等待、解析拒绝与上游模型超时。"
+          runbook: "docs/operations/monitoring.md#http-5xx-与平均延迟"
+
+      - alert: AICapabilityPlatformModelP95LatencyHigh
+        expr: platform:model_latency_seconds:p95{job="ai-capability-platform-api"} > 30
+        for: 10m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 模型调用 P95 耗时升高"
+          description: "模型尝试 P95 连续 10 分钟超过 30 秒。检查供应商状态、请求超时、重试退避、fallback 与并发槽。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformModelP99LatencyHigh
+        expr: platform:model_latency_seconds:p99{job="ai-capability-platform-api"} > 75
+        for: 10m
+        labels:
+          severity: critical
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 模型调用 P99 接近请求超时"
+          description: "模型尝试 P99 连续 10 分钟超过 75 秒。确认默认 90 秒超时桶、上游限流、降级路径与预算截止时间。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformParserP95LatencyHigh
+        expr: platform:knowledge_parser_duration_seconds:p95{job="ai-capability-platform-api"} > 10
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 成功解析 P95 耗时升高"
+          description: "成功解析 P95 连续 5 分钟超过 10 秒，接近默认 15 秒超时。检查解析并发、文件复杂度与解析器 CPU/内存限制。"
+          runbook: "docs/operations/monitoring.md#文件解析"
+
+      - alert: AICapabilityPlatformScannerP95LatencyHigh
+        expr: platform:knowledge_scan_duration_seconds:p95{job="ai-capability-platform-api"} > 8
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 成功扫描 P95 耗时升高"
+          description: "成功扫描 P95 连续 5 分钟超过 8 秒，接近默认 10 秒超时。检查 clamd 特征库加载、CPU/内存和扫描并发。"
+          runbook: "docs/operations/monitoring.md#文件扫描"
+
   - name: ai-capability-platform.availability
     rules:
       - alert: AICapabilityPlatformApiTargetDown
@@ -32,28 +231,6 @@ groups:
         annotations:
           summary: "AI Capability Platform API 5xx 比例持续升高"
           description: "业务接口 5xx 比例连续 10 分钟超过 5%，且每秒错误数超过 0.05。优先检查数据库连接池、解析服务和上游依赖。"
-          runbook: "docs/operations/monitoring.md#http-5xx-与平均延迟"
-
-      - alert: AICapabilityPlatformApiMeanLatencyHigh
-        expr: |
-          (
-            sum(rate(http_server_requests_seconds_sum{job="ai-capability-platform-api",uri!~"/actuator/.*"}[5m]))
-            /
-            sum(rate(http_server_requests_seconds_count{job="ai-capability-platform-api",uri!~"/actuator/.*"}[5m]))
-            > 1.5
-          )
-          and on()
-          (
-            sum(rate(http_server_requests_seconds_count{job="ai-capability-platform-api",uri!~"/actuator/.*"}[5m]))
-            > 0.05
-          )
-        for: 10m
-        labels:
-          severity: warning
-          service: ai-capability-platform-api
-        annotations:
-          summary: "AI Capability Platform API 平均响应时间升高"
-          description: "业务接口平均响应时间连续 10 分钟超过 1.5 秒。当前端点未导出直方图桶，此规则监测均值，目标环境压测后应结合 SLO 调整阈值。"
           runbook: "docs/operations/monitoring.md#http-5xx-与平均延迟"
 
   - name: ai-capability-platform.database
@@ -170,6 +347,67 @@ groups:
           description: "最近 5 分钟成功解析的最大耗时超过 10 秒，并持续 5 分钟。默认解析超时为 15 秒，隔离 Compose 覆盖为 22 秒。"
           runbook: "docs/operations/monitoring.md#文件解析"
 
+  - name: ai-capability-platform.scanner
+    rules:
+      - alert: AICapabilityPlatformScannerExhausted
+        expr: |
+          knowledge_scan_available{job="ai-capability-platform-api"} <= 0
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 文件扫描槽位耗尽"
+          description: "扫描槽位连续 5 分钟为 0。检查上传流量、clamd 延迟、并发上限和扫描超时。"
+          runbook: "docs/operations/monitoring.md#文件扫描"
+
+      - alert: AICapabilityPlatformScannerRejections
+        expr: |
+          sum(increase(knowledge_scan_rejected_total{job="ai-capability-platform-api"}[10m])) > 5
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 文件上传因扫描容量不足被拒绝"
+          description: "最近 10 分钟超过 5 次上传返回 FILE_SCAN_BUSY。检查 clamd 特征库加载、CPU、内存和上传突发。"
+          runbook: "docs/operations/monitoring.md#文件扫描"
+
+      - alert: AICapabilityPlatformScannerServiceFailures
+        expr: |
+          sum by (result) (
+            increase(
+              knowledge_scan_duration_seconds_count{
+                job="ai-capability-platform-api",
+                result="FILE_SCAN_UNAVAILABLE"
+              }[10m]
+            )
+          ) > 0
+        for: 2m
+        labels:
+          severity: critical
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform clamd 扫描不可用"
+          description: "最近 10 分钟出现扫描不可用或超时，并持续 2 分钟。上传正在 fail-closed；检查 clamd 进程、Unix 套接字、特征库和资源限制。"
+          runbook: "docs/operations/monitoring.md#文件扫描"
+
+      - alert: AICapabilityPlatformScannerSlow
+        expr: |
+          max_over_time(
+            knowledge_scan_duration_seconds_max{
+              job="ai-capability-platform-api",
+              result="success"
+            }[5m]
+          ) > 8
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 文件扫描接近超时"
+          description: "最近 5 分钟成功扫描的最大耗时超过 8 秒，并持续 5 分钟。默认扫描超时为 10 秒，检查 clamd 特征库大小与资源余量。"
+          runbook: "docs/operations/monitoring.md#文件扫描"
+
   - name: ai-capability-platform.runtime
     rules:
       - alert: AICapabilityPlatformJvmHeapPressure
@@ -214,3 +452,108 @@ groups:
           summary: "AI Capability Platform 运行目录磁盘空间不足"
           description: "API 运行目录可用空间连续 10 分钟低于 10%。检查日志、临时文件和数据库卷增长。"
           runbook: "docs/operations/monitoring.md#jvm-与磁盘"
+
+  - name: ai-capability-platform.operations
+    rules:
+      - alert: AICapabilityPlatformOperationalMetricsUnavailable
+        expr: platform_work_metrics_up{job="ai-capability-platform-api"} == 0
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 队列与 Worker 聚合指标导出失败"
+          description: "API 连续 5 分钟无法刷新数据库聚合指标。健康探针可能仍为 UP，请检查数据库连接、V14 迁移和日志。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformOperationalMetricsStale
+        expr: |
+          platform_work_metrics_up{job="ai-capability-platform-api"} == 1
+          and
+          platform_work_metrics_age_seconds{job="ai-capability-platform-api"} > 90
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 聚合指标刷新停滞"
+          description: "最近一次成功刷新已超过 90 秒，但失败标志尚未翻转。检查调度线程、数据库查询阻塞和应用日志。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformWorkerAbsent
+        expr: |
+          platform_worker_active{
+            job="ai-capability-platform-api",
+            kind=~"run|workflow|evaluation"
+          } == 0
+        for: 5m
+        labels:
+          severity: critical
+          service: ai-capability-platform-worker
+        annotations:
+          summary: "AI Capability Platform {{ $labels.kind }} Worker 不可用"
+          description: "连续 5 分钟没有 {{ $labels.kind }} Worker 在心跳时效内上报。检查 Worker 进程、数据库连接和启动日志。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformWorkerHeartbeatStale
+        expr: |
+          platform_worker_heartbeat_age_seconds{
+            job="ai-capability-platform-api",
+            kind=~"run|workflow|evaluation"
+          } > 90
+        for: 2m
+        labels:
+          severity: warning
+          service: ai-capability-platform-worker
+        annotations:
+          summary: "AI Capability Platform {{ $labels.kind }} Worker 心跳超时"
+          description: "{{ $labels.kind }} 类别的最新心跳超过 90 秒。核对 Worker 在线状态、数据库写入权限及平台心跳阈值配置。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformWorkBacklogHigh
+        expr: |
+          max by (kind, state) (
+            platform_work_backlog{
+              job="ai-capability-platform-api",
+              state=~"QUEUED|WAITING_APPROVAL"
+            }
+          ) > 100
+        for: 10m
+        labels:
+          severity: warning
+          service: ai-capability-platform-worker
+        annotations:
+          summary: "AI Capability Platform {{ $labels.kind }}/{{ $labels.state }} 队列积压"
+          description: "{{ $labels.kind }} 的 {{ $labels.state }} 任务连续 10 分钟超过 100 个。检查 Worker 容量、外部依赖与预算或审批滞留。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformOldestWorkStuck
+        expr: |
+          max by (kind, state) (
+            platform_work_oldest_age_seconds{
+              job="ai-capability-platform-api",
+              state=~"QUEUED|RUNNING|WAITING_APPROVAL"
+            }
+          ) > 600
+        for: 10m
+        labels:
+          severity: warning
+          service: ai-capability-platform-worker
+        annotations:
+          summary: "AI Capability Platform 最老 {{ $labels.kind }}/{{ $labels.state }} 任务等待过久"
+          description: "该类别和状态的最老任务年龄连续 10 分钟超过 600 秒。检查租约、截止扫描、Worker 吞吐及上游调用。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformExpiredWorkerLeases
+        expr: |
+          max by (kind) (
+            platform_work_expired_leases{job="ai-capability-platform-api"}
+          ) > 0
+        for: 5m
+        labels:
+          severity: critical
+          service: ai-capability-platform-worker
+        annotations:
+          summary: "AI Capability Platform {{ $labels.kind }} 存在过期租约"
+          description: "{{ $labels.kind }} 连续 5 分钟存在超过租约期限仍未接管或完成的任务。检查 Worker 领取、续租和数据库锁等待。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"

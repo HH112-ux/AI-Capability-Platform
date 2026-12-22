@@ -4,6 +4,7 @@ services:
   api:
     environment:
       PLATFORM_KNOWLEDGE_SCAN_MODE: clamd
+      PLATFORM_KNOWLEDGE_SCAN_MAXIMUM_SIGNATURE_AGE: ${PLATFORM_KNOWLEDGE_SCAN_MAXIMUM_SIGNATURE_AGE:-72h}
       PLATFORM_KNOWLEDGE_SCAN_SOCKET: /run/clamav/clamd.ctl
     volumes:
       - type: bind
@@ -12,3 +13,9 @@ services:
         read_only: true
         bind:
           create_host_path: false
+
+  worker:
+    environment:
+      PLATFORM_KNOWLEDGE_SCAN_MODE: clamd
+      PLATFORM_KNOWLEDGE_SCAN_MAXIMUM_SIGNATURE_AGE: ${PLATFORM_KNOWLEDGE_SCAN_MAXIMUM_SIGNATURE_AGE:-72h}
+      PLATFORM_KNOWLEDGE_SCAN_SOCKET: /run/clamav/clamd.ctl

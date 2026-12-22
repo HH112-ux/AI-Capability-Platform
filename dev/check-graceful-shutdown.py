@@ -248,6 +248,8 @@ def check(image, mock_image):
                          and "SUBMITTED" in row["attempt_statuses"].split(",") else None)(run_row(draining_id)),
                 10)
 
+            if not 0 < initial["lease_expires"] - initial["db_now"] <= LEASE_SECONDS + 0.1:
+                raise RuntimeError("Worker did not bind the requested short lease")
             queued_id = submit("graceful-queued", "after-restart")
             queued = run_row(queued_id)
             if (queued["status"] != "QUEUED" or queued["attempts"] != 0

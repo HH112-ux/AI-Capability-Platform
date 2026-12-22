@@ -98,7 +98,6 @@ trap cleanup EXIT
 
 CONTAINER_ID="$(docker create "$IMAGE_REF")"
 docker cp "$CONTAINER_ID:/app/application.jar" "$WORK_DIR/application.jar"
-docker cp "$CONTAINER_ID:/usr/bin/pebble" "$WORK_DIR/pebble"
 docker cp "$CONTAINER_ID:/opt/java/openjdk/release" "$WORK_DIR/java-release"
 docker rm -f "$CONTAINER_ID" >/dev/null
 CONTAINER_ID=""
@@ -181,7 +180,6 @@ python3 - \
   "$ROOT/docs/compliance/sbom.cdx.json" \
   "$ROOT/docs/compliance/dependency-licenses.json" \
   "$WORK_DIR/application.jar" \
-  "$WORK_DIR/pebble" \
   "$WORK_DIR/java-release" \
   "$OUT_DIR" \
   "$IMAGE_REF" \
@@ -212,7 +210,6 @@ from urllib.parse import parse_qsl, quote, urlencode
     maven_sbom_path,
     maven_inventory_path,
     application_jar_path,
-    pebble_path,
     java_release_path,
     output_dir,
     image_ref,
@@ -229,10 +226,8 @@ from urllib.parse import parse_qsl, quote, urlencode
 CLASS_ORDER = {
     "os-release": 0,
     "java-runtime": 1,
-    "unmanaged-binary": 2,
-    "os-package": 3,
-    "maven-runtime": 4,
-    "go-module": 5,
+    "os-package": 2,
+    "maven-runtime": 3,
 }
 FORBIDDEN_TEXT_PATTERNS = [
     re.compile(r"/Users/"),
@@ -255,24 +250,24 @@ EXCLUDED_EMBEDDED_METADATA = {
 }
 
 MANUAL_OS_LICENSES = {
-    ("libcrypt1", "1:4.5.1-1"): {
+    ("libcrypt1", "1:4.4.36-4build1"): {
         "licenses": [{"license": {"id": "LGPL-2.1-or-later"}}],
         "evidence": (
             "/usr/share/doc/libcrypt1/copyright 声明 libxcrypt 整体采用 "
             "LGPL-2.1-or-later，并逐文件列出其他许可证；对外分发前仍需保留该版权文件及适用声明。"
         ),
     },
-    ("libgcc-s1", "16-20260322-1ubuntu1"): {
+    ("libgcc-s1", "14.2.0-4ubuntu2~24.04.2"): {
         "licenses": [{"expression": "GPL-3.0-or-later WITH GCC-exception-3.1"}],
         "evidence": (
-            "/usr/share/doc/gcc-16-base/copyright 明确 GCC 运行时库采用 "
+            "/usr/share/doc/libgcc-s1/copyright 明确 GCC 运行时库采用 "
             "GPL-3.0-or-later WITH GCC-exception-3.1。"
         ),
     },
-    ("libstdc++6", "16-20260322-1ubuntu1"): {
+    ("libstdc++6", "14.2.0-4ubuntu2~24.04.2"): {
         "licenses": [{"expression": "GPL-3.0-or-later WITH GCC-exception-3.1"}],
         "evidence": (
-            "/usr/share/doc/gcc-16-base/copyright 明确 GCC 运行时库采用 "
+            "/usr/share/doc/libstdc++6/copyright 明确 GCC 运行时库采用 "
             "GPL-3.0-or-later WITH GCC-exception-3.1。"
         ),
     },
@@ -467,9 +462,7 @@ raw_components = raw_sbom.get("components", [])
 require(bool(raw_components), "raw scan contains no components")
 
 application_jar = Path(application_jar_path)
-pebble_binary = Path(pebble_path)
 application_hashes = file_hashes(application_jar)
-pebble_hashes = file_hashes(pebble_binary)
 
 boot_jar_hashes: dict[str, dict[str, str]] = {}
 nested_jars: dict[str, list[str]] = {}
@@ -799,7 +792,6 @@ java_marker = f"pkg:generic/eclipse-temurin-jre@{quote(java_version, safe='.-_~'
 kept_raw_components.append(java_runtime_component)
 
 os_packages: list[dict[str, Any]] = []
-unknown_components: list[dict[str, Any]] = []
 ref_map: dict[str, str] = {}
 
 for component in kept_raw_components:
@@ -812,17 +804,6 @@ for component in kept_raw_components:
         component["licenses"] = []
         set_property(component, "platform.image.licenseStatus", "not-applicable")
         set_property(component, "platform.image.licenseSource", "not-applicable")
-    elif component_type == "application" and component.get("name") == "usr/bin/pebble" and not purl:
-        component["bom-ref"] = "platform:image:binary:usr-bin-pebble"
-        component_class = "unmanaged-binary"
-        component["hashes"] = [
-            {"alg": "SHA-256", "content": pebble_hashes["SHA-256"]},
-            {"alg": "SHA-1", "content": pebble_hashes["SHA-1"]},
-        ]
-        component["licenses"] = []
-        set_property(component, "platform.image.licenseStatus", "unknown")
-        set_property(component, "platform.image.licenseSource", "missing")
-        unknown_components.append(component)
     elif purl.startswith("pkg:deb/"):
         component_class = "os-package"
         component["bom-ref"] = purl
@@ -841,13 +822,6 @@ for component in kept_raw_components:
                 any(item == {"license": {"id": "MIT"}} for item in component.get("licenses", [])),
                 "root application license must be MIT",
             )
-    elif purl.startswith("pkg:golang/"):
-        component_class = "go-module"
-        component["bom-ref"] = purl
-        component["licenses"] = []
-        set_property(component, "platform.image.licenseStatus", "unknown")
-        set_property(component, "platform.image.licenseSource", "missing")
-        unknown_components.append(component)
     elif component is java_runtime_component:
         component_class = "java-runtime"
     else:
@@ -858,7 +832,7 @@ for component in kept_raw_components:
             component["licenses"] = normalize_licenses(component["licenses"])
             set_property(component, "platform.image.licenseStatus", "declared")
             set_property(component, "platform.image.licenseSource", "trivy")
-    elif component_class not in {"os-release", "unmanaged-binary", "go-module", "java-runtime"}:
+    elif component_class not in {"os-release", "java-runtime"}:
         component["licenses"] = normalize_licenses(component.get("licenses", []))
         require(bool(component["licenses"]), f"component has no license metadata: {component['bom-ref']}")
         set_property(component, "platform.image.licenseStatus", "declared")
@@ -1088,8 +1062,7 @@ for component in components:
                 "componentClass": component_class,
                 "status": "unknown-license",
                 "reason": (
-                    "镜像中该制品由未受 dpkg 管理的 Go 二进制或其内嵌模块组成，"
-                    "Trivy 与镜像内文件未提供可核验的许可证元数据。"
+                    "镜像中该制品缺少 Trivy 或镜像内文件提供的可核验许可证元数据。"
                 ),
                 "nextAction": "对外分发前按精确版本核对上游许可证、版权文件和通知义务。",
             }
@@ -1126,27 +1099,25 @@ for component in components:
         inventory_component["licenseEvidence"] = evidence
     inventory_components.append(inventory_component)
 
-require(len(components) == 257, f"unexpected normalized component count: {len(components)}")
+require(len(components) == 247, f"unexpected normalized component count: {len(components)}")
 require(
     component_class_counts
     == Counter(
         {
             "os-release": 1,
             "java-runtime": 1,
-            "unmanaged-binary": 1,
-            "os-package": 106,
+            "os-package": 108,
             "maven-runtime": 137,
-            "go-module": 11,
         }
     ),
     f"unexpected component class counts: {dict(component_class_counts)}",
 )
 require(
     license_status_counts
-    == Counter({"declared": 244, "unknown": 12, "not-applicable": 1}),
+    == Counter({"declared": 246, "not-applicable": 1}),
     f"unexpected license status counts: {dict(license_status_counts)}",
 )
-require(len(review_items) == 12, "unexpected review item count")
+require(not review_items, "unexpected unknown license review items")
 
 sbom = {
     "$schema": raw_sbom["$schema"],
@@ -1189,14 +1160,13 @@ inventory = {
     },
     "scope": {
         "included": [
-            "Ubuntu 26.04 dpkg packages",
+            "Ubuntu 24.04 dpkg packages",
             "Eclipse Temurin JRE and image-internal legal notices",
             "application jar and nested BOOT-INF/lib Maven artifacts",
-            "unmanaged pebble binary and Go module metadata extracted from it",
         ],
         "excluded": [
             "registry publication digest (no registry push performed)",
-            "fresh vulnerability scan and remediation verification",
+            "vulnerability scan and remediation evidence (see vulnerabilities.json and release engineering documentation)",
             "external PostgreSQL/ClamAV services and runtime-loaded model or IdP services",
             "external legal advice",
         ],
@@ -1241,10 +1211,10 @@ inventory = {
         ),
     },
     "limitations": [
-        "本次仅执行许可证与成分发现，未执行漏洞扫描，不得据此声明镜像无已知漏洞。",
+        "本脚本仅执行许可证与成分发现；漏洞扫描结果单独记录在 vulnerabilities.json 与发布工程说明中。",
         "Trivy 结果来自包元数据、归档内容和许可证文本识别，不替代针对具体分发方式的法律意见。",
-        "基础镜像标签未固定为 registry digest；本证明绑定本次构建产物的本地 image ID、SHA-256 与层摘要。",
-        "Pebble 二进制和 11 个 Go 模块缺少镜像内可核验许可证，对外分发前必须完成上游复核。",
+        "Dockerfile 固定基础镜像输入摘要，并在运行阶段安装构建时可用的 Ubuntu 24.04 更新；正式发布仍需记录最终提交、构建输入摘要、包版本与签发的镜像摘要。",
+        "当前 Ubuntu 24.04 基础镜像不含 Pebble 与 Go 模块。若组件数、基础镜像或未识别二进制发生变化，生成器会失败并要求重新审阅。",
     ],
     "reviewItems": sorted(review_items, key=lambda item: item["component"]),
     "components": sorted(inventory_components, key=lambda item: item["bomRef"]),

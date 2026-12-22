@@ -1,0 +1,603 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-22T10:44:43.280458+08:00",
+  "tool": {
+    "name": "trivy",
+    "version": "0.76.2",
+    "vulnerabilityDb": {
+      "Version": 2,
+      "NextUpdate": "2026-12-23T01:12:17.000658396Z",
+      "UpdatedAt": "2026-12-22T01:12:17.000658676Z",
+      "DownloadedAt": "2026-12-22T02:44:39.121744Z"
+    },
+    "javaDb": {
+      "Version": 1,
+      "NextUpdate": "2026-12-24T01:02:40.439659534Z",
+      "UpdatedAt": "2026-12-21T01:02:40.439660035Z",
+      "DownloadedAt": "2026-12-21T04:58:45.375048Z"
+    }
+  },
+  "artifact": {
+    "reference": "ai-capability-platform:0.3.0-rc1-6ad0dda",
+    "artifactName": "ai-capability-platform:0.3.0-rc1-6ad0dda",
+    "imageId": "sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809",
+    "repoTags": [
+      "ai-capability-platform:0.3.0-rc1-6ad0dda"
+    ],
+    "repoDigests": [
+      "ai-capability-platform@sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809"
+    ],
+    "os": {
+      "Family": "ubuntu",
+      "Name": "24.04"
+    },
+    "architecture": "arm64",
+    "sizeBytes": 494642176
+  },
+  "summary": {
+    "total": 48,
+    "uniqueVulnerabilityIds": 25,
+    "bySeverity": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "MEDIUM": 43,
+      "LOW": 5,
+      "UNKNOWN": 0
+    },
+    "byStatus": {
+      "affected": 48
+    },
+    "fixable": 0,
+    "unfixed": 48,
+    "blockingSeverity": [
+      "CRITICAL",
+      "HIGH"
+    ],
+    "blockingCount": 0,
+    "gate": "PASS"
+  },
+  "targets": [
+    {
+      "target": "Java",
+      "class": "lang-pkgs",
+      "type": "jar",
+      "vulnerabilityCount": 0
+    },
+    {
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)",
+      "class": "os-pkgs",
+      "type": "ubuntu",
+      "vulnerabilityCount": 48
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "id": "CVE-2025-66382",
+      "package": "libexpat1",
+      "installedVersion": "2.6.1-2ubuntu0.9",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "libexpat: libexpat: Denial of service via crafted file processing",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2025-66382",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-102473",
+      "package": "dash",
+      "installedVersion": "0.5.12-6ubuntu5",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "dash: dash: Super-polynomial backtracking in pmatch when libc fnmatch is disabled",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-102473",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-102474",
+      "package": "dash",
+      "installedVersion": "0.5.12-6ubuntu5",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "dash: dash: Heap out-of-bounds write in conv_escape via undersized Unicode escape reservation",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-102474",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-114690",
+      "package": "gcc-14-base",
+      "installedVersion": "14.2.0-4ubuntu2~24.04.2",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gcc: Confirmed out-of-bounds read/write in libstdc++ parallel `std",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-114690",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-114690",
+      "package": "libgcc-s1",
+      "installedVersion": "14.2.0-4ubuntu2~24.04.2",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gcc: Confirmed out-of-bounds read/write in libstdc++ parallel `std",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-114690",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-114690",
+      "package": "libstdc++6",
+      "installedVersion": "14.2.0-4ubuntu2~24.04.2",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gcc: Confirmed out-of-bounds read/write in libstdc++ parallel `std",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-114690",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-114691",
+      "package": "gcc-14-base",
+      "installedVersion": "14.2.0-4ubuntu2~24.04.2",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gcc: Integer wrap in `std",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-114691",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-114691",
+      "package": "libgcc-s1",
+      "installedVersion": "14.2.0-4ubuntu2~24.04.2",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gcc: Integer wrap in `std",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-114691",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-114691",
+      "package": "libstdc++6",
+      "installedVersion": "14.2.0-4ubuntu2~24.04.2",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gcc: Integer wrap in `std",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-114691",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-115455",
+      "package": "gcc-14-base",
+      "installedVersion": "14.2.0-4ubuntu2~24.04.2",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gcc: Stack overflow in std::bitset on libstdc++",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-115455",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-115455",
+      "package": "libgcc-s1",
+      "installedVersion": "14.2.0-4ubuntu2~24.04.2",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gcc: Stack overflow in std::bitset on libstdc++",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-115455",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-115455",
+      "package": "libstdc++6",
+      "installedVersion": "14.2.0-4ubuntu2~24.04.2",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gcc: Stack overflow in std::bitset on libstdc++",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-115455",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-115456",
+      "package": "gcc-14-base",
+      "installedVersion": "14.2.0-4ubuntu2~24.04.2",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gcc: Out-of-bounds read in std::from_chars",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-115456",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-115456",
+      "package": "libgcc-s1",
+      "installedVersion": "14.2.0-4ubuntu2~24.04.2",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gcc: Out-of-bounds read in std::from_chars",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-115456",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-115456",
+      "package": "libstdc++6",
+      "installedVersion": "14.2.0-4ubuntu2~24.04.2",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gcc: Out-of-bounds read in std::from_chars",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-115456",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-120666",
+      "package": "libssl3t64",
+      "installedVersion": "3.0.13-0ubuntu3.18",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "openssl: openssl: Message forgery via improper processing of additional authenticated data in AES-SIV",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-120666",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-120666",
+      "package": "openssl",
+      "installedVersion": "3.0.13-0ubuntu3.18",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "openssl: openssl: Message forgery via improper processing of additional authenticated data in AES-SIV",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-120666",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-121481",
+      "package": "libssl3t64",
+      "installedVersion": "3.0.13-0ubuntu3.18",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "openssl: openssl: Out-of-bounds write via integer overflow in EVP_EncodeBlock()",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-121481",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-121481",
+      "package": "openssl",
+      "installedVersion": "3.0.13-0ubuntu3.18",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "openssl: openssl: Out-of-bounds write via integer overflow in EVP_EncodeBlock()",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-121481",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-121757",
+      "package": "libc-bin",
+      "installedVersion": "2.39-0ubuntu8.13",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "glibc: glibc: Denial of Service via out-of-bounds read in CP949 character conversion",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-121757",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-121757",
+      "package": "libc6",
+      "installedVersion": "2.39-0ubuntu8.13",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "glibc: glibc: Denial of Service via out-of-bounds read in CP949 character conversion",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-121757",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-121757",
+      "package": "locales",
+      "installedVersion": "2.39-0ubuntu8.13",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "glibc: glibc: Denial of Service via out-of-bounds read in CP949 character conversion",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-121757",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-125709",
+      "package": "gcc-14-base",
+      "installedVersion": "14.2.0-4ubuntu2~24.04.2",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "libstdc++: overflow leaves streambuf in inconsistent state on I/O error.",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-125709",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-125709",
+      "package": "libgcc-s1",
+      "installedVersion": "14.2.0-4ubuntu2~24.04.2",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "libstdc++: overflow leaves streambuf in inconsistent state on I/O error.",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-125709",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-125709",
+      "package": "libstdc++6",
+      "installedVersion": "14.2.0-4ubuntu2~24.04.2",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "libstdc++: overflow leaves streambuf in inconsistent state on I/O error.",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-125709",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-127039",
+      "package": "libgnutls30t64",
+      "installedVersion": "3.8.3-1.1ubuntu3.6",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "The certificate authentication info handling in gnutls from 2.5.9 up t ...",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-127039",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-127040",
+      "package": "libgnutls30t64",
+      "installedVersion": "3.8.3-1.1ubuntu3.6",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "The RSA-PSK ClientKeyExchange handler in gnutls before 3.8.14 does not ...",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-127040",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-145112",
+      "package": "libc-bin",
+      "installedVersion": "2.39-0ubuntu8.13",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "The regcomp and regexec functions in the GNU C Library version 2.3 onw ...",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-145112",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-145112",
+      "package": "libc6",
+      "installedVersion": "2.39-0ubuntu8.13",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "The regcomp and regexec functions in the GNU C Library version 2.3 onw ...",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-145112",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-145112",
+      "package": "locales",
+      "installedVersion": "2.39-0ubuntu8.13",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "The regcomp and regexec functions in the GNU C Library version 2.3 onw ...",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-145112",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-146837",
+      "package": "libc-bin",
+      "installedVersion": "2.39-0ubuntu8.13",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "The catopen function in the GNU C Library version 2.0 and later accept ...",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-146837",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-146837",
+      "package": "libc6",
+      "installedVersion": "2.39-0ubuntu8.13",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "The catopen function in the GNU C Library version 2.0 and later accept ...",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-146837",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-146837",
+      "package": "locales",
+      "installedVersion": "2.39-0ubuntu8.13",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "The catopen function in the GNU C Library version 2.0 and later accept ...",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-146837",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-146838",
+      "package": "libc-bin",
+      "installedVersion": "2.39-0ubuntu8.13",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "MB_CUR_MAX is incorrectly set to 1 for the CP1255 character set, due t ...",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-146838",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-146838",
+      "package": "libc6",
+      "installedVersion": "2.39-0ubuntu8.13",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "MB_CUR_MAX is incorrectly set to 1 for the CP1255 character set, due t ...",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-146838",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-146838",
+      "package": "locales",
+      "installedVersion": "2.39-0ubuntu8.13",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "MB_CUR_MAX is incorrectly set to 1 for the CP1255 character set, due t ...",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-146838",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-67693",
+      "package": "libgnutls30t64",
+      "installedVersion": "3.8.3-1.1ubuntu3.6",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gnutls: gnutls: Information disclosure via contradictory Key Usage and Extended Key Usage extensions",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-67693",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-88647",
+      "package": "libgnutls30t64",
+      "installedVersion": "3.8.3-1.1ubuntu3.6",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gnutls: gnutls: Information disclosure via hostname verification bypass",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88647",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-88648",
+      "package": "libgnutls30t64",
+      "installedVersion": "3.8.3-1.1ubuntu3.6",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gnutls: gnutls: Cross-domain certificate restriction bypass via incomplete X.509 validation",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-88648",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-95184",
+      "package": "libgnutls30t64",
+      "installedVersion": "3.8.3-1.1ubuntu3.6",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gnutls: gnutls: legitimate user certificates incorrectly rejected causing denial of service",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95184",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-95210",
+      "package": "libgnutls30t64",
+      "installedVersion": "3.8.3-1.1ubuntu3.6",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "gnutls: gnutls: certificates with invalid extensions incorrectly accepted",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95210",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-95690",
+      "package": "libssl3t64",
+      "installedVersion": "3.0.13-0ubuntu3.18",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "openssl: openssl: Denial of service via crafted out-of-sequence DTLS handshake fragments",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95690",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-95690",
+      "package": "openssl",
+      "installedVersion": "3.0.13-0ubuntu3.18",
+      "fixedVersion": "",
+      "severity": "MEDIUM",
+      "status": "affected",
+      "title": "openssl: openssl: Denial of service via crafted out-of-sequence DTLS handshake fragments",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-95690",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2024-56433",
+      "package": "login",
+      "installedVersion": "1:4.13+dfsg1-4ubuntu3.4",
+      "fixedVersion": "",
+      "severity": "LOW",
+      "status": "affected",
+      "title": "shadow-utils: Default subordinate ID configuration in /etc/login.defs could lead to compromise",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2024-56433",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2024-56433",
+      "package": "passwd",
+      "installedVersion": "1:4.13+dfsg1-4ubuntu3.4",
+      "fixedVersion": "",
+      "severity": "LOW",
+      "status": "affected",
+      "title": "shadow-utils: Default subordinate ID configuration in /etc/login.defs could lead to compromise",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2024-56433",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-105712",
+      "package": "gpgv",
+      "installedVersion": "2.4.4-2ubuntu17.7",
+      "fixedVersion": "",
+      "severity": "LOW",
+      "status": "affected",
+      "title": "gnupg2: gnupg: Arbitrary file overwrite via symlink traversal in gpgtar",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-105712",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-40228",
+      "package": "libsystemd0",
+      "installedVersion": "255.4-1ubuntu8.19",
+      "fixedVersion": "",
+      "severity": "LOW",
+      "status": "affected",
+      "title": "systemd: systemd-journald: Unintended output to user terminals via logger command",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-40228",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    },
+    {
+      "id": "CVE-2026-40228",
+      "package": "libudev1",
+      "installedVersion": "255.4-1ubuntu8.19",
+      "fixedVersion": "",
+      "severity": "LOW",
+      "status": "affected",
+      "title": "systemd: systemd-journald: Unintended output to user terminals via logger command",
+      "primaryUrl": "https://avd.aquasec.com/nvd/cve-2026-40228",
+      "target": "ai-capability-platform:0.3.0-rc1-6ad0dda (ubuntu 24.04)"
+    }
+  ]
+}

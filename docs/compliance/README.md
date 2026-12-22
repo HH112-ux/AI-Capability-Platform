@@ -15,7 +15,11 @@
 | [镜像合规说明](images/README.md) | 运行镜像级 SBOM、包许可证清单、归一化依据和待复核项 |
 | [镜像 SBOM](images/sbom.cdx.json) | 发布候选运行镜像的 CycloneDX 1.7 文档 |
 | [镜像许可证清单](images/image-licenses.json) | 运行镜像组件的机器可读许可证清单与 Maven 交叉核对 |
+| [镜像漏洞报告](images/vulnerabilities.json) | Trivy `0.76.2` 新鲜漏洞扫描、数据库元数据、严重级别汇总与门禁结果 |
+| [RC2 镜像合规说明](rc2/README.md) | v0.3.0 对应的 RC2 候选镜像 SBOM、许可证清单与新鲜漏洞报告，绑定提交 `e69e052` |
 | [generate-image-sbom.sh](../../scripts/generate-image-sbom.sh) | 从本地精确候选镜像生成并校验镜像级 SBOM 与许可证清单 |
+| [generate-image-vulnerability-report.sh](../../scripts/generate-image-vulnerability-report.sh) | 刷新漏洞库、扫描本地精确镜像并在 `CRITICAL`/`HIGH` 时失败 |
+| [发布工程准入证据](../production-readiness/release-engineering.md) | 版本固化、漏洞修复、摘要推送、签名验证与最终候选验收边界 |
 
 ## 当前快照
 
@@ -38,11 +42,11 @@ Maven 插件只解析坐标依赖。对带内嵌许可元数据的 jar 做了人
 
 ## 镜像级证明
 
-候选运行镜像 `ai-capability-platform-rc-image:0f3f319` 已生成 [CycloneDX 1.7 镜像 SBOM](images/sbom.cdx.json) 和 [镜像许可证清单](images/image-licenses.json)。快照包含 257 个组件，包括 106 个 Ubuntu dpkg 软件包、Eclipse Temurin JRE、137 个 Maven 运行制品、Pebble 和 11 个内嵌 Go 模块。244 个组件有许可证元数据，12 个组件缺少可核验许可证，1 个发行版标识不适用。
+`v0.3.0` 对应的当前证明保存在 [RC2 镜像合规说明](rc2/README.md)：候选镜像 `ai-capability-platform:0.3.0-rc2-e69e052` 绑定 RC2 应用提交 `e69e052df24dd71ab69b1772ff5bf20c92c6031a`，本地镜像 ID 与单平台 manifest digest 为 `sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708`。镜像 SBOM 为 247 个组件（246 个已声明、0 个未知、1 个不适用），136 个运行时 BOOT-INF/lib 条目中 135 个与 Maven SBOM 的 SHA-1/SHA-256 一致；新鲜 Trivy `0.76.2` 扫描为 0 CRITICAL、0 HIGH、43 MEDIUM、5 LOW，全部无上游修复版本，门禁 `PASS`。残留 MEDIUM/LOW 漏洞仍需部署方安全负责人按自身制度接受或采用后续修复版本。
 
-镜像证明与 Maven SBOM 和 `dependency-licenses.json` 交叉核对。135 个内嵌 Maven JAR 的 SHA-1 与 SHA-256 和 Maven 清单完全一致，Trivy 对 2 个嵌入 POM 元数据的误识别和 1 个 Okio 版本误标已记录依据并校正。12 个未知项、3 项保留的许可证表述差异和人工覆盖依据详见[镜像合规说明](images/README.md)。
+`v0.3.0` 以开源源码与 GitHub Release 发布，正式发布提交仅更新发布文档与验证脚本，应用代码与 `e69e052` 一致；本次未推送官方容器镜像，也未执行正式 KMS/HSM 或 Sigstore keyless 签名。部署方如用于生产，应对自身构建的不可变镜像摘要重新生成证明并完成签名。
 
-镜像产物通过 `./scripts/generate-image-sbom.sh --check ai-capability-platform-rc-image:0f3f319` 验证可逐字节复现。该证明绑定当前本地 `arm64` 镜像 ID，正式发布仍需对推送到注册表后的不可变摘要重跑，并另行完成漏洞扫描与 Pebble、Go 模块的上游许可证复核。
+RC1 及发布工程阶段的历史镜像证据保留在 [镜像合规说明](images/README.md)，绑定 `edc62c7` 与本地镜像 `sha256:2fb79904a3e2b19ca87eaab5968d05c677fab4dd06d8af1b2a1c061de52f2202`，不与 RC2/v0.3.0 证据混用。
 
 ## 生成与校验
 

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "name": "synthetic-model-readiness-smoke",
+  "version": "1",
+  "classification": "smoke",
+  "topK": 5,
+  "spaceKey": "faq",
+  "retrieval": [
+    {
+      "query": "退款期限",
+      "expectedSourceKeys": ["refund-policy"]
+    }
+  ],
+  "answers": [
+    {
+      "question": "退款期限是多少天？",
+      "expectedSourceKeys": ["refund-policy"],
+      "shouldAnswer": true,
+      "expectedQuoteContains": ["7 天"]
+    }
+  ],
+  "capabilities": [
+    {
+      "capabilityId": "structured-extraction",
+      "version": 1,
+      "input": {
+        "text": "订单金额 125 元，客户 Alex",
+        "fields": [
+          {"name": "amount", "description": "订单金额", "type": "number", "required": true},
+          {"name": "customer", "description": "客户姓名", "type": "string", "required": true}
+        ]
+      },
+      "expectedOutcome": "COMPLETE",
+      "expectedFields": [
+        {"name": "amount", "equals": 125, "evidenceRequired": true},
+        {"name": "customer", "equals": "Alex", "evidenceRequired": true}
+      ]
+    }
+  ]
+}

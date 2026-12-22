@@ -21,6 +21,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = "/api/v1/apps/product-a"
+REVOKED_APP = "/api/v1/apps/product-b"
+REVOKED_SUBJECT = "local-development:product-b"
 SPACE = "recovery-check"
 FILE_NAME = "recovery.txt"
 FILE_BYTES = b"Stored object recovery marker emerald. Original bytes must survive.\n"
@@ -28,6 +30,15 @@ FILE_BYTES = b"Stored object recovery marker emerald. Original bytes must surviv
 
 class CheckFailure(RuntimeError):
     pass
+
+
+def migration_versions() -> list[str]:
+    versions = []
+    for path in (ROOT / "src/main/resources/db/migration").glob("V*__*.sql"):
+        versions.append(path.name[1:].split("__", 1)[0].replace("_", "."))
+    if not versions:
+        raise CheckFailure("No Flyway migrations were found")
+    return sorted(versions, key=lambda value: tuple(int(part) for part in value.split(".")))
 
 
 def main() -> int:
@@ -78,9 +89,12 @@ def main() -> int:
 services:
   api:
     image: ${RECOVERY_CHECK_IMAGE}
+    environment:
+      SPRING_APPLICATION_JSON: '{"platform":{"security":{"development-applications":{"product-b":{"admin":true}}}}}'
     ports: !override ["127.0.0.1::8080"]
   postgres:
     ports: !reset []
+    volumes: !reset []
   postgres-restore:
     image: ${PLATFORM_POSTGRES_IMAGE:-postgres:18.6}
     init: true
@@ -92,7 +106,6 @@ services:
       PLATFORM_DATABASE_MIGRATOR_PASSWORD: ${PLATFORM_DATABASE_MIGRATOR_PASSWORD}
     volumes:
       - postgres-restore-data:/var/lib/postgresql
-      - ./dev/init-database.sh:/docker-entrypoint-initdb.d/10-create-runtime-role.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ai_platform_owner -d ai_platform"]
       interval: 3s
@@ -105,6 +118,7 @@ services:
       postgres-restore:
         condition: service_healthy
     environment:
+      SPRING_APPLICATION_JSON: '{"platform":{"security":{"development-applications":{"product-b":{"admin":true}}}}}'
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-restore:5432/ai_platform
       SPRING_DATASOURCE_USERNAME: platform_runtime
       SPRING_DATASOURCE_PASSWORD: ${PLATFORM_DATABASE_RUNTIME_PASSWORD}
@@ -131,6 +145,13 @@ volumes:
             return command("docker compose " + compose_args[0], base_command + list(compose_args),
                            stdin=stdin, stdout=stdout, stderr=stderr, binary=binary)
 
+        def compose_logs(*services: str) -> str:
+            try:
+                result = compose("logs", "--no-color", "--tail", "120", *services)
+                return redact((result.stdout or "") + (result.stderr or "")).strip()[-5000:]
+            except CheckFailure:
+                return ""
+
         def psql(service: str, sql: str, user: str = "owner") -> str:
             if user == "owner":
                 script = (
@@ -145,6 +166,28 @@ volumes:
             result = compose("exec", "-T", service, "sh", "-c", script, "psql", sql)
             return result.stdout.strip()
 
+        def create_roles(service: str) -> None:
+            roles_sql = work / f"{service}-roles.sql"
+            roles_sql.write_bytes(b"""
+\\getenv runtime_password PLATFORM_DATABASE_RUNTIME_PASSWORD
+\\getenv migrator_password PLATFORM_DATABASE_MIGRATOR_PASSWORD
+CREATE ROLE platform_runtime LOGIN PASSWORD :'runtime_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+CREATE ROLE platform_migrator LOGIN PASSWORD :'migrator_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+GRANT CONNECT ON DATABASE ai_platform TO platform_runtime, platform_migrator;
+GRANT CREATE ON DATABASE ai_platform TO platform_migrator;
+GRANT USAGE, CREATE ON SCHEMA public TO platform_migrator;
+GRANT USAGE ON SCHEMA public TO platform_runtime;
+""")
+            with roles_sql.open("rb") as roles_file:
+                compose(
+                    "exec", "-T", service, "psql",
+                    "-v", "ON_ERROR_STOP=1",
+                    "--username", "ai_platform_owner",
+                    "--dbname", "ai_platform",
+                    stdin=roles_file,
+                    stdout=subprocess.DEVNULL,
+                )
+
         def wait_health(address: str, label: str) -> str:
             base = "http://" + address
             deadline = time.monotonic() + 90
@@ -156,7 +199,9 @@ volumes:
                 except (urllib.error.URLError, ConnectionError, TimeoutError, CheckFailure):
                     pass
                 time.sleep(0.5)
-            raise CheckFailure(f"{label} API did not become healthy")
+            logs = compose_logs("api-restore", "postgres-restore") if label == "Restored" else compose_logs("api", "postgres")
+            raise CheckFailure(f"{label} API did not become healthy"
+                               + (f":\n{logs}" if logs else ""))
 
         def request(base: str, path: str, expected: int, body: bytes | None = None,
                     content_type: str | None = None, method: str | None = None):
@@ -207,7 +252,80 @@ volumes:
             _, rows, _ = request(base, f"{APP}/knowledge/{SPACE}/search", 200, payload, "application/json")
             return rows
 
+        def prometheus(base: str) -> str:
+            try:
+                with urllib.request.urlopen(base + "/actuator/prometheus", timeout=15) as response:
+                    body = response.read().decode("utf-8")
+                    if response.status != 200:
+                        raise CheckFailure(f"Prometheus metrics returned {response.status}")
+                    return body
+            except (urllib.error.URLError, TimeoutError) as error:
+                raise CheckFailure(f"Prometheus metrics request failed: {error}") from error
+
+        def require_revocation(base: str) -> None:
+            _, body, _ = request(base, f"{REVOKED_APP}/knowledge/spaces", 403)
+            if not isinstance(body, dict) or body.get("code") != "SUBJECT_ACCESS_REVOKED":
+                raise CheckFailure("The restored subject was not denied specifically for revocation")
+            request(base, f"{APP}/knowledge/spaces", 200)
+
+        def migrate_to(version: int) -> None:
+            # Run exactly the candidate JAR without serving HTTP or scheduling workers.
+            compose("run", "--rm", "-T", "--no-deps", "-e", "SPRING_MAIN_WEB_APPLICATION_TYPE=none",
+                    "-e", "PLATFORM_RUNTIME_WORKER_ENABLED=false", "-e", f"SPRING_FLYWAY_TARGET={version}", "api")
+            applied = psql("postgres", "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank")
+            if applied.splitlines() != [str(i) for i in range(1, version + 1)]:
+                raise CheckFailure(f"Did not reach the exact V{version} migration boundary")
+
         def snapshot(service: str) -> dict:
+            decisions = psql(service, """
+                SELECT d.decision_id, d.tenant_id, d.application_id, d.subject_id, d.blocked,
+                       d.changed_at, d.changed_by, d.reason, d.source, a.audit_id, a.action, a.detail
+                FROM platform_subject_access_decisions d
+                JOIN platform_audit_events a
+                  ON (a.tenant_id, a.application_id, a.resource_id, a.actor)
+                   = (d.tenant_id, d.application_id, d.subject_id, d.changed_by)
+                WHERE a.resource_type = 'SUBJECT_ACCESS' AND a.action = 'SUBJECT_ACCESS_REVOKED'
+                  AND d.blocked AND d.source = 'API' AND d.subject_id = 'local-development:product-b'
+                ORDER BY d.decision_id
+            """)
+            if len(decisions.splitlines()) != 1:
+                raise CheckFailure("Missing or duplicate API revocation and audit record")
+            idp_events = psql(service, """
+                SELECT event_id, source_sequence, event_fingerprint, source, blocked, changed_by, reason
+                FROM platform_subject_access_decisions
+                WHERE event_id IS NOT NULL
+                ORDER BY event_id
+            """)
+            expected_event = "restore-event-1|7|" + "a" * 64 + "|IDP|t|idp-restore-drill|V16 event restore marker"
+            if idp_events != expected_event:
+                raise CheckFailure(f"Unexpected V16 IDP event metadata: {idp_events!r}")
+            v16_objects = psql(service, """
+                SELECT (SELECT count(*) FROM pg_indexes WHERE schemaname = 'public'
+                        AND tablename = 'platform_subject_access_decisions'
+                        AND indexname IN ('platform_subject_access_idp_event', 'platform_subject_access_effective')),
+                       (SELECT count(*) FROM pg_constraint WHERE conname IN (
+                        'platform_subject_access_event_fields',
+                        'platform_subject_access_event_source',
+                        'platform_subject_access_sequence_nonnegative'))
+            """)
+            if v16_objects != "2|3":
+                raise CheckFailure(f"V16 event indexes or constraints are missing: {v16_objects!r}")
+            privileges = psql(service, """
+                SELECT relrowsecurity, relforcerowsecurity,
+                    has_table_privilege('platform_runtime', oid, 'SELECT'),
+                    has_table_privilege('platform_runtime', oid, 'INSERT'),
+                    has_table_privilege('platform_runtime', oid, 'UPDATE,DELETE,TRUNCATE')
+                FROM pg_class WHERE oid = 'platform_subject_access_decisions'::regclass
+            """)
+            if privileges != "t|t|t|t|f":
+                raise CheckFailure("V15 forced RLS or append-only runtime grants are missing")
+            if psql(service, """
+                    SELECT count(*) FROM knowledge_spaces WHERE space_key = 'legacy-v13'
+                    AND description = 'pre-upgrade marker'
+                """) != "1" or psql(service, """
+                    SELECT count(*) FROM platform_worker_heartbeats WHERE worker_id = 'drill-v14'
+                """) != "1":
+                raise CheckFailure("V13 or V14 data was lost during upgrade or restore")
             docs = psql(service, """
                 SELECT d.source_key, d.status, d.current_revision, r.content_hash,
                        coalesce(array_to_string(d.readers, ','), '<application-wide>')
@@ -239,8 +357,17 @@ volumes:
                     WHERE n.nspname = t.schemaname AND c.relname = t.tablename)
                 WHERE t.schemaname = 'public' AND r.rolname = 'platform_migrator'
             """)
+            runtime_functions = psql(service, """
+                SELECT count(*)
+                FROM pg_proc p
+                JOIN pg_namespace n ON n.oid = p.pronamespace
+                WHERE n.nspname = 'public'
+                  AND p.proname IN ('platform_runtime_work_metrics', 'platform_runtime_worker_metrics')
+            """)
             return {"docs": docs, "file": file_row, "counts": counts,
-                    "history": history, "owned_tables": owned_tables}
+                    "history": history, "owned_tables": owned_tables,
+                    "runtime_functions": runtime_functions, "decisions": decisions,
+                    "idp_events": idp_events, "v16_objects": v16_objects}
 
         cleaned_up = False
 
@@ -276,11 +403,33 @@ volumes:
                 command("docker build", ["docker", "build", "--pull=false", "-t", image, "."])
 
             print("Starting source API and PostgreSQL ...")
-            compose("up", "--no-build", "--pull", "never", "--wait", "api")
+            compose("up", "-d", "--no-build", "--pull", "never", "--wait", "postgres")
+            create_roles("postgres")
+            migrate_to(13)
+            psql("postgres", """
+                INSERT INTO knowledge_spaces(tenant_id, application_id, space_key, description, created_by)
+                VALUES ('local-development-tenant', 'product-a', 'legacy-v13', 'pre-upgrade marker', 'drill')
+            """, "migrator")
+            migrate_to(14)
+            psql("postgres", """
+                INSERT INTO platform_worker_heartbeats(worker_id, worker_kind, last_seen_at)
+                VALUES ('drill-v14', 'run', clock_timestamp() - interval '2 hours')
+            """, "migrator")
+            try:
+                compose("up", "-d", "--no-build", "--pull", "never", "--wait", "api")
+            except CheckFailure as error:
+                logs = compose_logs("postgres", "api")
+                raise CheckFailure(str(error) + (f"\n{logs}" if logs else "")) from error
             source_address = compose("port", "api", "8080").stdout.strip()
             if not source_address.startswith("127.0.0.1:"):
                 raise CheckFailure("Source API must bind to a loopback-only dynamic port")
             source = wait_health(source_address, "Source")
+            request(source, f"{REVOKED_APP}/knowledge/spaces", 200)
+            _, decision, _ = request(source, f"{REVOKED_APP}/admin/access/subjects/{REVOKED_SUBJECT}", 200,
+                                     b'{"blocked":true,"reason":"Recovery test"}', "application/json", "PUT")
+            if decision.get("blocked") is not True or decision.get("subject") != REVOKED_SUBJECT:
+                raise CheckFailure("Failed to revoke the isolated product-b subject")
+            require_revocation(source)
 
             request(source, f"{APP}/admin/knowledge/spaces", 201,
                     json.dumps({"spaceKey": SPACE, "description": "Disposable recovery drill"}).encode(),
@@ -337,14 +486,25 @@ volumes:
             if baseline_file != FILE_BYTES:
                 raise CheckFailure("Downloaded bytes differ before backup")
 
+            psql("postgres", """
+                INSERT INTO platform_subject_access_decisions
+                    (tenant_id, application_id, subject_id, blocked, source, changed_by, reason,
+                     event_id, source_sequence, event_fingerprint)
+                VALUES ('local-development-tenant', 'product-b', 'local-development:product-b',
+                        true, 'IDP', 'idp-restore-drill', 'V16 event restore marker',
+                        'restore-event-1', 7, repeat('a', 64))
+            """, "migrator")
             _, spaces, _ = request(source, f"{APP}/knowledge/spaces", 200)
             baseline_generation = next(row["activeIndexRevision"] for row in spaces if row["spaceKey"] == SPACE)
             baseline_snapshot = snapshot("postgres")
             history_versions = [row.split(":", 1)[0] for row in baseline_snapshot["history"].splitlines()]
-            if history_versions != [str(number) for number in range(1, 14)]:
+            expected_history = migration_versions()
+            if history_versions != expected_history:
                 raise CheckFailure(f"Unexpected Flyway history before backup: {history_versions}")
             if int(baseline_snapshot["owned_tables"]) == 0:
                 raise CheckFailure("No schema objects are owned by platform_migrator")
+            if baseline_snapshot["runtime_functions"] != "2":
+                raise CheckFailure("Runtime operational metrics functions are missing before backup")
 
             dump_path = work / "platform.dump"
             dump_script = (
@@ -364,12 +524,22 @@ volumes:
                     stdin=dump_file, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 ).stdout
             for required in ("flyway_schema_history", "knowledge_documents", "knowledge_file_objects",
-                             "knowledge_chunk_embeddings"):
+                             "knowledge_chunk_embeddings", "platform_worker_heartbeats",
+                             "platform_runtime_work_metrics", "platform_runtime_worker_metrics",
+                             "platform_subject_access_decisions", "platform_audit_events"):
                 if required not in listed:
                     raise CheckFailure(f"Backup archive is missing {required}")
             print(f"Backup archive verified ({dump_path.stat().st_size} bytes, {embedded} embeddings).")
 
             print("Mutating source after backup ...")
+            # Simulate an IdP restore on the source only, after taking the backup.
+            psql("postgres", """
+                INSERT INTO platform_subject_access_decisions
+                    (tenant_id, application_id, subject_id, blocked, source, changed_by)
+                VALUES ('local-development-tenant', 'product-b', 'local-development:product-b',
+                        false, 'IDP', 'drill')
+            """, "migrator")
+            request(source, f"{REVOKED_APP}/knowledge/spaces", 200)
             request(source, f"{APP}/admin/knowledge/{SPACE}/documents/handbook", 204, method="DELETE")
             create_document(
                 "durable", "Durable policy", "Mutated after backup marker cobalt."
@@ -385,7 +555,8 @@ volumes:
                 raise CheckFailure("Source index generation did not advance after mutations")
 
             print("Restoring backup into a fresh PostgreSQL instance ...")
-            compose("up", "--no-build", "--pull", "never", "--wait", "postgres-restore")
+            compose("up", "-d", "--no-build", "--pull", "never", "--wait", "postgres-restore")
+            create_roles("postgres-restore")
             restore_script = (
                 'PGPASSWORD="$POSTGRES_PASSWORD" exec pg_restore -U "$POSTGRES_USER" '
                 '-d "$POSTGRES_DB" --exit-on-error --single-transaction'
@@ -395,10 +566,17 @@ volumes:
                         stdin=dump_file, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
 
             restored_snapshot = snapshot("postgres-restore")
+            if restored_snapshot["decisions"] != baseline_snapshot["decisions"]:
+                raise CheckFailure("V15 revocation or audit history differs from backup point")
+            if (restored_snapshot["idp_events"] != baseline_snapshot["idp_events"]
+                    or restored_snapshot["v16_objects"] != baseline_snapshot["v16_objects"]):
+                raise CheckFailure("V16 IDP event metadata, indexes or constraints differ from backup point")
             if restored_snapshot["history"] != baseline_snapshot["history"]:
                 raise CheckFailure("Flyway history differs after restore")
             if restored_snapshot["owned_tables"] != baseline_snapshot["owned_tables"]:
                 raise CheckFailure("Restored table ownership differs from source")
+            if restored_snapshot["runtime_functions"] != baseline_snapshot["runtime_functions"]:
+                raise CheckFailure("Restored runtime operational metrics functions differ from source")
             if restored_snapshot["counts"] != baseline_snapshot["counts"]:
                 raise CheckFailure("Restored chunk, embedding or object counts differ from backup point")
             if restored_snapshot["docs"] != baseline_snapshot["docs"]:
@@ -412,6 +590,11 @@ volumes:
             if not restored_address.startswith("127.0.0.1:"):
                 raise CheckFailure("Restored API must bind to a loopback-only dynamic port")
             restored = wait_health(restored_address, "Restored")
+            require_revocation(restored)
+            request(source, f"{REVOKED_APP}/knowledge/spaces", 200)
+            restored_metrics = prometheus(restored)
+            if "platform_work_metrics_up 1" not in restored_metrics:
+                raise CheckFailure("Restored API could not read V14 operational metrics")
 
             _, restored_spaces, _ = request(restored, f"{APP}/knowledge/spaces", 200)
             restored_generation = next(row["activeIndexRevision"] for row in restored_spaces
@@ -454,7 +637,12 @@ volumes:
 
             print("PASS: pg_dump archive created and verified with pg_restore.")
             print("PASS: source mutations are visible only on the source instance.")
-            print("PASS: fresh PostgreSQL restored Flyway V1-V13 history, schema ownership and ACL state.")
+            print(f"PASS: fresh PostgreSQL restored Flyway V1-V{expected_history[-1]} history, "
+                  "schema ownership and ACL state.")
+            print("PASS: restored API exported healthy V14 operational metrics.")
+            print("PASS: V13/V14 data survived upgrades. V15 restored revocation returned 403, "
+                  "source returned 200, and audit, RLS and runtime grants were preserved. "
+                  "V16 IDP event metadata, unique index, effective-decision index and constraints survived.")
             print("PASS: restored API serves original content, file bytes, index generation, embeddings and search.")
             cleanup_resources()
             cleaned_up = True

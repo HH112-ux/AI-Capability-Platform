@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "classification": "target_production",
+  "allowedRegistries": ["registry.example.internal/platform"],
+  "allowedTransports": ["https"],
+  "forbidLoopbackRegistry": true,
+  "requireImmutableDigestReference": true,
+  "requireHardwareBackedKey": true,
+  "allowedKeyProviders": ["pkcs11-hsm", "cloud-kms-hsm", "aws-kms", "gcp-kms", "azure-kcvp"],
+  "allowedAlgorithms": ["ECDSA_P256_SHA256", "RSA_PSS_SHA256", "ED25519"],
+  "requireTransparency": true,
+  "transparencyModes": ["rekor", "approved_offline"],
+  "requireNegativeVerification": true,
+  "requirePayloadDigestMatch": true,
+  "maximumSignatureAgeHours": 168,
+  "minimumApprovals": 2,
+  "requiredRoles": ["security_owner", "release_owner"]
+}

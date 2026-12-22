@@ -10,11 +10,13 @@ import java.util.UUID;
 import tools.jackson.databind.ObjectMapper;
 import io.github.hh112ux.platform.access.ApplicationAccess;
 import io.github.hh112ux.platform.access.Caller;
+import io.github.hh112ux.platform.access.SubjectAccessService;
 import io.github.hh112ux.platform.access.TenantScope;
 import io.github.hh112ux.platform.catalog.ApplicationCapability;
 import io.github.hh112ux.platform.catalog.CapabilityRelease;
 import io.github.hh112ux.platform.catalog.CapabilityRepository;
 import io.github.hh112ux.platform.common.ApiException;
+import io.github.hh112ux.platform.inference.ModelProperties;
 import org.slf4j.MDC;
 import java.time.OffsetDateTime;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -26,6 +28,7 @@ import tools.jackson.databind.JsonNode;
 @Repository
 public class RunRepository {
     private final ApplicationAccess access;
+    private final SubjectAccessService subjectAccess;
 
     private final JdbcClient jdbc;
     private final ObjectMapper mapper;
@@ -35,12 +38,15 @@ public class RunRepository {
     private final JsonSchemaService schemas;
     private final RuntimeProperties properties;
     private final BillingProperties billing;
+    private final ModelProperties models;
 
     public RunRepository(JdbcClient jdbc, ObjectMapper mapper, CapabilityRepository capabilities,
                          TenantScope tenantScope, TransactionTemplate transactions,
                          JsonSchemaService schemas, RuntimeProperties properties, BillingProperties billing,
-                         ApplicationAccess access) {
+                         ApplicationAccess access, SubjectAccessService subjectAccess, ModelProperties models) {
+        this.models = models;
         this.access = access;
+        this.subjectAccess = subjectAccess;
         this.jdbc = jdbc;
         this.mapper = mapper;
         this.capabilities = capabilities;
@@ -110,7 +116,7 @@ public class RunRepository {
                         "INVALID_INPUT", String.join(" ", inputValidation.errors()));
             }
             validateFields(release, request.input());
-            long reservation = billing.reservationFor(binding, request.input());
+            long reservation = billing.reservationFor(binding, request.input(), models.retryAttempts(), models.fallbackModel());
             if (reservation > binding.budgetLimit()) {
                 throw quotaExceeded("per-run budget");
             }
@@ -335,6 +341,10 @@ public class RunRepository {
     }
 
     public int beginAttempt(RunSnapshot snapshot, String workerId, String stepKey) {
+        if (!billing.currency().equals(snapshot.currency()) || snapshot.reservation() <
+                billing.reservationFor(snapshot.binding(), snapshot.input(), models.retryAttempts(), models.fallbackModel())) {
+            throw ApiException.conflict("BILLING_CONFIGURATION_CHANGED", "The worker cannot honor the original budget.");
+        }
         return transactions.execute(transaction -> {
             tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
             int owned = jdbc.sql("update ai_runs set updated_at = clock_timestamp() where run_id = :runId " +
@@ -367,16 +377,8 @@ public class RunRepository {
     public void markAttemptSubmitted(RunSnapshot snapshot, String workerId, String stepKey, int attemptNumber) {
         transactions.executeWithoutResult(transaction -> {
             tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
-            access.requireActive(snapshot.tenantId(), snapshot.applicationId());
-            int owned = jdbc.sql("update ai_runs set updated_at = clock_timestamp() where run_id = :runId " +
-                            "and status = 'RUNNING' and lease_owner = :workerId and lease_epoch = :epoch " +
-                            "and lease_expires_at > clock_timestamp() and deadline_at > clock_timestamp() " +
-                            "and cancel_requested_at is null")
-                    .param("runId", snapshot.runId()).param("workerId", workerId)
-                    .param("epoch", snapshot.leaseEpoch()).update();
-            if (owned != 1) {
-                throw ApiException.unavailable("LEASE_LOST", "The worker lease expired before the provider call was submitted.");
-            }
+            verifyLease(snapshot, workerId, "PREPARE_CALL");
+            requireSubmitterAccess(snapshot);
             int submitted = jdbc.sql("update ai_run_attempts set status = 'SUBMITTED' where run_id = :runId " +
                             "and tenant_id = :tenantId and application_id = :applicationId and step_key = :stepKey " +
                             "and attempt_number = :attempt and lease_epoch = :epoch and status = 'PREPARED'")
@@ -389,23 +391,54 @@ public class RunRepository {
         });
     }
 
+    void verifyAttemptRetry(RunSnapshot snapshot, String workerId, String stepKey, int attemptNumber) {
+        transactions.executeWithoutResult(transaction -> {
+            tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
+            // Lock the run before reading its attempt, in the same order as late receipt handling.
+            verifyLease(snapshot, workerId, "PREPARE_CALL");
+            boolean submitted = jdbc.sql("""
+                    select exists(select 1 from ai_run_attempts
+                       where run_id = :runId and tenant_id = :tenantId and application_id = :applicationId
+                         and step_key = :stepKey and attempt_number = :attempt and lease_epoch = :epoch
+                         and status = 'SUBMITTED')
+                    """)
+                    .param("runId", snapshot.runId()).param("tenantId", snapshot.tenantId())
+                    .param("applicationId", snapshot.applicationId()).param("stepKey", stepKey)
+                    .param("attempt", attemptNumber).param("epoch", snapshot.leaseEpoch())
+                    .query(Boolean.class).single();
+            if (!submitted) {
+                throw ApiException.unavailable("ATTEMPT_NOT_SUBMITTED", "The model attempt is no longer pending.");
+            }
+            requireSubmitterAccess(snapshot);
+        });
+    }
+
+    private void requireSubmitterAccess(RunSnapshot snapshot) {
+        access.requireActive(snapshot.tenantId(), snapshot.applicationId());
+        subjectAccess.requireAvailable(snapshot.tenantId(), snapshot.applicationId(),
+                snapshot.submittedBy(), snapshot.createdAt());
+    }
+
     public void updateAttemptResponse(RunSnapshot snapshot, String workerId, String stepKey,
                                       int attemptNumber, io.github.hh112ux.platform.inference.ModelGateway.Completion completion) {
         transactions.executeWithoutResult(transaction -> {
             tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
             jdbc.sql("select run_id from ai_runs where run_id = :runId for update")
                     .param("runId", snapshot.runId()).query(UUID.class).single();
-            int recorded = jdbc.sql("update ai_run_attempts set status = 'SUCCEEDED', input_tokens = :inputTokens, " +
+            int recorded = jdbc.sql("update ai_run_attempts set status = 'SUCCEEDED', model_id = :actualModel, input_tokens = :inputTokens, " +
                             "output_tokens = :outputTokens, actual_cost = :cost, estimated_cost = :estimated, " +
                             "provider_request_id = :providerId, completed_at = clock_timestamp() " +
                             "where run_id = :runId and tenant_id = :tenantId and application_id = :applicationId " +
                             "and step_key = :stepKey and attempt_number = :attempt and lease_epoch = :epoch and status = 'SUBMITTED'")
-                    .param("inputTokens", completion.inputTokens()).param("outputTokens", completion.outputTokens())
+                    .param("actualModel", completion.model()).param("inputTokens", completion.inputTokens()).param("outputTokens", completion.outputTokens())
                     .param("cost", completion.costMicrounits()).param("estimated", completion.usageEstimated())
                     .param("providerId", completion.providerRequestId()).param("runId", snapshot.runId())
                     .param("tenantId", snapshot.tenantId()).param("applicationId", snapshot.applicationId())
                     .param("stepKey", stepKey).param("attempt", attemptNumber).param("epoch", snapshot.leaseEpoch()).update();
             if (recorded == 1) {
+                // Persist the receipt in the same transaction as the attempt for recovery after worker loss.
+                jdbc.sql("update ai_runs set usage_json = cast(:usage as jsonb) where run_id = :id and status = 'RUNNING'")
+                        .param("usage", write(completion.usage(snapshot.currency()))).param("id", snapshot.runId()).update();
                 reconcileReceipt(snapshot, completion);
             }
         });
@@ -464,6 +497,12 @@ public class RunRepository {
 
     public void fail(RunSnapshot snapshot, String workerId, String code, String message) {
         finishFailure(snapshot, workerId, RunStatus.FAILED, code, message, null, false);
+    }
+
+    void failAfterDispatch(RunSnapshot snapshot, String workerId,
+                           io.github.hh112ux.platform.inference.ModelGateway.RetryBlocked blocked) {
+        finishFailure(snapshot, workerId, RunStatus.FAILED, blocked.code(), blocked.getMessage(),
+                null, false, blocked.failureCodes());
     }
 
     public void failWithUsage(RunSnapshot snapshot, String workerId, String code, String message, Usage usage) {
@@ -594,6 +633,12 @@ public class RunRepository {
 
     private void finishFailure(RunSnapshot snapshot, String workerId, RunStatus finalStatus,
                                String code, String message, Usage reportedUsage, boolean allowExpiredLease) {
+        finishFailure(snapshot, workerId, finalStatus, code, message, reportedUsage, allowExpiredLease, List.of());
+    }
+
+    private void finishFailure(RunSnapshot snapshot, String workerId, RunStatus finalStatus,
+                               String code, String message, Usage reportedUsage, boolean allowExpiredLease,
+                               List<String> failedDispatches) {
         transactions.executeWithoutResult(transaction -> {
             tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
             // Lock before reading attempts. A receipt arriving concurrently will reconcile
@@ -608,10 +653,19 @@ public class RunRepository {
             if (!owned) {
                 return;
             }
-            boolean pending = jdbc.sql("select exists(select 1 from ai_run_attempts where run_id = :runId " +
-                            "and status = 'SUBMITTED')")
-                    .param("runId", snapshot.runId()).query(Boolean.class).single();
-            Usage usage = reportedUsage == null ? recordedUsage(snapshot) : reportedUsage;
+            var submitted = jdbc.sql("select coalesce(model_id, '') from ai_run_attempts where run_id = :runId " +
+                            "and status = 'SUBMITTED' limit 1")
+                    .param("runId", snapshot.runId()).query(String.class).optional();
+            boolean pending = submitted.isPresent();
+            Usage usage;
+            if (pending) {
+                // The fallback is always the last target, so all attempts before a denied retry used the primary.
+                String model = submitted.orElseThrow();
+                usage = new Usage(model, 0, 0, 0, true, snapshot.currency(), model, billing.ratesConfigured(model),
+                        "", Math.max(1, failedDispatches.size()), failedDispatches.size(), false, false, failedDispatches);
+            } else {
+                usage = reportedUsage == null ? recordedUsage(snapshot) : reportedUsage;
+            }
             String errorCode = pending ? "EXTERNAL_OUTCOME_UNKNOWN" : code;
             RunStatus status = pending ? RunStatus.FAILED : finalStatus;
             jdbc.sql("update ai_runs set status = :status, error_code = :code, error_message = :message, " +
@@ -629,7 +683,7 @@ public class RunRepository {
                     .param("runId", snapshot.runId()).param("code", errorCode).update();
             if (pending) {
                 insertLedger(snapshot.runId(), snapshot.tenantId(), snapshot.applicationId(), "RECONCILIATION",
-                        snapshot.reservation(), true, Map.of("reason", errorCode, "usageStatus", "UNKNOWN"));
+                        snapshot.reservation(), true, Map.of("reason", errorCode, "usageStatus", "UNKNOWN", "stoppedBy", code));
             } else {
                 settleBudget(snapshot, usage);
                 insertLedger(snapshot.runId(), snapshot.tenantId(), snapshot.applicationId(), "SETTLEMENT",
@@ -642,6 +696,12 @@ public class RunRepository {
     }
 
     private Usage recordedUsage(RunSnapshot snapshot) {
+        var receipt = jdbc.sql("select usage_json::text from ai_runs where run_id = :id "
+                        + "and usage_json ->> 'providerAttempts' is not null")
+                .param("id", snapshot.runId()).query(String.class).optional();
+        if (receipt.isPresent()) {
+            return mapper.readValue(receipt.get(), Usage.class);
+        }
         return jdbc.sql("select model_id, coalesce(input_tokens, 0) input_tokens, coalesce(output_tokens, 0) output_tokens, " +
                         "coalesce(actual_cost, 0) actual_cost, estimated_cost from ai_run_attempts " +
                         "where run_id = :runId and status = 'SUCCEEDED' order by attempt_number desc limit 1")
@@ -652,8 +712,7 @@ public class RunRepository {
     }
 
     private void reconcileReceipt(RunSnapshot snapshot, io.github.hh112ux.platform.inference.ModelGateway.Completion completion) {
-        Usage usage = new Usage(completion.model(), completion.inputTokens(), completion.outputTokens(),
-                completion.costMicrounits(), completion.usageEstimated(), snapshot.currency());
+        Usage usage = Usage.from(completion, snapshot.currency());
         int changed = jdbc.sql("update ai_runs set actual_cost = :cost, usage_json = cast(:usage as jsonb), " +
                         "estimated_cost = :estimated, updated_at = clock_timestamp() where run_id = :runId " +
                         "and status in ('FAILED', 'TIMED_OUT', 'CANCELLED') " +
@@ -782,11 +841,51 @@ public class RunRepository {
     public record EnqueueResult(RunSnapshot snapshot, boolean existing) {
     }
 
-    public record Usage(String model, long inputTokens, long outputTokens, long cost,
-                        boolean estimated, String currency) {
+    public record Usage(String model, long inputTokens, long outputTokens, @com.fasterxml.jackson.annotation.JsonProperty("costMicrounits") long cost,
+                        boolean estimated, String currency, String requestedModel,
+                        boolean pricingConfigured, String providerRequestId, int providerAttempts,
+                        int failedProviderAttempts, boolean fallbackUsed, boolean degraded,
+                        List<String> failureCodes) {
+        public Usage(String model, long inputTokens, long outputTokens, long cost,
+                     boolean estimated, String currency) {
+            this(model, inputTokens, outputTokens, cost, estimated, currency, model, false, "",
+                    1, 0, false, false, List.of());
+        }
+
+        public Usage {
+            providerRequestId = providerRequestId == null ? "" : providerRequestId;
+            requestedModel = requestedModel == null ? model : requestedModel;
+            providerAttempts = Math.max(1, providerAttempts);
+            failedProviderAttempts = Math.max(0, failedProviderAttempts);
+            failureCodes = failureCodes == null ? List.of() : List.copyOf(failureCodes);
+        }
+
+        public static Usage from(io.github.hh112ux.platform.inference.ModelGateway.Completion completion,
+                                 String currency) {
+            return new Usage(completion.model(), completion.inputTokens(), completion.outputTokens(),
+                    completion.costMicrounits(), completion.usageEstimated(), currency,
+                    completion.requestedModel(), completion.pricingConfigured(), completion.providerRequestId(),
+                    completion.providerAttempts(), completion.failedProviderAttempts(), completion.fallbackUsed(),
+                    completion.degraded(), completion.failureCodes());
+        }
+
         public Map<String, Object> asMap() {
-            return Map.of("model", model, "inputTokens", inputTokens, "outputTokens", outputTokens,
-                    "costMicrounits", cost, "estimated", estimated, "currency", currency);
+            var usage = new java.util.LinkedHashMap<String, Object>();
+            usage.put("model", model);
+            usage.put("inputTokens", inputTokens);
+            usage.put("outputTokens", outputTokens);
+            usage.put("costMicrounits", cost);
+            usage.put("estimated", estimated);
+            usage.put("currency", currency);
+            usage.put("requestedModel", requestedModel);
+            usage.put("pricingConfigured", pricingConfigured);
+            usage.put("providerRequestId", providerRequestId);
+            usage.put("providerAttempts", providerAttempts);
+            usage.put("failedProviderAttempts", failedProviderAttempts);
+            usage.put("fallbackUsed", fallbackUsed);
+            usage.put("degraded", degraded);
+            usage.put("failureCodes", failureCodes);
+            return java.util.Collections.unmodifiableMap(usage);
         }
     }
 

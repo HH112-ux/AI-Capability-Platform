@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 1,
+  "classification": "example_template",
+  "environmentLabel": "target-prod-01",
+  "capturedAt": "2026-12-22T03:00:00Z",
+  "revision": "6ad0dda2cbac7818660fb604e23c6e4ca0552e02",
+  "configVersion": "platform-config-2026-12-22",
+  "owner": "平台负责人",
+  "reviewer": "安全复核人",
+  "compute": {
+    "architecture": "x86_64",
+    "api": {
+      "nodes": 2,
+      "vcpuPerNode": 4,
+      "memoryMiBPerNode": 8192,
+      "plannedPeakCpuPercent": 60,
+      "plannedPeakMemoryPercent": 65
+    },
+    "worker": {
+      "nodes": 2,
+      "vcpuPerNode": 8,
+      "memoryMiBPerNode": 16384,
+      "plannedPeakCpuPercent": 60,
+      "plannedPeakMemoryPercent": 65
+    },
+    "runtime": {
+      "maximumParallelRuns": 8,
+      "workerPollInterval": "PT1S",
+      "parserConcurrency": 2,
+      "parserHeapMb": 192,
+      "parserTimeout": "15s",
+      "scanConcurrency": 4,
+      "scanTimeout": "10s"
+    }
+  },
+  "database": {
+    "engine": "postgresql",
+    "version": "18.6",
+    "pgvectorVersion": "0.8.4",
+    "tlsRequired": true,
+    "maximumConnections": 300,
+    "apiPoolSize": 24,
+    "workerPoolSize": 24,
+    "walArchiveEnabled": true,
+    "pitrEnabled": true,
+    "encryptedBackups": true,
+    "backupRetentionDays": 35,
+    "lastRestoreDrill": {
+      "occurredAt": "2026-12-20T02:00:00Z",
+      "observedRpoSeconds": 30,
+      "observedRtoSeconds": 900,
+      "walArchiveContinuous": true,
+      "revocationPreserved": true,
+      "decisionsReconciled": true
+    }
+  },
+  "storage": {
+    "volumes": {
+      "database": {"sizeGiB": 500, "freeGiB": 300, "dailyGrowthGiB": 2},
+      "backup": {"sizeGiB": 1000, "freeGiB": 700, "minimumRetentionDays": 35},
+      "logs": {"sizeGiB": 100, "freeGiB": 60},
+      "parserTemp": {"sizeGiB": 50, "freeGiB": 40}
+    }
+  },
+  "network": {
+    "denyByDefault": true,
+    "tlsMinimumVersion": "1.2",
+    "apiIngress": {
+      "httpsOnly": true,
+      "publicExposure": true,
+      "allowedSourceCidrs": ["10.20.0.0/16", "203.0.113.0/24"]
+    },
+    "egress": [
+      {"host": "api.deepseek.com", "port": 443, "protocol": "https", "purpose": "model"},
+      {"host": "ollama.internal.example", "port": 443, "protocol": "https", "purpose": "model"},
+      {"host": "idp.example.internal", "port": 443, "protocol": "https", "purpose": "identity"},
+      {"host": "prometheus.internal.example", "port": 443, "protocol": "https", "purpose": "monitoring"},
+      {"host": "alertmanager.internal.example", "port": 443, "protocol": "https", "purpose": "monitoring"},
+      {"host": "kms.internal.example", "port": 443, "protocol": "https", "purpose": "kms"},
+      {"host": "s3.offsite.example", "port": 443, "protocol": "https", "purpose": "offsite"}
+    ],
+    "dnsResolvable": true,
+    "ntpSynchronized": true,
+    "maxClockSkewSeconds": 5
+  },
+  "modelEndpoints": {
+    "billingCurrency": "USD",
+    "corpus": {
+      "approved": true,
+      "approvalReference": "DPA-2026-014",
+      "snapshotId": "kb-snapshot-2026-12-20",
+      "authorizedAt": "2026-12-18T09:00:00Z"
+    },
+    "providers": [
+      {
+        "name": "deepseek",
+        "baseUrl": "https://api.deepseek.com/v1",
+        "models": ["deepseek-chat", "deepseek-reasoner"],
+        "defaultModel": "deepseek-chat",
+        "fallbackModel": "deepseek-reasoner",
+        "contextWindowTokens": 64000,
+        "maxConcurrentRequests": 32,
+        "requestsPerMinute": 600,
+        "tokensPerMinute": 120000,
+        "dailyTokenBudget": 50000000,
+        "retryAttempts": 2,
+        "retryBackoffMs": 250,
+        "maximumRetryBackoffMs": 5000,
+        "requestTimeoutSeconds": 90,
+        "inputRateMicrounitsPerMillion": 270000,
+        "outputRateMicrounitsPerMillion": 1100000,
+        "zeroPriceConfirmed": false,
+        "dataEgressApproved": true
+      },
+      {
+        "name": "ollama",
+        "baseUrl": "https://ollama.internal.example",
+        "models": ["qwen3.5:9b-mlx"],
+        "defaultModel": "qwen3.5:9b-mlx",
+        "contextWindowTokens": 32768,
+        "maxConcurrentRequests": 8,
+        "requestsPerMinute": 120,
+        "tokensPerMinute": 30000,
+        "dailyTokenBudget": 5000000,
+        "retryAttempts": 2,
+        "retryBackoffMs": 250,
+        "maximumRetryBackoffMs": 5000,
+        "requestTimeoutSeconds": 120,
+        "inputRateMicrounitsPerMillion": 0,
+        "outputRateMicrounitsPerMillion": 0,
+        "zeroPriceConfirmed": true,
+        "dataEgressApproved": false
+      }
+    ]
+  },
+  "identityProvider": {
+    "issuerUri": "https://idp.example.internal/realms/platform",
+    "audience": "ai-capability-platform",
+    "tokenLifetimeSeconds": 900,
+    "jwksRotationDays": 14,
+    "revocationProtocol": "signed_webhook",
+    "webhookPath": "/api/v1/integrations/idp/revocation-events",
+    "activeKeyId": "idp-2026-12",
+    "previousKeyId": "idp-2026-11",
+    "signatureAlgorithm": "HMAC-SHA256",
+    "propagationBudgetSeconds": 30,
+    "observedPropagationSeconds": 4,
+    "maxClockSkewSeconds": 5,
+    "testIdentitiesProvisioned": true,
+    "approvalSeparationVerified": true
+  },
+  "monitoring": {
+    "prometheus": {
+      "baseUrl": "https://prometheus.internal.example",
+      "scrapeIntervalSeconds": 15,
+      "retentionDays": 30,
+      "metricsScope": "platform.metrics.read",
+      "tokenDelivery": "mounted_file",
+      "histogramBucketsEnabled": true,
+      "histogramBuckets": {
+        "http": ["10ms", "25ms", "50ms", "100ms", "250ms", "500ms", "1s", "2s", "5s", "10s"],
+        "model": ["25ms", "50ms", "100ms", "250ms", "500ms", "1s", "2s", "5s", "10s", "30s", "60s", "90s"],
+        "parser": ["10ms", "25ms", "50ms", "100ms", "250ms", "500ms", "1s", "2s", "5s", "10s", "15s"],
+        "scanner": ["10ms", "25ms", "50ms", "100ms", "250ms", "500ms", "1s", "2s", "5s", "10s"]
+      }
+    },
+    "alertmanager": {
+      "baseUrl": "https://alertmanager.internal.example",
+      "receivers": ["platform-critical", "platform-warning"],
+      "ruleFiles": ["ai-capability-platform-alerts.yml"],
+      "onCallRotation": "platform-sre-primary",
+      "deduplicationPolicy": "severity-alertname-service",
+      "silencePolicy": "incident-commander-approved",
+      "escalationPolicy": "primary-5m-secondary-15m"
+    }
+  },
+  "keyManagement": {
+    "provider": "pkcs11-hsm",
+    "keyReference": "hsm://platform-signing/rc2",
+    "hardwareBacked": true,
+    "dualControl": true,
+    "auditLogging": true,
+    "signingAlgorithm": "ECDSA_P256_SHA256",
+    "keyRotationDays": 90,
+    "backupEncryptionKeyReference": "kms://platform-backup/prod",
+    "transparency": {
+      "mode": "rekor",
+      "logUrl": "https://rekor.internal.example"
+    }
+  },
+  "offsiteStorage": {
+    "provider": "s3-compatible",
+    "endpoint": "https://s3.offsite.example",
+    "region": "offsite-region-2",
+    "primaryRegion": "primary-region-1",
+    "bucket": "platform-backups-offsite",
+    "versioning": true,
+    "crossRegionReplication": true,
+    "objectLockEnabled": true,
+    "objectLockMode": "COMPLIANCE",
+    "retentionDays": 35,
+    "encryption": "SSE-KMS",
+    "approvedRpoSeconds": 60,
+    "approvedRtoSeconds": 3600,
+    "restoreDrill": {
+      "occurredAt": "2026-12-20T02:00:00Z",
+      "observedRpoSeconds": 30,
+      "observedRtoSeconds": 900,
+      "walArchiveContinuous": true,
+      "revocationPreserved": true,
+      "decisionsReconciled": true
+    }
+  },
+  "secrets": {
+    "bindings": [
+      {
+        "name": "database-runtime-password",
+        "delivery": "runtime_env",
+        "envKeys": ["SPRING_DATASOURCE_PASSWORD"],
+        "present": true,
+        "owner": "平台运维",
+        "rotatedAt": "2026-12-01T00:00:00Z",
+        "rotationDays": 90
+      },
+      {
+        "name": "database-migrator-password",
+        "delivery": "runtime_env",
+        "envKeys": ["SPRING_FLYWAY_PASSWORD"],
+        "present": true,
+        "owner": "平台运维",
+        "rotatedAt": "2026-12-01T00:00:00Z",
+        "rotationDays": 90
+      },
+      {
+        "name": "model-cloud-api-key",
+        "delivery": "runtime_env",
+        "envKeys": ["PLATFORM_MODEL_API_KEY"],
+        "present": true,
+        "owner": "模型平台",
+        "rotatedAt": "2026-12-01T00:00:00Z",
+        "rotationDays": 90
+      },
+      {
+        "name": "idp-active-signing-key",
+        "delivery": "runtime_env",
+        "envKeys": ["PLATFORM_IDP_SYNC_ACTIVE_SECRET"],
+        "present": true,
+        "owner": "身份平台",
+        "rotatedAt": "2026-12-01T00:00:00Z",
+        "rotationDays": 30
+      },
+      {
+        "name": "idp-previous-signing-key",
+        "delivery": "runtime_env",
+        "envKeys": ["PLATFORM_IDP_SYNC_PREVIOUS_SECRET"],
+        "present": true,
+        "owner": "身份平台",
+        "rotatedAt": "2026-11-01T00:00:00Z",
+        "rotationDays": 90
+      },
+      {
+        "name": "metrics-bearer-token",
+        "delivery": "mounted_file",
+        "fileMode": "0400",
+        "present": true,
+        "owner": "可观测平台",
+        "rotatedAt": "2026-12-10T00:00:00Z",
+        "rotationDays": 30
+      },
+      {
+        "name": "backup-encryption-key",
+        "delivery": "secret_manager_agent",
+        "provider": "vault-agent",
+        "present": true,
+        "owner": "平台运维",
+        "rotatedAt": "2026-12-01T00:00:00Z",
+        "rotationDays": 90
+      },
+      {
+        "name": "kms-credentials",
+        "delivery": "secret_manager_agent",
+        "provider": "cloud-workload-identity",
+        "present": true,
+        "owner": "安全平台",
+        "rotatedAt": "2026-12-01T00:00:00Z",
+        "rotationDays": 90
+      },
+      {
+        "name": "offsite-storage-credentials",
+        "delivery": "secret_manager_agent",
+        "provider": "cloud-workload-identity",
+        "present": true,
+        "owner": "平台运维",
+        "rotatedAt": "2026-12-01T00:00:00Z",
+        "rotationDays": 90
+      },
+      {
+        "name": "tls-private-key",
+        "delivery": "mounted_file",
+        "fileMode": "0400",
+        "present": true,
+        "owner": "平台运维",
+        "rotatedAt": "2026-12-01T00:00:00Z",
+        "rotationDays": 90
+      }
+    ]
+  }
+}

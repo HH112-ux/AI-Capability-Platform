@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "snapshotTimestamp": "2026-12-21T04:32:24Z",
+  "snapshotTimestamp": "2026-12-22T02:33:38Z",
   "image": {
-    "reference": "ai-capability-platform-rc-image:0f3f319",
-    "localId": "sha256:fe10ba7e7b0b6aebad3553de0e3b21f2df452a9818113465621260fda1e066d9",
+    "reference": "ai-capability-platform:0.3.0-rc1-6ad0dda",
+    "localId": "sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809",
     "os": "linux",
     "architecture": "arm64",
     "variant": null,
-    "created": "2026-12-21T04:50:54Z",
-    "sizeBytes": 244311710,
-    "rootPurl": "pkg:oci/ai-capability-platform-rc-image@sha256:fe10ba7e7b0b6aebad3553de0e3b21f2df452a9818113465621260fda1e066d9?arch=arm64",
-    "applicationJarSha1": "5d39545d529a66920370c81095ea19f201ff57a9",
-    "applicationJarSha256": "18fe3720e7e87b84224809985e33d9a0f7692aaad224ce9400d3ae7b5de6a6f4"
+    "created": "2026-12-22T02:36:23Z",
+    "sizeBytes": 235164971,
+    "rootPurl": "pkg:oci/ai-capability-platform@sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809?arch=arm64",
+    "applicationJarSha1": "ed6cdeed05748e89bfbe998130cc504f01a3ed6f",
+    "applicationJarSha256": "0d79dff810d898b813b3afd5a63933347c8f7c08bd5ead5c4eb8eba2835e07e5"
   },
   "generator": {
     "script": "scripts/generate-image-sbom.sh",
@@ -26,148 +26,125 @@
   },
   "scope": {
     "included": [
-      "Ubuntu 26.04 dpkg packages",
+      "Ubuntu 24.04 dpkg packages",
       "Eclipse Temurin JRE and image-internal legal notices",
-      "application jar and nested BOOT-INF/lib Maven artifacts",
-      "unmanaged pebble binary and Go module metadata extracted from it"
+      "application jar and nested BOOT-INF/lib Maven artifacts"
     ],
     "excluded": [
       "registry publication digest (no registry push performed)",
-      "fresh vulnerability scan and remediation verification",
+      "vulnerability scan and remediation evidence (see vulnerabilities.json and release engineering documentation)",
       "external PostgreSQL/ClamAV services and runtime-loaded model or IdP services",
       "external legal advice"
     ]
   },
   "summary": {
-    "rawTrivyComponents": 258,
+    "rawTrivyComponents": 248,
     "excludedEmbeddedMetadataEntries": 2,
     "addedRuntimeComponents": 1,
-    "totalComponents": 257,
+    "totalComponents": 247,
     "componentClassCounts": {
-      "go-module": 11,
       "java-runtime": 1,
       "maven-runtime": 137,
-      "os-package": 106,
-      "os-release": 1,
-      "unmanaged-binary": 1
+      "os-package": 108,
+      "os-release": 1
     },
     "licenseStatusCounts": {
-      "declared": 244,
-      "not-applicable": 1,
-      "unknown": 12
+      "declared": 246,
+      "not-applicable": 1
     },
-    "componentsWithLicense": 244,
-    "componentsWithoutVerifiableLicense": 12,
+    "componentsWithLicense": 246,
+    "componentsWithoutVerifiableLicense": 0,
     "licenseCounts": {
-      "0BSD": 6,
       "All-permissive": 1,
-      "Apache-2.0": 137,
+      "Apache-2.0": 135,
       "Artistic-2": 1,
-      "Artistic-2.0": 6,
+      "Artistic-2.0": 5,
       "Artistic-dist": 1,
-      "BSD-2-Clause": 21,
-      "BSD-2-Clause-NetBSD": 2,
-      "BSD-2-clause-author": 1,
-      "BSD-2-clause-verbatim": 1,
-      "BSD-3-Clause": 46,
+      "Autoconf": 1,
+      "BSD-2-Clause": 9,
+      "BSD-2-Clause-NetBSD": 1,
+      "BSD-3-Clause": 45,
       "BSD-3-Clause WITH advertising-clause": 1,
       "BSD-3-Clause WITH weird-numbering": 1,
-      "BSD-3-Clause-Variant": 5,
       "BSD-3-clause-Aaron-D-Gifford": 1,
-      "BSD-3-clause-Berkeley": 4,
       "BSD-3-clause-Cambridge WITH BINARY-LIBRARY-LIKE-PACKAGES-exception": 1,
-      "BSD-3-clause-Carnegie": 4,
       "BSD-3-clause-GENERIC": 1,
-      "BSD-3-clause-John-Birrell": 1,
-      "BSD-3-clause-Oracle": 4,
-      "BSD-3-clause-Regents": 1,
-      "BSD-3-clause-WIDE": 4,
-      "BSD-3-clause-author": 1,
+      "BSD-3-clause-and-or-GPL-3+": 1,
       "BSD-3-clause-fjord": 1,
-      "BSD-4-Clause": 8,
-      "BSD-4-Clause-CMU": 5,
+      "BSD-4-Clause": 7,
       "BSD-4-Clause-UC": 3,
       "BSD-4-clause-POWERDOG": 1,
-      "BSD-5-clause-Peter-Wemm": 1,
-      "BSD-like-Spencer": 4,
       "BSD-tcp-wrappers": 4,
       "BSL-1": 1,
-      "BSL-1.0": 5,
-      "BSLA": 8,
+      "BSL-1.0": 1,
+      "BSLA": 7,
       "BZIP": 1,
-      "Beerware": 6,
+      "Beerware": 5,
       "Bitstream-Vera": 2,
       "CC-BY-3.0": 1,
-      "CC-BY-4.0": 1,
-      "CC0-1.0": 5,
-      "CORE-MATH": 4,
-      "Carnegie": 4,
-      "DEC": 4,
+      "CC0-1.0": 6,
       "DONT-CHANGE-THE-GPL": 1,
       "EPL-2.0": 3,
       "FSF-manpages": 1,
-      "FSFAP": 12,
-      "FSFUL": 2,
-      "FSFULLR": 8,
-      "FSFULLR-and-or-GPL-and-or-LGPL": 1,
+      "FSFAP": 7,
+      "FSFULLR": 6,
       "FTL": 1,
-      "GFDL-1.2-only": 1,
+      "FreeSoftware": 1,
+      "GAP": 3,
+      "GAP-FSF": 1,
+      "GFDL-1.2-no-invariants-or-later": 1,
+      "GFDL-1.2-only": 2,
       "GFDL-1.3--no-invariant": 1,
       "GFDL-1.3-no-invariants-only": 3,
       "GFDL-1.3-no-invariants-or-later": 2,
-      "GFDL-1.3-only": 12,
-      "GFDL-1.3-or-later": 1,
-      "GPL-1.0-only": 10,
-      "GPL-1.0-or-later": 4,
+      "GFDL-1.3-only": 10,
+      "GFDL-3": 1,
+      "GPL-1.0-only": 7,
+      "GPL-1.0-or-later": 3,
       "GPL-2.0 WITH Classpath-exception-2.0": 1,
-      "GPL-2.0-only": 68,
+      "GPL-2.0-only": 72,
       "GPL-2.0-only WITH Linux-syscall-note-exception": 2,
       "GPL-2.0-only WITH bison-exception+": 1,
       "GPL-2.0-only WITH classpath-exception": 1,
-      "GPL-2.0-or-later": 62,
+      "GPL-2.0-or-later": 64,
       "GPL-2.0-or-later WITH Autoconf-data-exception": 4,
       "GPL-2.0-or-later WITH Texinfo-exception": 5,
       "GPL-2.0-or-later WITH automake-exception": 1,
-      "GPL-2.0-or-later WITH link-exception": 4,
-      "GPL-3.0-only": 36,
-      "GPL-3.0-only WITH autoconf-exception+": 1,
-      "GPL-3.0-or-later": 25,
+      "GPL-2.0-or-later WITH distribution-exception": 1,
+      "GPL-2.0-or-later WITH libtool-exception": 1,
+      "GPL-3.0-only": 33,
+      "GPL-3.0-only WITH autoconf-exception+": 3,
+      "GPL-3.0-or-later": 24,
       "GPL-3.0-or-later WITH Autoconf-data-exception": 4,
-      "GPL-3.0-or-later WITH Autoconf-exception-macro": 1,
       "GPL-3.0-or-later WITH Bison-2.2-exception": 1,
       "GPL-3.0-or-later WITH Bison-exception": 7,
       "GPL-3.0-or-later WITH GCC-exception-3.1": 2,
       "GPL-3.0-or-later WITH texinfo-exception": 1,
       "HPND-sell-variant": 3,
-      "IBM": 4,
       "ICU": 1,
-      "ISC": 26,
-      "ISC-Original": 1,
-      "Inner-Net": 4,
+      "ISC": 12,
+      "ISC-and-or-LGPL-2.1+": 1,
       "Kazlib": 5,
-      "LGPL-2.0-only": 26,
-      "LGPL-2.0-or-later": 26,
+      "LGPL-2.0-only": 23,
+      "LGPL-2.0-or-later": 23,
       "LGPL-2.1-only": 40,
-      "LGPL-2.1-or-later": 33,
-      "LGPL-2.1-or-later WITH link-exception": 4,
-      "LGPL-3.0-only": 18,
+      "LGPL-2.1-or-later": 30,
+      "LGPL-3.0-only": 16,
       "LGPL-3.0-or-later": 18,
       "Latex2e": 6,
       "Libpng": 1,
       "Libpng OR Apache-2.0 OR BSD-3-Clause": 1,
-      "MIT": 35,
+      "MIT": 31,
       "MIT-0": 1,
       "MIT-Modern-Variant": 1,
       "MIT-SMC": 1,
       "MIT-US-export": 5,
       "MIT-X11": 4,
-      "MIT-like-Lord": 4,
       "MIT-old": 1,
       "MPL-1.1": 1,
       "MPL-2.0": 1,
       "MS-PL": 1,
       "OpenGroup-MIT": 1,
-      "PCRE": 4,
       "PD": 1,
       "PD-debian": 1,
       "Public-Domain": 1,
@@ -176,30 +153,30 @@
       "SDBM-PUBLIC-DOMAIN": 1,
       "SMAIL-GPL": 1,
       "Sleepycat": 1,
-      "SunPro": 4,
       "TCL-like": 1,
       "TEXT-TABS": 1,
       "TinySCHEME": 1,
-      "Unicode": 1,
-      "Unicode-DFS-2016": 4,
-      "Univ-Coimbra": 4,
+      "Unicode": 2,
       "X11": 15,
       "Zlib": 6,
+      "config-h": 1,
       "configure": 1,
-      "curl": 2,
+      "customFSFUL": 3,
       "customFSFULLRWD": 3,
       "g10-permissive": 1,
       "installsh": 1,
+      "noderivs": 1,
       "none": 1,
       "pcre": 1,
-      "permissive": 3,
+      "permissive": 2,
+      "permissive-fsf": 1,
       "permissive-nowarranty": 1,
-      "public-domain": 29,
+      "probably-PD": 1,
+      "public-domain": 26,
       "public-domain-md4": 1,
       "public-domain-md5": 1,
       "public-domain-s-s-d": 1,
-      "public-domain-sha1": 1,
-      "verbatim": 1
+      "public-domain-sha1": 1
     }
   },
   "normalizations": [
@@ -228,7 +205,7 @@
   ],
   "licenseEnrichments": [
     {
-      "component": "pkg:deb/ubuntu/libcrypt1@4.5.1-1?arch=arm64&distro=ubuntu-26.04&epoch=1",
+      "component": "pkg:deb/ubuntu/libcrypt1@4.4.36-4build1?arch=arm64&distro=ubuntu-24.04&epoch=1",
       "source": "debian-copyright-review",
       "licenses": [
         "LGPL-2.1-or-later"
@@ -236,20 +213,20 @@
       "evidence": "/usr/share/doc/libcrypt1/copyright 声明 libxcrypt 整体采用 LGPL-2.1-or-later，并逐文件列出其他许可证；对外分发前仍需保留该版权文件及适用声明。"
     },
     {
-      "component": "pkg:deb/ubuntu/libgcc-s1@16-20260322-1ubuntu1?arch=arm64&distro=ubuntu-26.04",
+      "component": "pkg:deb/ubuntu/libgcc-s1@14.2.0-4ubuntu2~24.04.2?arch=arm64&distro=ubuntu-24.04",
       "source": "debian-copyright-review",
       "licenses": [
         "GPL-3.0-or-later WITH GCC-exception-3.1"
       ],
-      "evidence": "/usr/share/doc/gcc-16-base/copyright 明确 GCC 运行时库采用 GPL-3.0-or-later WITH GCC-exception-3.1。"
+      "evidence": "/usr/share/doc/libgcc-s1/copyright 明确 GCC 运行时库采用 GPL-3.0-or-later WITH GCC-exception-3.1。"
     },
     {
-      "component": "pkg:deb/ubuntu/libstdc%2B%2B6@16-20260322-1ubuntu1?arch=arm64&distro=ubuntu-26.04",
+      "component": "pkg:deb/ubuntu/libstdc%2B%2B6@14.2.0-4ubuntu2~24.04.2?arch=arm64&distro=ubuntu-24.04",
       "source": "debian-copyright-review",
       "licenses": [
         "GPL-3.0-or-later WITH GCC-exception-3.1"
       ],
-      "evidence": "/usr/share/doc/gcc-16-base/copyright 明确 GCC 运行时库采用 GPL-3.0-or-later WITH GCC-exception-3.1。"
+      "evidence": "/usr/share/doc/libstdc++6/copyright 明确 GCC 运行时库采用 GPL-3.0-or-later WITH GCC-exception-3.1。"
     },
     {
       "component": "com.github.victools:jsonschema-generator:5.0.0",
@@ -460,17 +437,17 @@
       "evidence": "最终运行 jar 的 SHA-256 与已审计 Maven 依赖 SBOM 完全一致。"
     },
     {
-      "component": "pkg:deb/ubuntu/libncursesw6@6.6%2B20251231-1?arch=arm64&distro=ubuntu-26.04",
+      "component": "pkg:deb/ubuntu/libncursesw6@6.4%2B20240113-1ubuntu2.2?arch=arm64&distro=ubuntu-24.04",
       "source": "trivy-same-source",
       "licenses": [
         "BSD-3-Clause",
         "X11",
         "MIT-X11"
       ],
-      "evidence": "与同一 Debian 源码包 ncurses 6.6+20251231-1 的 已识别二进制包 libtinfo6, ncurses-base, ncurses-bin 共享许可证集合。"
+      "evidence": "与同一 Debian 源码包 ncurses 6.4+20240113-1ubuntu2.2 的 已识别二进制包 libtinfo6, ncurses-base, ncurses-bin 共享许可证集合。"
     },
     {
-      "component": "pkg:deb/ubuntu/openssl@3.5.5-1ubuntu3.7?arch=arm64&distro=ubuntu-26.04",
+      "component": "pkg:deb/ubuntu/openssl@3.0.13-0ubuntu3.18?arch=arm64&distro=ubuntu-24.04",
       "source": "trivy-same-source",
       "licenses": [
         "Apache-2.0",
@@ -478,10 +455,10 @@
         "GPL-1.0-only",
         "GPL-1.0-or-later"
       ],
-      "evidence": "与同一 Debian 源码包 openssl 3.5.5-1ubuntu3.7 的 已识别二进制包 libssl3t64, openssl-provider-legacy 共享许可证集合。"
+      "evidence": "与同一 Debian 源码包 openssl 3.0.13-0ubuntu3.18 的 已识别二进制包 libssl3t64 共享许可证集合。"
     },
     {
-      "component": "pkg:deb/ubuntu/p11-kit-modules@0.26.2-2?arch=arm64&distro=ubuntu-26.04",
+      "component": "pkg:deb/ubuntu/p11-kit-modules@0.25.3-4ubuntu2.2?arch=arm64&distro=ubuntu-24.04",
       "source": "trivy-same-source",
       "licenses": [
         "Apache-2.0",
@@ -494,9 +471,10 @@
         "X11",
         "GPL-2.0-or-later WITH Autoconf-data-exception",
         "GPL-3.0-or-later WITH Autoconf-data-exception",
+        "customFSFUL",
         "customFSFULLRWD"
       ],
-      "evidence": "与同一 Debian 源码包 p11-kit 0.26.2-2 的 已识别二进制包 libp11-kit0, p11-kit 共享许可证集合。"
+      "evidence": "与同一 Debian 源码包 p11-kit 0.25.3-4ubuntu2.2 的 已识别二进制包 libp11-kit0, p11-kit 共享许可证集合。"
     },
     {
       "component": "pkg:generic/eclipse-temurin-jre@25.0.5.1%2B2-LTS?arch=aarch64",
@@ -517,9 +495,9 @@
       }
     ],
     "rootApplicationJar": {
-      "component": "io.github.hh112ux:ai-capability-platform:0.1.0-SNAPSHOT",
-      "sha1": "5d39545d529a66920370c81095ea19f201ff57a9",
-      "sha256": "18fe3720e7e87b84224809985e33d9a0f7692aaad224ce9400d3ae7b5de6a6f4"
+      "component": "io.github.hh112ux:ai-capability-platform:0.3.0",
+      "sha1": "ed6cdeed05748e89bfbe998130cc504f01a3ed6f",
+      "sha256": "0d79dff810d898b813b3afd5a63933347c8f7c08bd5ead5c4eb8eba2835e07e5"
     },
     "licenseDifferencesBetweenTrivyAndMavenInventory": [
       {
@@ -556,100 +534,15 @@
     ]
   },
   "limitations": [
-    "本次仅执行许可证与成分发现，未执行漏洞扫描，不得据此声明镜像无已知漏洞。",
+    "本脚本仅执行许可证与成分发现；漏洞扫描结果单独记录在 vulnerabilities.json 与发布工程说明中。",
     "Trivy 结果来自包元数据、归档内容和许可证文本识别，不替代针对具体分发方式的法律意见。",
-    "基础镜像标签未固定为 registry digest；本证明绑定本次构建产物的本地 image ID、SHA-256 与层摘要。",
-    "Pebble 二进制和 11 个 Go 模块缺少镜像内可核验许可证，对外分发前必须完成上游复核。"
+    "Dockerfile 固定基础镜像输入摘要，并在运行阶段安装构建时可用的 Ubuntu 24.04 更新；正式发布仍需记录最终提交、构建输入摘要、包版本与签发的镜像摘要。",
+    "当前 Ubuntu 24.04 基础镜像不含 Pebble 与 Go 模块。若组件数、基础镜像或未识别二进制发生变化，生成器会失败并要求重新审阅。"
   ],
-  "reviewItems": [
-    {
-      "component": "pkg:golang/github.com/canonical/go-flags@v0.0.0-20230403090104-105d09a091b8",
-      "componentClass": "go-module",
-      "status": "unknown-license",
-      "reason": "镜像中该制品由未受 dpkg 管理的 Go 二进制或其内嵌模块组成，Trivy 与镜像内文件未提供可核验的许可证元数据。",
-      "nextAction": "对外分发前按精确版本核对上游许可证、版权文件和通知义务。"
-    },
-    {
-      "component": "pkg:golang/github.com/canonical/pebble@v1.33.3-0.20261021134116-aa4f38dbfabd",
-      "componentClass": "go-module",
-      "status": "unknown-license",
-      "reason": "镜像中该制品由未受 dpkg 管理的 Go 二进制或其内嵌模块组成，Trivy 与镜像内文件未提供可核验的许可证元数据。",
-      "nextAction": "对外分发前按精确版本核对上游许可证、版权文件和通知义务。"
-    },
-    {
-      "component": "pkg:golang/github.com/canonical/x-go@v0.0.0-20230522092633-7947a7587f5b",
-      "componentClass": "go-module",
-      "status": "unknown-license",
-      "reason": "镜像中该制品由未受 dpkg 管理的 Go 二进制或其内嵌模块组成，Trivy 与镜像内文件未提供可核验的许可证元数据。",
-      "nextAction": "对外分发前按精确版本核对上游许可证、版权文件和通知义务。"
-    },
-    {
-      "component": "pkg:golang/github.com/gehirninc/crypt@v0.0.0-20230320061759-8cc1b52080c5",
-      "componentClass": "go-module",
-      "status": "unknown-license",
-      "reason": "镜像中该制品由未受 dpkg 管理的 Go 二进制或其内嵌模块组成，Trivy 与镜像内文件未提供可核验的许可证元数据。",
-      "nextAction": "对外分发前按精确版本核对上游许可证、版权文件和通知义务。"
-    },
-    {
-      "component": "pkg:golang/github.com/gorilla/websocket@v1.5.3",
-      "componentClass": "go-module",
-      "status": "unknown-license",
-      "reason": "镜像中该制品由未受 dpkg 管理的 Go 二进制或其内嵌模块组成，Trivy 与镜像内文件未提供可核验的许可证元数据。",
-      "nextAction": "对外分发前按精确版本核对上游许可证、版权文件和通知义务。"
-    },
-    {
-      "component": "pkg:golang/golang.org/x/sys@v0.48.0",
-      "componentClass": "go-module",
-      "status": "unknown-license",
-      "reason": "镜像中该制品由未受 dpkg 管理的 Go 二进制或其内嵌模块组成，Trivy 与镜像内文件未提供可核验的许可证元数据。",
-      "nextAction": "对外分发前按精确版本核对上游许可证、版权文件和通知义务。"
-    },
-    {
-      "component": "pkg:golang/golang.org/x/term@v0.46.0",
-      "componentClass": "go-module",
-      "status": "unknown-license",
-      "reason": "镜像中该制品由未受 dpkg 管理的 Go 二进制或其内嵌模块组成，Trivy 与镜像内文件未提供可核验的许可证元数据。",
-      "nextAction": "对外分发前按精确版本核对上游许可证、版权文件和通知义务。"
-    },
-    {
-      "component": "pkg:golang/gopkg.in/tomb.v2@v2.0.0-20161208151619-d5d1b5820637",
-      "componentClass": "go-module",
-      "status": "unknown-license",
-      "reason": "镜像中该制品由未受 dpkg 管理的 Go 二进制或其内嵌模块组成，Trivy 与镜像内文件未提供可核验的许可证元数据。",
-      "nextAction": "对外分发前按精确版本核对上游许可证、版权文件和通知义务。"
-    },
-    {
-      "component": "pkg:golang/gopkg.in/yaml.v2@v2.4.0",
-      "componentClass": "go-module",
-      "status": "unknown-license",
-      "reason": "镜像中该制品由未受 dpkg 管理的 Go 二进制或其内嵌模块组成，Trivy 与镜像内文件未提供可核验的许可证元数据。",
-      "nextAction": "对外分发前按精确版本核对上游许可证、版权文件和通知义务。"
-    },
-    {
-      "component": "pkg:golang/gopkg.in/yaml.v3@v3.0.1",
-      "componentClass": "go-module",
-      "status": "unknown-license",
-      "reason": "镜像中该制品由未受 dpkg 管理的 Go 二进制或其内嵌模块组成，Trivy 与镜像内文件未提供可核验的许可证元数据。",
-      "nextAction": "对外分发前按精确版本核对上游许可证、版权文件和通知义务。"
-    },
-    {
-      "component": "pkg:golang/stdlib@v1.27.3",
-      "componentClass": "go-module",
-      "status": "unknown-license",
-      "reason": "镜像中该制品由未受 dpkg 管理的 Go 二进制或其内嵌模块组成，Trivy 与镜像内文件未提供可核验的许可证元数据。",
-      "nextAction": "对外分发前按精确版本核对上游许可证、版权文件和通知义务。"
-    },
-    {
-      "component": "platform:image:binary:usr-bin-pebble",
-      "componentClass": "unmanaged-binary",
-      "status": "unknown-license",
-      "reason": "镜像中该制品由未受 dpkg 管理的 Go 二进制或其内嵌模块组成，Trivy 与镜像内文件未提供可核验的许可证元数据。",
-      "nextAction": "对外分发前按精确版本核对上游许可证、版权文件和通知义务。"
-    }
-  ],
+  "reviewItems": [],
   "components": [
     {
-      "bomRef": "pkg:deb/ubuntu/adduser@3.153ubuntu1?arch=all&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/adduser@3.137ubuntu1?arch=all&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "adduser",
@@ -659,11 +552,11 @@
         "GPL-2.0-only",
         "GPL-2.0-or-later"
       ],
-      "version": "3.153ubuntu1",
-      "purl": "pkg:deb/ubuntu/adduser@3.153ubuntu1?arch=all&distro=ubuntu-26.04"
+      "version": "3.137ubuntu1",
+      "purl": "pkg:deb/ubuntu/adduser@3.137ubuntu1?arch=all&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/apt@3.2.1ubuntu0.1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/apt@2.8.4ubuntu0.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "apt",
@@ -673,28 +566,26 @@
         "BSD-3-Clause",
         "GPL-2.0-only",
         "GPL-2.0-or-later",
-        "MIT",
-        "curl"
+        "MIT"
       ],
-      "version": "3.2.1ubuntu0.1",
-      "purl": "pkg:deb/ubuntu/apt@3.2.1ubuntu0.1?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.8.4ubuntu0.1",
+      "purl": "pkg:deb/ubuntu/apt@2.8.4ubuntu0.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/base-files@14ubuntu6.3?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/base-files@13ubuntu10.5?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "base-files",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "GPL-2.0-or-later",
-        "verbatim"
+        "GPL-2.0-or-later"
       ],
-      "version": "14ubuntu6.3",
-      "purl": "pkg:deb/ubuntu/base-files@14ubuntu6.3?arch=arm64&distro=ubuntu-26.04"
+      "version": "13ubuntu10.5",
+      "purl": "pkg:deb/ubuntu/base-files@13ubuntu10.5?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/base-passwd@3.6.8?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/base-passwd@3.6.3build1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "base-passwd",
@@ -704,11 +595,11 @@
         "GPL-2.0-only",
         "public-domain"
       ],
-      "version": "3.6.8",
-      "purl": "pkg:deb/ubuntu/base-passwd@3.6.8?arch=arm64&distro=ubuntu-26.04"
+      "version": "3.6.3build1",
+      "purl": "pkg:deb/ubuntu/base-passwd@3.6.3build1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/bash@5.3-2ubuntu1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/bash@5.2.21-2ubuntu4?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "bash",
@@ -727,18 +618,17 @@
         "MIT",
         "permissive"
       ],
-      "version": "5.3-2ubuntu1",
-      "purl": "pkg:deb/ubuntu/bash@5.3-2ubuntu1?arch=arm64&distro=ubuntu-26.04"
+      "version": "5.2.21-2ubuntu4",
+      "purl": "pkg:deb/ubuntu/bash@5.2.21-2ubuntu4?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/bsdutils@2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04&epoch=1",
+      "bomRef": "pkg:deb/ubuntu/bsdutils@2.39.3-9ubuntu6.7?arch=arm64&distro=ubuntu-24.04&epoch=1",
       "type": "library",
       "componentClass": "os-package",
       "name": "bsdutils",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "BSD-2-Clause",
         "BSD-3-Clause",
         "BSD-4-Clause",
         "BSLA",
@@ -746,7 +636,6 @@
         "GPL-2.0-or-later",
         "GPL-3.0-only",
         "GPL-3.0-or-later",
-        "ISC",
         "LGPL-2.0-only",
         "LGPL-2.0-or-later",
         "LGPL-2.1-only",
@@ -756,11 +645,11 @@
         "MIT",
         "public-domain"
       ],
-      "version": "1:2.41.3-3ubuntu2.2",
-      "purl": "pkg:deb/ubuntu/bsdutils@2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04&epoch=1"
+      "version": "1:2.39.3-9ubuntu6.7",
+      "purl": "pkg:deb/ubuntu/bsdutils@2.39.3-9ubuntu6.7?arch=arm64&distro=ubuntu-24.04&epoch=1"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/ca-certificates@20261130ubuntu0.26.04.1?arch=all&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/ca-certificates@20261130ubuntu0.24.04.1?arch=all&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "ca-certificates",
@@ -771,37 +660,30 @@
         "GPL-2.0-or-later",
         "MPL-2.0"
       ],
-      "version": "20261130ubuntu0.26.04.1",
-      "purl": "pkg:deb/ubuntu/ca-certificates@20261130ubuntu0.26.04.1?arch=all&distro=ubuntu-26.04"
+      "version": "20261130ubuntu0.24.04.1",
+      "purl": "pkg:deb/ubuntu/ca-certificates@20261130ubuntu0.24.04.1?arch=all&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/coreutils-from-uutils@0.0.0~ubuntu25?arch=all&distro=ubuntu-26.04",
-      "type": "library",
-      "componentClass": "os-package",
-      "name": "coreutils-from-uutils",
-      "licenseStatus": "declared",
-      "licenseSource": "trivy",
-      "licenses": [
-        "GPL-3.0-only"
-      ],
-      "version": "0.0.0~ubuntu25",
-      "purl": "pkg:deb/ubuntu/coreutils-from-uutils@0.0.0~ubuntu25?arch=all&distro=ubuntu-26.04"
-    },
-    {
-      "bomRef": "pkg:deb/ubuntu/coreutils@9.5-1ubuntu2%2B0.0.0~ubuntu25?arch=all&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/coreutils@9.4-3ubuntu6.3?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "coreutils",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "GPL-3.0-only"
+        "BSD-4-Clause-UC",
+        "FSFULLR",
+        "GFDL-1.3-no-invariants-only",
+        "GFDL-1.3-only",
+        "GPL-3.0-only",
+        "GPL-3.0-or-later",
+        "ISC"
       ],
-      "version": "9.5-1ubuntu2+0.0.0~ubuntu25",
-      "purl": "pkg:deb/ubuntu/coreutils@9.5-1ubuntu2%2B0.0.0~ubuntu25?arch=all&distro=ubuntu-26.04"
+      "version": "9.4-3ubuntu6.3",
+      "purl": "pkg:deb/ubuntu/coreutils@9.4-3ubuntu6.3?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/dash@0.5.12-12ubuntu3?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/dash@0.5.12-6ubuntu5?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "dash",
@@ -813,11 +695,11 @@
         "GPL-2.0-or-later",
         "public-domain"
       ],
-      "version": "0.5.12-12ubuntu3",
-      "purl": "pkg:deb/ubuntu/dash@0.5.12-12ubuntu3?arch=arm64&distro=ubuntu-26.04"
+      "version": "0.5.12-6ubuntu5",
+      "purl": "pkg:deb/ubuntu/dash@0.5.12-6ubuntu5?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/debconf@1.5.92?arch=all&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/debconf@1.5.86ubuntu1?arch=all&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "debconf",
@@ -826,11 +708,11 @@
       "licenses": [
         "BSD-2-Clause"
       ],
-      "version": "1.5.92",
-      "purl": "pkg:deb/ubuntu/debconf@1.5.92?arch=all&distro=ubuntu-26.04"
+      "version": "1.5.86ubuntu1",
+      "purl": "pkg:deb/ubuntu/debconf@1.5.86ubuntu1?arch=all&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/debianutils@5.23.2build1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/debianutils@5.17build1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "debianutils",
@@ -842,11 +724,11 @@
         "SMAIL-GPL",
         "public-domain"
       ],
-      "version": "5.23.2build1",
-      "purl": "pkg:deb/ubuntu/debianutils@5.23.2build1?arch=arm64&distro=ubuntu-26.04"
+      "version": "5.17build1",
+      "purl": "pkg:deb/ubuntu/debianutils@5.17build1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/diffutils@3.12-1ubuntu0.1?arch=arm64&distro=ubuntu-26.04&epoch=1",
+      "bomRef": "pkg:deb/ubuntu/diffutils@3.10-1ubuntu0.1?arch=arm64&distro=ubuntu-24.04&epoch=1",
       "type": "library",
       "componentClass": "os-package",
       "name": "diffutils",
@@ -872,11 +754,11 @@
         "X11",
         "public-domain"
       ],
-      "version": "1:3.12-1ubuntu0.1",
-      "purl": "pkg:deb/ubuntu/diffutils@3.12-1ubuntu0.1?arch=arm64&distro=ubuntu-26.04&epoch=1"
+      "version": "1:3.10-1ubuntu0.1",
+      "purl": "pkg:deb/ubuntu/diffutils@3.10-1ubuntu0.1?arch=arm64&distro=ubuntu-24.04&epoch=1"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/dpkg@1.23.7ubuntu1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/dpkg@1.22.6ubuntu6.7?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "dpkg",
@@ -887,22 +769,19 @@
         "GPL-2.0-or-later",
         "public-domain-s-s-d"
       ],
-      "version": "1.23.7ubuntu1",
-      "purl": "pkg:deb/ubuntu/dpkg@1.23.7ubuntu1?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.22.6ubuntu6.7",
+      "purl": "pkg:deb/ubuntu/dpkg@1.22.6ubuntu6.7?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/e2fsprogs@1.47.2-3ubuntu4?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/e2fsprogs@1.47.0-2.4~exp1ubuntu4.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "e2fsprogs",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "0BSD",
         "Apache-2.0",
         "BSD-3-Clause",
-        "BSD-3-Clause-Variant",
-        "BSD-4-Clause-CMU",
         "GPL-2.0-only",
         "GPL-2.0-or-later",
         "GPL-2.0-or-later WITH Texinfo-exception",
@@ -910,14 +789,13 @@
         "Kazlib",
         "LGPL-2.0-only",
         "Latex2e",
-        "MIT",
         "MIT-US-export"
       ],
-      "version": "1.47.2-3ubuntu4",
-      "purl": "pkg:deb/ubuntu/e2fsprogs@1.47.2-3ubuntu4?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.47.0-2.4~exp1ubuntu4.1",
+      "purl": "pkg:deb/ubuntu/e2fsprogs@1.47.0-2.4~exp1ubuntu4.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/findutils@4.10.0-3build2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/findutils@4.9.0-5build1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "findutils",
@@ -925,6 +803,7 @@
       "licenseSource": "trivy",
       "licenses": [
         "BSD-3-Clause",
+        "BSD-3-clause-and-or-GPL-3+",
         "FSFAP",
         "FSFULLR",
         "GFDL-1.3-no-invariants-or-later",
@@ -938,6 +817,7 @@
         "GPL-3.0-or-later WITH Autoconf-data-exception",
         "GPL-3.0-or-later WITH Bison-2.2-exception",
         "ISC",
+        "ISC-and-or-LGPL-2.1+",
         "LGPL-2.0-only",
         "LGPL-2.0-or-later",
         "LGPL-2.1-only",
@@ -947,11 +827,11 @@
         "X11",
         "public-domain"
       ],
-      "version": "4.10.0-3build2",
-      "purl": "pkg:deb/ubuntu/findutils@4.10.0-3build2?arch=arm64&distro=ubuntu-26.04"
+      "version": "4.9.0-5build1",
+      "purl": "pkg:deb/ubuntu/findutils@4.9.0-5build1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/fontconfig-config@2.17.1-3ubuntu1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/fontconfig-config@2.15.0-1.1ubuntu2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "fontconfig-config",
@@ -960,11 +840,11 @@
       "licenses": [
         "HPND-sell-variant"
       ],
-      "version": "2.17.1-3ubuntu1",
-      "purl": "pkg:deb/ubuntu/fontconfig-config@2.17.1-3ubuntu1?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.15.0-1.1ubuntu2",
+      "purl": "pkg:deb/ubuntu/fontconfig-config@2.15.0-1.1ubuntu2?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/fontconfig@2.17.1-3ubuntu1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/fontconfig@2.15.0-1.1ubuntu2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "fontconfig",
@@ -973,11 +853,11 @@
       "licenses": [
         "HPND-sell-variant"
       ],
-      "version": "2.17.1-3ubuntu1",
-      "purl": "pkg:deb/ubuntu/fontconfig@2.17.1-3ubuntu1?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.15.0-1.1ubuntu2",
+      "purl": "pkg:deb/ubuntu/fontconfig@2.15.0-1.1ubuntu2?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/fonts-dejavu-core@2.37-8build1?arch=all&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/fonts-dejavu-core@2.37-8?arch=all&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "fonts-dejavu-core",
@@ -988,11 +868,11 @@
         "GPL-2.0-only",
         "GPL-2.0-or-later"
       ],
-      "version": "2.37-8build1",
-      "purl": "pkg:deb/ubuntu/fonts-dejavu-core@2.37-8build1?arch=all&distro=ubuntu-26.04"
+      "version": "2.37-8",
+      "purl": "pkg:deb/ubuntu/fonts-dejavu-core@2.37-8?arch=all&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/fonts-dejavu-mono@2.37-8build1?arch=all&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/fonts-dejavu-mono@2.37-8?arch=all&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "fonts-dejavu-mono",
@@ -1003,48 +883,28 @@
         "GPL-2.0-only",
         "GPL-2.0-or-later"
       ],
-      "version": "2.37-8build1",
-      "purl": "pkg:deb/ubuntu/fonts-dejavu-mono@2.37-8build1?arch=all&distro=ubuntu-26.04"
+      "version": "2.37-8",
+      "purl": "pkg:deb/ubuntu/fonts-dejavu-mono@2.37-8?arch=all&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/gcc-16-base@16-20260322-1ubuntu1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/gcc-14-base@14.2.0-4ubuntu2~24.04.2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
-      "name": "gcc-16-base",
+      "name": "gcc-14-base",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "Apache-2.0",
         "Artistic-2.0",
         "GFDL-1.2-only",
         "GPL-2.0-or-later",
         "GPL-3.0-only",
         "LGPL-2.0-or-later"
       ],
-      "version": "16-20260322-1ubuntu1",
-      "purl": "pkg:deb/ubuntu/gcc-16-base@16-20260322-1ubuntu1?arch=arm64&distro=ubuntu-26.04"
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "purl": "pkg:deb/ubuntu/gcc-14-base@14.2.0-4ubuntu2~24.04.2?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/gnu-coreutils@9.7-3ubuntu2.1?arch=arm64&distro=ubuntu-26.04",
-      "type": "library",
-      "componentClass": "os-package",
-      "name": "gnu-coreutils",
-      "licenseStatus": "declared",
-      "licenseSource": "trivy",
-      "licenses": [
-        "BSD-4-Clause-UC",
-        "FSFULLR",
-        "GFDL-1.3-no-invariants-only",
-        "GFDL-1.3-only",
-        "GPL-3.0-only",
-        "GPL-3.0-or-later",
-        "ISC"
-      ],
-      "version": "9.7-3ubuntu2.1",
-      "purl": "pkg:deb/ubuntu/gnu-coreutils@9.7-3ubuntu2.1?arch=arm64&distro=ubuntu-26.04"
-    },
-    {
-      "bomRef": "pkg:deb/ubuntu/gpgv@2.4.8-4ubuntu3.1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/gpgv@2.4.4-2ubuntu17.7?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "gpgv",
@@ -1066,43 +926,25 @@
         "TinySCHEME",
         "permissive"
       ],
-      "version": "2.4.8-4ubuntu3.1",
-      "purl": "pkg:deb/ubuntu/gpgv@2.4.8-4ubuntu3.1?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.4.4-2ubuntu17.7",
+      "purl": "pkg:deb/ubuntu/gpgv@2.4.4-2ubuntu17.7?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/grep@3.12-1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/grep@3.11-4build1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "grep",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "BSD-3-Clause",
-        "FSFAP",
-        "FSFUL",
-        "FSFULLR",
-        "FSFULLR-and-or-GPL-and-or-LGPL",
-        "GFDL-1.3-only",
-        "GFDL-1.3-or-later",
-        "GPL-2.0-only",
-        "GPL-2.0-or-later",
         "GPL-3.0-only",
-        "GPL-3.0-or-later",
-        "ISC",
-        "LGPL-2.0-only",
-        "LGPL-2.0-or-later",
-        "LGPL-2.1-only",
-        "LGPL-2.1-or-later",
-        "LGPL-3.0-only",
-        "LGPL-3.0-or-later",
-        "X11",
-        "public-domain"
+        "GPL-3.0-or-later"
       ],
-      "version": "3.12-1",
-      "purl": "pkg:deb/ubuntu/grep@3.12-1?arch=arm64&distro=ubuntu-26.04"
+      "version": "3.11-4build1",
+      "purl": "pkg:deb/ubuntu/grep@3.11-4build1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/gzip@1.14-1~exp2ubuntu1.1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/gzip@1.12-1ubuntu3.2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "gzip",
@@ -1111,15 +953,15 @@
       "licenses": [
         "FSF-manpages",
         "GFDL-1.3--no-invariant",
-        "GFDL-1.3-only",
+        "GFDL-3",
         "GPL-3.0-only",
         "GPL-3.0-or-later"
       ],
-      "version": "1.14-1~exp2ubuntu1.1",
-      "purl": "pkg:deb/ubuntu/gzip@1.14-1~exp2ubuntu1.1?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.12-1ubuntu3.2",
+      "purl": "pkg:deb/ubuntu/gzip@1.12-1ubuntu3.2?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/hostname@3.25build1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/hostname@3.23%2Bnmu2ubuntu2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "hostname",
@@ -1128,11 +970,11 @@
       "licenses": [
         "GPL-2.0-only"
       ],
-      "version": "3.25build1",
-      "purl": "pkg:deb/ubuntu/hostname@3.25build1?arch=arm64&distro=ubuntu-26.04"
+      "version": "3.23+nmu2ubuntu2",
+      "purl": "pkg:deb/ubuntu/hostname@3.23%2Bnmu2ubuntu2?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/init-system-helpers@1.69?arch=all&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/init-system-helpers@1.66ubuntu1?arch=all&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "init-system-helpers",
@@ -1143,11 +985,11 @@
         "GPL-2.0-only",
         "GPL-2.0-or-later"
       ],
-      "version": "1.69",
-      "purl": "pkg:deb/ubuntu/init-system-helpers@1.69?arch=all&distro=ubuntu-26.04"
+      "version": "1.66ubuntu1",
+      "purl": "pkg:deb/ubuntu/init-system-helpers@1.66ubuntu1?arch=all&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libacl1@2.3.2-2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libacl1@2.3.2-1build1.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libacl1",
@@ -1159,28 +1001,50 @@
         "LGPL-2.0-or-later",
         "LGPL-2.1-only"
       ],
-      "version": "2.3.2-2",
-      "purl": "pkg:deb/ubuntu/libacl1@2.3.2-2?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.3.2-1build1.1",
+      "purl": "pkg:deb/ubuntu/libacl1@2.3.2-1build1.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libapt-pkg7.0@3.2.1ubuntu0.1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libapt-pkg6.0t64@2.8.4ubuntu0.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
-      "name": "libapt-pkg7.0",
+      "name": "libapt-pkg6.0t64",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
         "BSD-3-Clause",
         "GPL-2.0-only",
         "GPL-2.0-or-later",
-        "MIT",
-        "curl"
+        "MIT"
       ],
-      "version": "3.2.1ubuntu0.1",
-      "purl": "pkg:deb/ubuntu/libapt-pkg7.0@3.2.1ubuntu0.1?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.8.4ubuntu0.1",
+      "purl": "pkg:deb/ubuntu/libapt-pkg6.0t64@2.8.4ubuntu0.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libattr1@2.5.2-4ubuntu0.1?arch=arm64&distro=ubuntu-26.04&epoch=1",
+      "bomRef": "pkg:deb/ubuntu/libassuan0@2.5.6-1build1?arch=arm64&distro=ubuntu-24.04",
+      "type": "library",
+      "componentClass": "os-package",
+      "name": "libassuan0",
+      "licenseStatus": "declared",
+      "licenseSource": "trivy",
+      "licenses": [
+        "GAP",
+        "GAP-FSF",
+        "GPL-2.0-only",
+        "GPL-2.0-or-later",
+        "GPL-2.0-or-later WITH libtool-exception",
+        "GPL-3.0-only",
+        "GPL-3.0-or-later",
+        "LGPL-2.1-only",
+        "LGPL-2.1-or-later",
+        "LGPL-3.0-only",
+        "LGPL-3.0-or-later"
+      ],
+      "version": "2.5.6-1build1",
+      "purl": "pkg:deb/ubuntu/libassuan0@2.5.6-1build1?arch=arm64&distro=ubuntu-24.04"
+    },
+    {
+      "bomRef": "pkg:deb/ubuntu/libattr1@2.5.2-1ubuntu0.1?arch=arm64&distro=ubuntu-24.04&epoch=1",
       "type": "library",
       "componentClass": "os-package",
       "name": "libattr1",
@@ -1192,46 +1056,47 @@
         "LGPL-2.0-or-later",
         "LGPL-2.1-only"
       ],
-      "version": "1:2.5.2-4ubuntu0.1",
-      "purl": "pkg:deb/ubuntu/libattr1@2.5.2-4ubuntu0.1?arch=arm64&distro=ubuntu-26.04&epoch=1"
+      "version": "1:2.5.2-1ubuntu0.1",
+      "purl": "pkg:deb/ubuntu/libattr1@2.5.2-1ubuntu0.1?arch=arm64&distro=ubuntu-24.04&epoch=1"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libaudit-common@4.1.2-1ubuntu0.1?arch=all&distro=ubuntu-26.04&epoch=1",
+      "bomRef": "pkg:deb/ubuntu/libaudit-common@3.1.2-2.1ubuntu0.1?arch=all&distro=ubuntu-24.04&epoch=1",
       "type": "library",
       "componentClass": "os-package",
       "name": "libaudit-common",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
+        "GPL-1.0-only",
         "GPL-2.0-only",
         "LGPL-2.1-only"
       ],
-      "version": "1:4.1.2-1ubuntu0.1",
-      "purl": "pkg:deb/ubuntu/libaudit-common@4.1.2-1ubuntu0.1?arch=all&distro=ubuntu-26.04&epoch=1"
+      "version": "1:3.1.2-2.1ubuntu0.1",
+      "purl": "pkg:deb/ubuntu/libaudit-common@3.1.2-2.1ubuntu0.1?arch=all&distro=ubuntu-24.04&epoch=1"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libaudit1@4.1.2-1ubuntu0.1?arch=arm64&distro=ubuntu-26.04&epoch=1",
+      "bomRef": "pkg:deb/ubuntu/libaudit1@3.1.2-2.1ubuntu0.1?arch=arm64&distro=ubuntu-24.04&epoch=1",
       "type": "library",
       "componentClass": "os-package",
       "name": "libaudit1",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
+        "GPL-1.0-only",
         "GPL-2.0-only",
         "LGPL-2.1-only"
       ],
-      "version": "1:4.1.2-1ubuntu0.1",
-      "purl": "pkg:deb/ubuntu/libaudit1@4.1.2-1ubuntu0.1?arch=arm64&distro=ubuntu-26.04&epoch=1"
+      "version": "1:3.1.2-2.1ubuntu0.1",
+      "purl": "pkg:deb/ubuntu/libaudit1@3.1.2-2.1ubuntu0.1?arch=arm64&distro=ubuntu-24.04&epoch=1"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libblkid1@2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libblkid1@2.39.3-9ubuntu6.7?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libblkid1",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "BSD-2-Clause",
         "BSD-3-Clause",
         "BSD-4-Clause",
         "BSLA",
@@ -1239,7 +1104,6 @@
         "GPL-2.0-or-later",
         "GPL-3.0-only",
         "GPL-3.0-or-later",
-        "ISC",
         "LGPL-2.0-only",
         "LGPL-2.0-or-later",
         "LGPL-2.1-only",
@@ -1249,11 +1113,11 @@
         "MIT",
         "public-domain"
       ],
-      "version": "2.41.3-3ubuntu2.2",
-      "purl": "pkg:deb/ubuntu/libblkid1@2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.39.3-9ubuntu6.7",
+      "purl": "pkg:deb/ubuntu/libblkid1@2.39.3-9ubuntu6.7?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libbrotli1@1.2.0-3ubuntu0.1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libbrotli1@1.1.0-2ubuntu0.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libbrotli1",
@@ -1262,37 +1126,11 @@
       "licenses": [
         "MIT"
       ],
-      "version": "1.2.0-3ubuntu0.1",
-      "purl": "pkg:deb/ubuntu/libbrotli1@1.2.0-3ubuntu0.1?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.1.0-2ubuntu0.1",
+      "purl": "pkg:deb/ubuntu/libbrotli1@1.1.0-2ubuntu0.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libbsd0@0.12.2-2build2?arch=arm64&distro=ubuntu-26.04",
-      "type": "library",
-      "componentClass": "os-package",
-      "name": "libbsd0",
-      "licenseStatus": "declared",
-      "licenseSource": "trivy",
-      "licenses": [
-        "BSD-2-Clause",
-        "BSD-2-Clause-NetBSD",
-        "BSD-2-clause-author",
-        "BSD-2-clause-verbatim",
-        "BSD-3-Clause",
-        "BSD-3-clause-John-Birrell",
-        "BSD-3-clause-Regents",
-        "BSD-3-clause-author",
-        "BSD-5-clause-Peter-Wemm",
-        "Beerware",
-        "ISC",
-        "ISC-Original",
-        "MIT",
-        "public-domain"
-      ],
-      "version": "0.12.2-2build2",
-      "purl": "pkg:deb/ubuntu/libbsd0@0.12.2-2build2?arch=arm64&distro=ubuntu-26.04"
-    },
-    {
-      "bomRef": "pkg:deb/ubuntu/libbz2-1.0@1.0.8-6ubuntu0.1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libbz2-1.0@1.0.8-5.1ubuntu0.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libbz2-1.0",
@@ -1302,146 +1140,41 @@
         "BSD-3-Clause",
         "GPL-2.0-only"
       ],
-      "version": "1.0.8-6ubuntu0.1",
-      "purl": "pkg:deb/ubuntu/libbz2-1.0@1.0.8-6ubuntu0.1?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.0.8-5.1ubuntu0.1",
+      "purl": "pkg:deb/ubuntu/libbz2-1.0@1.0.8-5.1ubuntu0.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libc-bin@2.43-2ubuntu2.7?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libc-bin@2.39-0ubuntu8.13?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libc-bin",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "BSD-2-Clause",
-        "BSD-3-clause-Berkeley",
-        "BSD-3-clause-Carnegie",
-        "BSD-3-clause-Oracle",
-        "BSD-3-clause-WIDE",
-        "BSD-like-Spencer",
-        "BSL-1.0",
-        "CORE-MATH",
-        "Carnegie",
-        "DEC",
-        "FSFAP",
         "GFDL-1.3-only",
         "GPL-2.0-only",
-        "GPL-2.0-or-later",
-        "GPL-2.0-or-later WITH link-exception",
-        "GPL-3.0-only",
-        "GPL-3.0-or-later",
-        "IBM",
-        "ISC",
-        "Inner-Net",
-        "LGPL-2.0-only",
-        "LGPL-2.0-or-later",
-        "LGPL-2.1-only",
-        "LGPL-2.1-or-later",
-        "LGPL-2.1-or-later WITH link-exception",
-        "LGPL-3.0-only",
-        "LGPL-3.0-or-later",
-        "MIT-like-Lord",
-        "PCRE",
-        "SunPro",
-        "Unicode-DFS-2016",
-        "Univ-Coimbra",
-        "public-domain"
+        "LGPL-2.1-only"
       ],
-      "version": "2.43-2ubuntu2.7",
-      "purl": "pkg:deb/ubuntu/libc-bin@2.43-2ubuntu2.7?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.39-0ubuntu8.13",
+      "purl": "pkg:deb/ubuntu/libc-bin@2.39-0ubuntu8.13?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libc-gconv-modules-extra@2.43-2ubuntu2.7?arch=arm64&distro=ubuntu-26.04",
-      "type": "library",
-      "componentClass": "os-package",
-      "name": "libc-gconv-modules-extra",
-      "licenseStatus": "declared",
-      "licenseSource": "trivy",
-      "licenses": [
-        "BSD-2-Clause",
-        "BSD-3-clause-Berkeley",
-        "BSD-3-clause-Carnegie",
-        "BSD-3-clause-Oracle",
-        "BSD-3-clause-WIDE",
-        "BSD-like-Spencer",
-        "BSL-1.0",
-        "CORE-MATH",
-        "Carnegie",
-        "DEC",
-        "FSFAP",
-        "GFDL-1.3-only",
-        "GPL-2.0-only",
-        "GPL-2.0-or-later",
-        "GPL-2.0-or-later WITH link-exception",
-        "GPL-3.0-only",
-        "GPL-3.0-or-later",
-        "IBM",
-        "ISC",
-        "Inner-Net",
-        "LGPL-2.0-only",
-        "LGPL-2.0-or-later",
-        "LGPL-2.1-only",
-        "LGPL-2.1-or-later",
-        "LGPL-2.1-or-later WITH link-exception",
-        "LGPL-3.0-only",
-        "LGPL-3.0-or-later",
-        "MIT-like-Lord",
-        "PCRE",
-        "SunPro",
-        "Unicode-DFS-2016",
-        "Univ-Coimbra",
-        "public-domain"
-      ],
-      "version": "2.43-2ubuntu2.7",
-      "purl": "pkg:deb/ubuntu/libc-gconv-modules-extra@2.43-2ubuntu2.7?arch=arm64&distro=ubuntu-26.04"
-    },
-    {
-      "bomRef": "pkg:deb/ubuntu/libc6@2.43-2ubuntu2.7?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libc6@2.39-0ubuntu8.13?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libc6",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "BSD-2-Clause",
-        "BSD-3-clause-Berkeley",
-        "BSD-3-clause-Carnegie",
-        "BSD-3-clause-Oracle",
-        "BSD-3-clause-WIDE",
-        "BSD-like-Spencer",
-        "BSL-1.0",
-        "CORE-MATH",
-        "Carnegie",
-        "DEC",
-        "FSFAP",
         "GFDL-1.3-only",
         "GPL-2.0-only",
-        "GPL-2.0-or-later",
-        "GPL-2.0-or-later WITH link-exception",
-        "GPL-3.0-only",
-        "GPL-3.0-or-later",
-        "IBM",
-        "ISC",
-        "Inner-Net",
-        "LGPL-2.0-only",
-        "LGPL-2.0-or-later",
-        "LGPL-2.1-only",
-        "LGPL-2.1-or-later",
-        "LGPL-2.1-or-later WITH link-exception",
-        "LGPL-3.0-only",
-        "LGPL-3.0-or-later",
-        "MIT-like-Lord",
-        "PCRE",
-        "SunPro",
-        "Unicode-DFS-2016",
-        "Univ-Coimbra",
-        "public-domain"
+        "LGPL-2.1-only"
       ],
-      "version": "2.43-2ubuntu2.7",
-      "purl": "pkg:deb/ubuntu/libc6@2.43-2ubuntu2.7?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.39-0ubuntu8.13",
+      "purl": "pkg:deb/ubuntu/libc6@2.39-0ubuntu8.13?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libcap-ng0@0.8.5-4build5?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libcap-ng0@0.8.4-2build2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libcap-ng0",
@@ -1454,22 +1187,34 @@
         "LGPL-2.1-only",
         "LGPL-2.1-or-later"
       ],
-      "version": "0.8.5-4build5",
-      "purl": "pkg:deb/ubuntu/libcap-ng0@0.8.5-4build5?arch=arm64&distro=ubuntu-26.04"
+      "version": "0.8.4-2build2",
+      "purl": "pkg:deb/ubuntu/libcap-ng0@0.8.4-2build2?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libcom-err2@1.47.2-3ubuntu4?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libcap2@2.66-5ubuntu2.4?arch=arm64&distro=ubuntu-24.04&epoch=1",
+      "type": "library",
+      "componentClass": "os-package",
+      "name": "libcap2",
+      "licenseStatus": "declared",
+      "licenseSource": "trivy",
+      "licenses": [
+        "BSD-3-Clause",
+        "GPL-2.0-only",
+        "GPL-2.0-or-later"
+      ],
+      "version": "1:2.66-5ubuntu2.4",
+      "purl": "pkg:deb/ubuntu/libcap2@2.66-5ubuntu2.4?arch=arm64&distro=ubuntu-24.04&epoch=1"
+    },
+    {
+      "bomRef": "pkg:deb/ubuntu/libcom-err2@1.47.0-2.4~exp1ubuntu4.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libcom-err2",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "0BSD",
         "Apache-2.0",
         "BSD-3-Clause",
-        "BSD-3-Clause-Variant",
-        "BSD-4-Clause-CMU",
         "GPL-2.0-only",
         "GPL-2.0-or-later",
         "GPL-2.0-or-later WITH Texinfo-exception",
@@ -1477,14 +1222,13 @@
         "Kazlib",
         "LGPL-2.0-only",
         "Latex2e",
-        "MIT",
         "MIT-US-export"
       ],
-      "version": "1.47.2-3ubuntu4",
-      "purl": "pkg:deb/ubuntu/libcom-err2@1.47.2-3ubuntu4?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.47.0-2.4~exp1ubuntu4.1",
+      "purl": "pkg:deb/ubuntu/libcom-err2@1.47.0-2.4~exp1ubuntu4.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libcrypt1@4.5.1-1?arch=arm64&distro=ubuntu-26.04&epoch=1",
+      "bomRef": "pkg:deb/ubuntu/libcrypt1@4.4.36-4build1?arch=arm64&distro=ubuntu-24.04&epoch=1",
       "type": "library",
       "componentClass": "os-package",
       "name": "libcrypt1",
@@ -1493,12 +1237,12 @@
       "licenses": [
         "LGPL-2.1-or-later"
       ],
-      "version": "1:4.5.1-1",
-      "purl": "pkg:deb/ubuntu/libcrypt1@4.5.1-1?arch=arm64&distro=ubuntu-26.04&epoch=1",
+      "version": "1:4.4.36-4build1",
+      "purl": "pkg:deb/ubuntu/libcrypt1@4.4.36-4build1?arch=arm64&distro=ubuntu-24.04&epoch=1",
       "licenseEvidence": "/usr/share/doc/libcrypt1/copyright 声明 libxcrypt 整体采用 LGPL-2.1-or-later，并逐文件列出其他许可证；对外分发前仍需保留该版权文件及适用声明。"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libdb5.3t64@5.3.28%2Bdfsg2-10ubuntu1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libdb5.3t64@5.3.28%2Bdfsg2-7?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libdb5.3t64",
@@ -1517,11 +1261,11 @@
         "X11",
         "Zlib"
       ],
-      "version": "5.3.28+dfsg2-10ubuntu1",
-      "purl": "pkg:deb/ubuntu/libdb5.3t64@5.3.28%2Bdfsg2-10ubuntu1?arch=arm64&distro=ubuntu-26.04"
+      "version": "5.3.28+dfsg2-7",
+      "purl": "pkg:deb/ubuntu/libdb5.3t64@5.3.28%2Bdfsg2-7?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libdebconfclient0@0.280ubuntu1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libdebconfclient0@0.271ubuntu3?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libdebconfclient0",
@@ -1532,11 +1276,11 @@
         "GPL-2.0-only",
         "GPL-2.0-or-later"
       ],
-      "version": "0.280ubuntu1",
-      "purl": "pkg:deb/ubuntu/libdebconfclient0@0.280ubuntu1?arch=arm64&distro=ubuntu-26.04"
+      "version": "0.271ubuntu3",
+      "purl": "pkg:deb/ubuntu/libdebconfclient0@0.271ubuntu3?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libexpat1@2.7.4-1ubuntu0.4?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libexpat1@2.6.1-2ubuntu0.9?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libexpat1",
@@ -1545,22 +1289,19 @@
       "licenses": [
         "MIT"
       ],
-      "version": "2.7.4-1ubuntu0.4",
-      "purl": "pkg:deb/ubuntu/libexpat1@2.7.4-1ubuntu0.4?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.6.1-2ubuntu0.9",
+      "purl": "pkg:deb/ubuntu/libexpat1@2.6.1-2ubuntu0.9?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libext2fs2t64@1.47.2-3ubuntu4?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libext2fs2t64@1.47.0-2.4~exp1ubuntu4.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libext2fs2t64",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "0BSD",
         "Apache-2.0",
         "BSD-3-Clause",
-        "BSD-3-Clause-Variant",
-        "BSD-4-Clause-CMU",
         "GPL-2.0-only",
         "GPL-2.0-or-later",
         "GPL-2.0-or-later WITH Texinfo-exception",
@@ -1568,14 +1309,13 @@
         "Kazlib",
         "LGPL-2.0-only",
         "Latex2e",
-        "MIT",
         "MIT-US-export"
       ],
-      "version": "1.47.2-3ubuntu4",
-      "purl": "pkg:deb/ubuntu/libext2fs2t64@1.47.2-3ubuntu4?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.47.0-2.4~exp1ubuntu4.1",
+      "purl": "pkg:deb/ubuntu/libext2fs2t64@1.47.0-2.4~exp1ubuntu4.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libffi8@3.5.2-4?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libffi8@3.4.6-1build1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libffi8",
@@ -1590,11 +1330,11 @@
         "X11",
         "public-domain"
       ],
-      "version": "3.5.2-4",
-      "purl": "pkg:deb/ubuntu/libffi8@3.5.2-4?arch=arm64&distro=ubuntu-26.04"
+      "version": "3.4.6-1build1",
+      "purl": "pkg:deb/ubuntu/libffi8@3.4.6-1build1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libfontconfig1@2.17.1-3ubuntu1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libfontconfig1@2.15.0-1.1ubuntu2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libfontconfig1",
@@ -1603,11 +1343,11 @@
       "licenses": [
         "HPND-sell-variant"
       ],
-      "version": "2.17.1-3ubuntu1",
-      "purl": "pkg:deb/ubuntu/libfontconfig1@2.17.1-3ubuntu1?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.15.0-1.1ubuntu2",
+      "purl": "pkg:deb/ubuntu/libfontconfig1@2.15.0-1.1ubuntu2?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libfreetype6@2.14.2%2Bdfsg-1ubuntu0.2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libfreetype6@2.13.2%2Bdfsg-1ubuntu0.2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libfreetype6",
@@ -1629,11 +1369,11 @@
         "Public-Domain",
         "Zlib"
       ],
-      "version": "2.14.2+dfsg-1ubuntu0.2",
-      "purl": "pkg:deb/ubuntu/libfreetype6@2.14.2%2Bdfsg-1ubuntu0.2?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.13.2+dfsg-1ubuntu0.2",
+      "purl": "pkg:deb/ubuntu/libfreetype6@2.13.2%2Bdfsg-1ubuntu0.2?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libgcc-s1@16-20260322-1ubuntu1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libgcc-s1@14.2.0-4ubuntu2~24.04.2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libgcc-s1",
@@ -1642,12 +1382,12 @@
       "licenses": [
         "GPL-3.0-or-later WITH GCC-exception-3.1"
       ],
-      "version": "16-20260322-1ubuntu1",
-      "purl": "pkg:deb/ubuntu/libgcc-s1@16-20260322-1ubuntu1?arch=arm64&distro=ubuntu-26.04",
-      "licenseEvidence": "/usr/share/doc/gcc-16-base/copyright 明确 GCC 运行时库采用 GPL-3.0-or-later WITH GCC-exception-3.1。"
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "purl": "pkg:deb/ubuntu/libgcc-s1@14.2.0-4ubuntu2~24.04.2?arch=arm64&distro=ubuntu-24.04",
+      "licenseEvidence": "/usr/share/doc/libgcc-s1/copyright 明确 GCC 运行时库采用 GPL-3.0-or-later WITH GCC-exception-3.1。"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libgcrypt20@1.12.0-2ubuntu1.1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libgcrypt20@1.10.3-2ubuntu0.2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libgcrypt20",
@@ -1657,11 +1397,11 @@
         "GPL-2.0-only",
         "LGPL-2.0-or-later"
       ],
-      "version": "1.12.0-2ubuntu1.1",
-      "purl": "pkg:deb/ubuntu/libgcrypt20@1.12.0-2ubuntu1.1?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.10.3-2ubuntu0.2",
+      "purl": "pkg:deb/ubuntu/libgcrypt20@1.10.3-2ubuntu0.2?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libgmp10@6.3.0%2Bdfsg-5ubuntu2?arch=arm64&distro=ubuntu-26.04&epoch=2",
+      "bomRef": "pkg:deb/ubuntu/libgmp10@6.3.0%2Bdfsg-2ubuntu6.1?arch=arm64&distro=ubuntu-24.04&epoch=2",
       "type": "library",
       "componentClass": "os-package",
       "name": "libgmp10",
@@ -1676,11 +1416,36 @@
         "LGPL-3.0-only",
         "LGPL-3.0-or-later"
       ],
-      "version": "2:6.3.0+dfsg-5ubuntu2",
-      "purl": "pkg:deb/ubuntu/libgmp10@6.3.0%2Bdfsg-5ubuntu2?arch=arm64&distro=ubuntu-26.04&epoch=2"
+      "version": "2:6.3.0+dfsg-2ubuntu6.1",
+      "purl": "pkg:deb/ubuntu/libgmp10@6.3.0%2Bdfsg-2ubuntu6.1?arch=arm64&distro=ubuntu-24.04&epoch=2"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libgpg-error0@1.58-2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libgnutls30t64@3.8.3-1.1ubuntu3.6?arch=arm64&distro=ubuntu-24.04",
+      "type": "library",
+      "componentClass": "os-package",
+      "name": "libgnutls30t64",
+      "licenseStatus": "declared",
+      "licenseSource": "trivy",
+      "licenses": [
+        "Apache-2.0",
+        "BSD-3-Clause",
+        "CC0-1.0",
+        "GFDL-1.3-only",
+        "GPL-2.0-or-later",
+        "GPL-3.0-only",
+        "GPL-3.0-or-later",
+        "LGPL-2.0-or-later",
+        "LGPL-2.1-only",
+        "LGPL-2.1-or-later",
+        "LGPL-3.0-only",
+        "LGPL-3.0-or-later",
+        "MIT"
+      ],
+      "version": "3.8.3-1.1ubuntu3.6",
+      "purl": "pkg:deb/ubuntu/libgnutls30t64@3.8.3-1.1ubuntu3.6?arch=arm64&distro=ubuntu-24.04"
+    },
+    {
+      "bomRef": "pkg:deb/ubuntu/libgpg-error0@1.47-3build2.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libgpg-error0",
@@ -1694,11 +1459,51 @@
         "LGPL-2.1-or-later",
         "g10-permissive"
       ],
-      "version": "1.58-2",
-      "purl": "pkg:deb/ubuntu/libgpg-error0@1.58-2?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.47-3build2.1",
+      "purl": "pkg:deb/ubuntu/libgpg-error0@1.47-3build2.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/liblz4-1@1.10.0-8?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libhogweed6t64@3.9.1-2.2build1.1?arch=arm64&distro=ubuntu-24.04",
+      "type": "library",
+      "componentClass": "os-package",
+      "name": "libhogweed6t64",
+      "licenseStatus": "declared",
+      "licenseSource": "trivy",
+      "licenses": [
+        "GAP",
+        "GPL-2.0-only",
+        "GPL-2.0-or-later",
+        "GPL-3.0-only WITH autoconf-exception+",
+        "LGPL-2.0-only",
+        "LGPL-2.0-or-later",
+        "LGPL-3.0-or-later",
+        "MIT",
+        "public-domain"
+      ],
+      "version": "3.9.1-2.2build1.1",
+      "purl": "pkg:deb/ubuntu/libhogweed6t64@3.9.1-2.2build1.1?arch=arm64&distro=ubuntu-24.04"
+    },
+    {
+      "bomRef": "pkg:deb/ubuntu/libidn2-0@2.3.7-2build1.1?arch=arm64&distro=ubuntu-24.04",
+      "type": "library",
+      "componentClass": "os-package",
+      "name": "libidn2-0",
+      "licenseStatus": "declared",
+      "licenseSource": "trivy",
+      "licenses": [
+        "GPL-2.0-only",
+        "GPL-2.0-or-later",
+        "GPL-3.0-only",
+        "GPL-3.0-or-later",
+        "LGPL-3.0-only",
+        "LGPL-3.0-or-later",
+        "Unicode"
+      ],
+      "version": "2.3.7-2build1.1",
+      "purl": "pkg:deb/ubuntu/libidn2-0@2.3.7-2build1.1?arch=arm64&distro=ubuntu-24.04"
+    },
+    {
+      "bomRef": "pkg:deb/ubuntu/liblz4-1@1.9.4-1build1.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "liblz4-1",
@@ -1709,36 +1514,38 @@
         "GPL-2.0-only",
         "GPL-2.0-or-later"
       ],
-      "version": "1.10.0-8",
-      "purl": "pkg:deb/ubuntu/liblz4-1@1.10.0-8?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.9.4-1build1.1",
+      "purl": "pkg:deb/ubuntu/liblz4-1@1.9.4-1build1.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/liblzma5@5.8.3-1ubuntu0.1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/liblzma5@5.6.1%2Breally5.4.5-1ubuntu0.4?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "liblzma5",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "0BSD",
-        "FSFUL",
-        "FSFULLR",
+        "Autoconf",
         "GPL-2.0-only",
         "GPL-2.0-or-later",
         "GPL-3.0-only",
-        "GPL-3.0-or-later WITH Autoconf-exception-macro",
+        "LGPL-2.0-only",
         "LGPL-2.1-only",
         "LGPL-2.1-or-later",
         "PD",
         "PD-debian",
+        "config-h",
+        "noderivs",
         "none",
-        "permissive-nowarranty"
+        "permissive-fsf",
+        "permissive-nowarranty",
+        "probably-PD"
       ],
-      "version": "5.8.3-1ubuntu0.1",
-      "purl": "pkg:deb/ubuntu/liblzma5@5.8.3-1ubuntu0.1?arch=arm64&distro=ubuntu-26.04"
+      "version": "5.6.1+really5.4.5-1ubuntu0.4",
+      "purl": "pkg:deb/ubuntu/liblzma5@5.6.1%2Breally5.4.5-1ubuntu0.4?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libmd0@1.1.0-2build4?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libmd0@1.1.0-2build1.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libmd0",
@@ -1755,18 +1562,17 @@
         "public-domain-md5",
         "public-domain-sha1"
       ],
-      "version": "1.1.0-2build4",
-      "purl": "pkg:deb/ubuntu/libmd0@1.1.0-2build4?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.1.0-2build1.1",
+      "purl": "pkg:deb/ubuntu/libmd0@1.1.0-2build1.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libmount1@2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libmount1@2.39.3-9ubuntu6.7?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libmount1",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "BSD-2-Clause",
         "BSD-3-Clause",
         "BSD-4-Clause",
         "BSLA",
@@ -1774,7 +1580,6 @@
         "GPL-2.0-or-later",
         "GPL-3.0-only",
         "GPL-3.0-or-later",
-        "ISC",
         "LGPL-2.0-only",
         "LGPL-2.0-or-later",
         "LGPL-2.1-only",
@@ -1784,11 +1589,11 @@
         "MIT",
         "public-domain"
       ],
-      "version": "2.41.3-3ubuntu2.2",
-      "purl": "pkg:deb/ubuntu/libmount1@2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.39.3-9ubuntu6.7",
+      "purl": "pkg:deb/ubuntu/libmount1@2.39.3-9ubuntu6.7?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libncursesw6@6.6%2B20251231-1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libncursesw6@6.4%2B20240113-1ubuntu2.2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libncursesw6",
@@ -1799,12 +1604,47 @@
         "MIT-X11",
         "X11"
       ],
-      "version": "6.6+20251231-1",
-      "purl": "pkg:deb/ubuntu/libncursesw6@6.6%2B20251231-1?arch=arm64&distro=ubuntu-26.04",
-      "licenseEvidence": "与同一 Debian 源码包 ncurses 6.6+20251231-1 的 已识别二进制包 libtinfo6, ncurses-base, ncurses-bin 共享许可证集合。"
+      "version": "6.4+20240113-1ubuntu2.2",
+      "purl": "pkg:deb/ubuntu/libncursesw6@6.4%2B20240113-1ubuntu2.2?arch=arm64&distro=ubuntu-24.04",
+      "licenseEvidence": "与同一 Debian 源码包 ncurses 6.4+20240113-1ubuntu2.2 的 已识别二进制包 libtinfo6, ncurses-base, ncurses-bin 共享许可证集合。"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libp11-kit0@0.26.2-2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libnettle8t64@3.9.1-2.2build1.1?arch=arm64&distro=ubuntu-24.04",
+      "type": "library",
+      "componentClass": "os-package",
+      "name": "libnettle8t64",
+      "licenseStatus": "declared",
+      "licenseSource": "trivy",
+      "licenses": [
+        "GAP",
+        "GPL-2.0-only",
+        "GPL-2.0-or-later",
+        "GPL-3.0-only WITH autoconf-exception+",
+        "LGPL-2.0-only",
+        "LGPL-2.0-or-later",
+        "LGPL-3.0-or-later",
+        "MIT",
+        "public-domain"
+      ],
+      "version": "3.9.1-2.2build1.1",
+      "purl": "pkg:deb/ubuntu/libnettle8t64@3.9.1-2.2build1.1?arch=arm64&distro=ubuntu-24.04"
+    },
+    {
+      "bomRef": "pkg:deb/ubuntu/libnpth0t64@1.6-3.1build1?arch=arm64&distro=ubuntu-24.04",
+      "type": "library",
+      "componentClass": "os-package",
+      "name": "libnpth0t64",
+      "licenseStatus": "declared",
+      "licenseSource": "trivy",
+      "licenses": [
+        "LGPL-2.1-only",
+        "LGPL-2.1-or-later"
+      ],
+      "version": "1.6-3.1build1",
+      "purl": "pkg:deb/ubuntu/libnpth0t64@1.6-3.1build1?arch=arm64&distro=ubuntu-24.04"
+    },
+    {
+      "bomRef": "pkg:deb/ubuntu/libp11-kit0@0.25.3-4ubuntu2.2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libp11-kit0",
@@ -1821,13 +1661,14 @@
         "LGPL-2.1-only",
         "LGPL-2.1-or-later",
         "X11",
+        "customFSFUL",
         "customFSFULLRWD"
       ],
-      "version": "0.26.2-2",
-      "purl": "pkg:deb/ubuntu/libp11-kit0@0.26.2-2?arch=arm64&distro=ubuntu-26.04"
+      "version": "0.25.3-4ubuntu2.2",
+      "purl": "pkg:deb/ubuntu/libp11-kit0@0.25.3-4ubuntu2.2?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libpam-modules-bin@1.7.0-5ubuntu3.2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libpam-modules-bin@1.5.3-5ubuntu5.7?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libpam-modules-bin",
@@ -1837,7 +1678,6 @@
         "BSD-3-Clause",
         "BSD-tcp-wrappers",
         "Beerware",
-        "GPL-1.0-only",
         "GPL-2.0-only",
         "GPL-2.0-or-later",
         "GPL-3.0-only",
@@ -1846,11 +1686,11 @@
         "LGPL-2.0-or-later",
         "public-domain"
       ],
-      "version": "1.7.0-5ubuntu3.2",
-      "purl": "pkg:deb/ubuntu/libpam-modules-bin@1.7.0-5ubuntu3.2?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.5.3-5ubuntu5.7",
+      "purl": "pkg:deb/ubuntu/libpam-modules-bin@1.5.3-5ubuntu5.7?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libpam-modules@1.7.0-5ubuntu3.2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libpam-modules@1.5.3-5ubuntu5.7?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libpam-modules",
@@ -1860,7 +1700,6 @@
         "BSD-3-Clause",
         "BSD-tcp-wrappers",
         "Beerware",
-        "GPL-1.0-only",
         "GPL-2.0-only",
         "GPL-2.0-or-later",
         "GPL-3.0-only",
@@ -1869,11 +1708,11 @@
         "LGPL-2.0-or-later",
         "public-domain"
       ],
-      "version": "1.7.0-5ubuntu3.2",
-      "purl": "pkg:deb/ubuntu/libpam-modules@1.7.0-5ubuntu3.2?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.5.3-5ubuntu5.7",
+      "purl": "pkg:deb/ubuntu/libpam-modules@1.5.3-5ubuntu5.7?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libpam-runtime@1.7.0-5ubuntu3.2?arch=all&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libpam-runtime@1.5.3-5ubuntu5.7?arch=all&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libpam-runtime",
@@ -1883,7 +1722,6 @@
         "BSD-3-Clause",
         "BSD-tcp-wrappers",
         "Beerware",
-        "GPL-1.0-only",
         "GPL-2.0-only",
         "GPL-2.0-or-later",
         "GPL-3.0-only",
@@ -1892,11 +1730,11 @@
         "LGPL-2.0-or-later",
         "public-domain"
       ],
-      "version": "1.7.0-5ubuntu3.2",
-      "purl": "pkg:deb/ubuntu/libpam-runtime@1.7.0-5ubuntu3.2?arch=all&distro=ubuntu-26.04"
+      "version": "1.5.3-5ubuntu5.7",
+      "purl": "pkg:deb/ubuntu/libpam-runtime@1.5.3-5ubuntu5.7?arch=all&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libpam0g@1.7.0-5ubuntu3.2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libpam0g@1.5.3-5ubuntu5.7?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libpam0g",
@@ -1906,7 +1744,6 @@
         "BSD-3-Clause",
         "BSD-tcp-wrappers",
         "Beerware",
-        "GPL-1.0-only",
         "GPL-2.0-only",
         "GPL-2.0-or-later",
         "GPL-3.0-only",
@@ -1915,11 +1752,11 @@
         "LGPL-2.0-or-later",
         "public-domain"
       ],
-      "version": "1.7.0-5ubuntu3.2",
-      "purl": "pkg:deb/ubuntu/libpam0g@1.7.0-5ubuntu3.2?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.5.3-5ubuntu5.7",
+      "purl": "pkg:deb/ubuntu/libpam0g@1.5.3-5ubuntu5.7?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libpcre2-8-0@10.46-1ubuntu0.1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libpcre2-8-0@10.42-4ubuntu2.2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libpcre2-8-0",
@@ -1932,11 +1769,11 @@
         "X11",
         "public-domain"
       ],
-      "version": "10.46-1ubuntu0.1",
-      "purl": "pkg:deb/ubuntu/libpcre2-8-0@10.46-1ubuntu0.1?arch=arm64&distro=ubuntu-26.04"
+      "version": "10.42-4ubuntu2.2",
+      "purl": "pkg:deb/ubuntu/libpcre2-8-0@10.42-4ubuntu2.2?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libpng16-16t64@1.6.57-1ubuntu0.1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libpng16-16t64@1.6.43-5ubuntu0.7?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libpng16-16t64",
@@ -1952,11 +1789,11 @@
         "Libpng OR Apache-2.0 OR BSD-3-Clause",
         "MIT"
       ],
-      "version": "1.6.57-1ubuntu0.1",
-      "purl": "pkg:deb/ubuntu/libpng16-16t64@1.6.57-1ubuntu0.1?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.6.43-5ubuntu0.7",
+      "purl": "pkg:deb/ubuntu/libpng16-16t64@1.6.43-5ubuntu0.7?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libproc2-0@4.0.4-9ubuntu1?arch=arm64&distro=ubuntu-26.04&epoch=2",
+      "bomRef": "pkg:deb/ubuntu/libproc2-0@4.0.4-4ubuntu3.3?arch=arm64&distro=ubuntu-24.04&epoch=2",
       "type": "library",
       "componentClass": "os-package",
       "name": "libproc2-0",
@@ -1970,11 +1807,11 @@
         "LGPL-2.1-only",
         "LGPL-2.1-or-later"
       ],
-      "version": "2:4.0.4-9ubuntu1",
-      "purl": "pkg:deb/ubuntu/libproc2-0@4.0.4-9ubuntu1?arch=arm64&distro=ubuntu-26.04&epoch=2"
+      "version": "2:4.0.4-4ubuntu3.3",
+      "purl": "pkg:deb/ubuntu/libproc2-0@4.0.4-4ubuntu3.3?arch=arm64&distro=ubuntu-24.04&epoch=2"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libseccomp2@2.6.0-2ubuntu5?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libseccomp2@2.5.5-1ubuntu3.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libseccomp2",
@@ -1983,11 +1820,11 @@
       "licenses": [
         "LGPL-2.1-only"
       ],
-      "version": "2.6.0-2ubuntu5",
-      "purl": "pkg:deb/ubuntu/libseccomp2@2.6.0-2ubuntu5?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.5.5-1ubuntu3.1",
+      "purl": "pkg:deb/ubuntu/libseccomp2@2.5.5-1ubuntu3.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libselinux1@3.9-4build1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libselinux1@3.5-2ubuntu2.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libselinux1",
@@ -1997,11 +1834,11 @@
         "GPL-2.0-only",
         "public-domain"
       ],
-      "version": "3.9-4build1",
-      "purl": "pkg:deb/ubuntu/libselinux1@3.9-4build1?arch=arm64&distro=ubuntu-26.04"
+      "version": "3.5-2ubuntu2.1",
+      "purl": "pkg:deb/ubuntu/libselinux1@3.5-2ubuntu2.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libsemanage-common@3.9-1build1?arch=all&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libsemanage-common@3.5-1build5?arch=all&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libsemanage-common",
@@ -2012,11 +1849,11 @@
         "LGPL-2.1-only",
         "LGPL-2.1-or-later"
       ],
-      "version": "3.9-1build1",
-      "purl": "pkg:deb/ubuntu/libsemanage-common@3.9-1build1?arch=all&distro=ubuntu-26.04"
+      "version": "3.5-1build5",
+      "purl": "pkg:deb/ubuntu/libsemanage-common@3.5-1build5?arch=all&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libsemanage2@3.9-1build1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libsemanage2@3.5-1build5?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libsemanage2",
@@ -2027,11 +1864,11 @@
         "LGPL-2.1-only",
         "LGPL-2.1-or-later"
       ],
-      "version": "3.9-1build1",
-      "purl": "pkg:deb/ubuntu/libsemanage2@3.9-1build1?arch=arm64&distro=ubuntu-26.04"
+      "version": "3.5-1build5",
+      "purl": "pkg:deb/ubuntu/libsemanage2@3.5-1build5?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libsepol2@3.9-2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libsepol2@3.5-2build1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libsepol2",
@@ -2044,18 +1881,17 @@
         "LGPL-2.1-or-later",
         "Zlib"
       ],
-      "version": "3.9-2",
-      "purl": "pkg:deb/ubuntu/libsepol2@3.9-2?arch=arm64&distro=ubuntu-26.04"
+      "version": "3.5-2build1",
+      "purl": "pkg:deb/ubuntu/libsepol2@3.5-2build1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libsmartcols1@2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libsmartcols1@2.39.3-9ubuntu6.7?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libsmartcols1",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "BSD-2-Clause",
         "BSD-3-Clause",
         "BSD-4-Clause",
         "BSLA",
@@ -2063,7 +1899,6 @@
         "GPL-2.0-or-later",
         "GPL-3.0-only",
         "GPL-3.0-or-later",
-        "ISC",
         "LGPL-2.0-only",
         "LGPL-2.0-or-later",
         "LGPL-2.1-only",
@@ -2073,22 +1908,19 @@
         "MIT",
         "public-domain"
       ],
-      "version": "2.41.3-3ubuntu2.2",
-      "purl": "pkg:deb/ubuntu/libsmartcols1@2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.39.3-9ubuntu6.7",
+      "purl": "pkg:deb/ubuntu/libsmartcols1@2.39.3-9ubuntu6.7?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libss2@1.47.2-3ubuntu4?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libss2@1.47.0-2.4~exp1ubuntu4.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libss2",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "0BSD",
         "Apache-2.0",
         "BSD-3-Clause",
-        "BSD-3-Clause-Variant",
-        "BSD-4-Clause-CMU",
         "GPL-2.0-only",
         "GPL-2.0-or-later",
         "GPL-2.0-or-later WITH Texinfo-exception",
@@ -2096,14 +1928,13 @@
         "Kazlib",
         "LGPL-2.0-only",
         "Latex2e",
-        "MIT",
         "MIT-US-export"
       ],
-      "version": "1.47.2-3ubuntu4",
-      "purl": "pkg:deb/ubuntu/libss2@1.47.2-3ubuntu4?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.47.0-2.4~exp1ubuntu4.1",
+      "purl": "pkg:deb/ubuntu/libss2@1.47.0-2.4~exp1ubuntu4.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libssl3t64@3.5.5-1ubuntu3.7?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libssl3t64@3.0.13-0ubuntu3.18?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libssl3t64",
@@ -2115,11 +1946,11 @@
         "GPL-1.0-only",
         "GPL-1.0-or-later"
       ],
-      "version": "3.5.5-1ubuntu3.7",
-      "purl": "pkg:deb/ubuntu/libssl3t64@3.5.5-1ubuntu3.7?arch=arm64&distro=ubuntu-26.04"
+      "version": "3.0.13-0ubuntu3.18",
+      "purl": "pkg:deb/ubuntu/libssl3t64@3.0.13-0ubuntu3.18?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libstdc%2B%2B6@16-20260322-1ubuntu1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libstdc%2B%2B6@14.2.0-4ubuntu2~24.04.2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libstdc++6",
@@ -2128,12 +1959,12 @@
       "licenses": [
         "GPL-3.0-or-later WITH GCC-exception-3.1"
       ],
-      "version": "16-20260322-1ubuntu1",
-      "purl": "pkg:deb/ubuntu/libstdc%2B%2B6@16-20260322-1ubuntu1?arch=arm64&distro=ubuntu-26.04",
-      "licenseEvidence": "/usr/share/doc/gcc-16-base/copyright 明确 GCC 运行时库采用 GPL-3.0-or-later WITH GCC-exception-3.1。"
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "purl": "pkg:deb/ubuntu/libstdc%2B%2B6@14.2.0-4ubuntu2~24.04.2?arch=arm64&distro=ubuntu-24.04",
+      "licenseEvidence": "/usr/share/doc/libstdc++6/copyright 明确 GCC 运行时库采用 GPL-3.0-or-later WITH GCC-exception-3.1。"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libsystemd0@259.9-0ubuntu0.1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libsystemd0@255.4-1ubuntu8.19?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libsystemd0",
@@ -2149,11 +1980,11 @@
         "MIT",
         "public-domain"
       ],
-      "version": "259.9-0ubuntu0.1",
-      "purl": "pkg:deb/ubuntu/libsystemd0@259.9-0ubuntu0.1?arch=arm64&distro=ubuntu-26.04"
+      "version": "255.4-1ubuntu8.19",
+      "purl": "pkg:deb/ubuntu/libsystemd0@255.4-1ubuntu8.19?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libtasn1-6@4.21.0-2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libtasn1-6@4.19.0-3ubuntu0.24.04.2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libtasn1-6",
@@ -2165,11 +1996,11 @@
         "LGPL-2.0-or-later",
         "LGPL-2.1-only"
       ],
-      "version": "4.21.0-2",
-      "purl": "pkg:deb/ubuntu/libtasn1-6@4.21.0-2?arch=arm64&distro=ubuntu-26.04"
+      "version": "4.19.0-3ubuntu0.24.04.2",
+      "purl": "pkg:deb/ubuntu/libtasn1-6@4.19.0-3ubuntu0.24.04.2?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libtinfo6@6.6%2B20251231-1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libtinfo6@6.4%2B20240113-1ubuntu2.2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libtinfo6",
@@ -2180,11 +2011,11 @@
         "MIT-X11",
         "X11"
       ],
-      "version": "6.6+20251231-1",
-      "purl": "pkg:deb/ubuntu/libtinfo6@6.6%2B20251231-1?arch=arm64&distro=ubuntu-26.04"
+      "version": "6.4+20240113-1ubuntu2.2",
+      "purl": "pkg:deb/ubuntu/libtinfo6@6.4%2B20240113-1ubuntu2.2?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libudev1@259.9-0ubuntu0.1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libudev1@255.4-1ubuntu8.19?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libudev1",
@@ -2200,18 +2031,41 @@
         "MIT",
         "public-domain"
       ],
-      "version": "259.9-0ubuntu0.1",
-      "purl": "pkg:deb/ubuntu/libudev1@259.9-0ubuntu0.1?arch=arm64&distro=ubuntu-26.04"
+      "version": "255.4-1ubuntu8.19",
+      "purl": "pkg:deb/ubuntu/libudev1@255.4-1ubuntu8.19?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libuuid1@2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libunistring5@1.1-2build1.1?arch=arm64&distro=ubuntu-24.04",
+      "type": "library",
+      "componentClass": "os-package",
+      "name": "libunistring5",
+      "licenseStatus": "declared",
+      "licenseSource": "trivy",
+      "licenses": [
+        "FreeSoftware",
+        "GFDL-1.2-no-invariants-or-later",
+        "GFDL-1.2-only",
+        "GPL-2.0-only",
+        "GPL-2.0-or-later",
+        "GPL-2.0-or-later WITH distribution-exception",
+        "GPL-3.0-only",
+        "GPL-3.0-or-later",
+        "LGPL-3.0-only",
+        "LGPL-3.0-or-later",
+        "MIT",
+        "X11"
+      ],
+      "version": "1.1-2build1.1",
+      "purl": "pkg:deb/ubuntu/libunistring5@1.1-2build1.1?arch=arm64&distro=ubuntu-24.04"
+    },
+    {
+      "bomRef": "pkg:deb/ubuntu/libuuid1@2.39.3-9ubuntu6.7?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libuuid1",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "BSD-2-Clause",
         "BSD-3-Clause",
         "BSD-4-Clause",
         "BSLA",
@@ -2219,7 +2073,6 @@
         "GPL-2.0-or-later",
         "GPL-3.0-only",
         "GPL-3.0-or-later",
-        "ISC",
         "LGPL-2.0-only",
         "LGPL-2.0-or-later",
         "LGPL-2.1-only",
@@ -2229,11 +2082,11 @@
         "MIT",
         "public-domain"
       ],
-      "version": "2.41.3-3ubuntu2.2",
-      "purl": "pkg:deb/ubuntu/libuuid1@2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.39.3-9ubuntu6.7",
+      "purl": "pkg:deb/ubuntu/libuuid1@2.39.3-9ubuntu6.7?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libxxhash0@0.8.3-2build1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libxxhash0@0.8.2-2build1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libxxhash0",
@@ -2244,11 +2097,11 @@
         "GPL-2.0-only",
         "GPL-2.0-or-later"
       ],
-      "version": "0.8.3-2build1",
-      "purl": "pkg:deb/ubuntu/libxxhash0@0.8.3-2build1?arch=arm64&distro=ubuntu-26.04"
+      "version": "0.8.2-2build1",
+      "purl": "pkg:deb/ubuntu/libxxhash0@0.8.2-2build1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/libzstd1@1.5.7%2Bdfsg-3?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/libzstd1@1.5.5%2Bdfsg2-2ubuntu0.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "libzstd1",
@@ -2260,112 +2113,51 @@
         "MIT",
         "Zlib"
       ],
-      "version": "1.5.7+dfsg-3",
-      "purl": "pkg:deb/ubuntu/libzstd1@1.5.7%2Bdfsg-3?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.5.5+dfsg2-2ubuntu0.1",
+      "purl": "pkg:deb/ubuntu/libzstd1@1.5.5%2Bdfsg2-2ubuntu0.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/locales@2.43-2ubuntu2.7?arch=all&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/locales@2.39-0ubuntu8.13?arch=all&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "locales",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "BSD-2-Clause",
-        "BSD-3-clause-Berkeley",
-        "BSD-3-clause-Carnegie",
-        "BSD-3-clause-Oracle",
-        "BSD-3-clause-WIDE",
-        "BSD-like-Spencer",
-        "BSL-1.0",
-        "CORE-MATH",
-        "Carnegie",
-        "DEC",
-        "FSFAP",
         "GFDL-1.3-only",
         "GPL-2.0-only",
-        "GPL-2.0-or-later",
-        "GPL-2.0-or-later WITH link-exception",
-        "GPL-3.0-only",
-        "GPL-3.0-or-later",
-        "IBM",
-        "ISC",
-        "Inner-Net",
-        "LGPL-2.0-only",
-        "LGPL-2.0-or-later",
-        "LGPL-2.1-only",
-        "LGPL-2.1-or-later",
-        "LGPL-2.1-or-later WITH link-exception",
-        "LGPL-3.0-only",
-        "LGPL-3.0-or-later",
-        "MIT-like-Lord",
-        "PCRE",
-        "SunPro",
-        "Unicode-DFS-2016",
-        "Univ-Coimbra",
-        "public-domain"
+        "LGPL-2.1-only"
       ],
-      "version": "2.43-2ubuntu2.7",
-      "purl": "pkg:deb/ubuntu/locales@2.43-2ubuntu2.7?arch=all&distro=ubuntu-26.04"
+      "version": "2.39-0ubuntu8.13",
+      "purl": "pkg:deb/ubuntu/locales@2.39-0ubuntu8.13?arch=all&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/login.defs@4.17.4-2ubuntu3?arch=all&distro=ubuntu-26.04&epoch=1",
-      "type": "library",
-      "componentClass": "os-package",
-      "name": "login.defs",
-      "licenseStatus": "declared",
-      "licenseSource": "trivy",
-      "licenses": [
-        "BSD-3-Clause",
-        "GPL-1.0-only",
-        "GPL-2.0-only",
-        "GPL-2.0-or-later"
-      ],
-      "version": "1:4.17.4-2ubuntu3",
-      "purl": "pkg:deb/ubuntu/login.defs@4.17.4-2ubuntu3?arch=all&distro=ubuntu-26.04&epoch=1"
-    },
-    {
-      "bomRef": "pkg:deb/ubuntu/login@4.16.0-2%2Breally2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04&epoch=1",
+      "bomRef": "pkg:deb/ubuntu/login@4.13%2Bdfsg1-4ubuntu3.4?arch=arm64&distro=ubuntu-24.04&epoch=1",
       "type": "library",
       "componentClass": "os-package",
       "name": "login",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "BSD-2-Clause",
         "BSD-3-Clause",
-        "BSD-4-Clause",
-        "BSLA",
+        "GPL-1.0-only",
         "GPL-2.0-only",
         "GPL-2.0-or-later",
-        "GPL-3.0-only",
-        "GPL-3.0-or-later",
-        "ISC",
-        "LGPL-2.0-only",
-        "LGPL-2.0-or-later",
-        "LGPL-2.1-only",
-        "LGPL-2.1-or-later",
-        "LGPL-3.0-only",
-        "LGPL-3.0-or-later",
-        "MIT",
         "public-domain"
       ],
-      "version": "1:4.16.0-2+really2.41.3-3ubuntu2.2",
-      "purl": "pkg:deb/ubuntu/login@4.16.0-2%2Breally2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04&epoch=1"
+      "version": "1:4.13+dfsg1-4ubuntu3.4",
+      "purl": "pkg:deb/ubuntu/login@4.13%2Bdfsg1-4ubuntu3.4?arch=arm64&distro=ubuntu-24.04&epoch=1"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/logsave@1.47.2-3ubuntu4?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/logsave@1.47.0-2.4~exp1ubuntu4.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "logsave",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "0BSD",
         "Apache-2.0",
         "BSD-3-Clause",
-        "BSD-3-Clause-Variant",
-        "BSD-4-Clause-CMU",
         "GPL-2.0-only",
         "GPL-2.0-or-later",
         "GPL-2.0-or-later WITH Texinfo-exception",
@@ -2373,14 +2165,13 @@
         "Kazlib",
         "LGPL-2.0-only",
         "Latex2e",
-        "MIT",
         "MIT-US-export"
       ],
-      "version": "1.47.2-3ubuntu4",
-      "purl": "pkg:deb/ubuntu/logsave@1.47.2-3ubuntu4?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.47.0-2.4~exp1ubuntu4.1",
+      "purl": "pkg:deb/ubuntu/logsave@1.47.0-2.4~exp1ubuntu4.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/mawk@1.3.4.20260129-1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/mawk@1.3.4.20240123-1build1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "mawk",
@@ -2391,18 +2182,17 @@
         "GPL-2.0-only",
         "X11"
       ],
-      "version": "1.3.4.20260129-1",
-      "purl": "pkg:deb/ubuntu/mawk@1.3.4.20260129-1?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.3.4.20240123-1build1",
+      "purl": "pkg:deb/ubuntu/mawk@1.3.4.20240123-1build1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/mount@2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/mount@2.39.3-9ubuntu6.7?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "mount",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "BSD-2-Clause",
         "BSD-3-Clause",
         "BSD-4-Clause",
         "BSLA",
@@ -2410,7 +2200,6 @@
         "GPL-2.0-or-later",
         "GPL-3.0-only",
         "GPL-3.0-or-later",
-        "ISC",
         "LGPL-2.0-only",
         "LGPL-2.0-or-later",
         "LGPL-2.1-only",
@@ -2420,11 +2209,11 @@
         "MIT",
         "public-domain"
       ],
-      "version": "2.41.3-3ubuntu2.2",
-      "purl": "pkg:deb/ubuntu/mount@2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.39.3-9ubuntu6.7",
+      "purl": "pkg:deb/ubuntu/mount@2.39.3-9ubuntu6.7?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/ncurses-base@6.6%2B20251231-1?arch=all&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/ncurses-base@6.4%2B20240113-1ubuntu2.2?arch=all&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "ncurses-base",
@@ -2435,11 +2224,11 @@
         "MIT-X11",
         "X11"
       ],
-      "version": "6.6+20251231-1",
-      "purl": "pkg:deb/ubuntu/ncurses-base@6.6%2B20251231-1?arch=all&distro=ubuntu-26.04"
+      "version": "6.4+20240113-1ubuntu2.2",
+      "purl": "pkg:deb/ubuntu/ncurses-base@6.4%2B20240113-1ubuntu2.2?arch=all&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/ncurses-bin@6.6%2B20251231-1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/ncurses-bin@6.4%2B20240113-1ubuntu2.2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "ncurses-bin",
@@ -2450,27 +2239,11 @@
         "MIT-X11",
         "X11"
       ],
-      "version": "6.6+20251231-1",
-      "purl": "pkg:deb/ubuntu/ncurses-bin@6.6%2B20251231-1?arch=arm64&distro=ubuntu-26.04"
+      "version": "6.4+20240113-1ubuntu2.2",
+      "purl": "pkg:deb/ubuntu/ncurses-bin@6.4%2B20240113-1ubuntu2.2?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/openssl-provider-legacy@3.5.5-1ubuntu3.7?arch=arm64&distro=ubuntu-26.04",
-      "type": "library",
-      "componentClass": "os-package",
-      "name": "openssl-provider-legacy",
-      "licenseStatus": "declared",
-      "licenseSource": "trivy",
-      "licenses": [
-        "Apache-2.0",
-        "Artistic-2.0",
-        "GPL-1.0-only",
-        "GPL-1.0-or-later"
-      ],
-      "version": "3.5.5-1ubuntu3.7",
-      "purl": "pkg:deb/ubuntu/openssl-provider-legacy@3.5.5-1ubuntu3.7?arch=arm64&distro=ubuntu-26.04"
-    },
-    {
-      "bomRef": "pkg:deb/ubuntu/openssl@3.5.5-1ubuntu3.7?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/openssl@3.0.13-0ubuntu3.18?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "openssl",
@@ -2482,12 +2255,12 @@
         "GPL-1.0-only",
         "GPL-1.0-or-later"
       ],
-      "version": "3.5.5-1ubuntu3.7",
-      "purl": "pkg:deb/ubuntu/openssl@3.5.5-1ubuntu3.7?arch=arm64&distro=ubuntu-26.04",
-      "licenseEvidence": "与同一 Debian 源码包 openssl 3.5.5-1ubuntu3.7 的 已识别二进制包 libssl3t64, openssl-provider-legacy 共享许可证集合。"
+      "version": "3.0.13-0ubuntu3.18",
+      "purl": "pkg:deb/ubuntu/openssl@3.0.13-0ubuntu3.18?arch=arm64&distro=ubuntu-24.04",
+      "licenseEvidence": "与同一 Debian 源码包 openssl 3.0.13-0ubuntu3.18 的 已识别二进制包 libssl3t64 共享许可证集合。"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/p11-kit-modules@0.26.2-2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/p11-kit-modules@0.25.3-4ubuntu2.2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "p11-kit-modules",
@@ -2504,14 +2277,15 @@
         "LGPL-2.1-only",
         "LGPL-2.1-or-later",
         "X11",
+        "customFSFUL",
         "customFSFULLRWD"
       ],
-      "version": "0.26.2-2",
-      "purl": "pkg:deb/ubuntu/p11-kit-modules@0.26.2-2?arch=arm64&distro=ubuntu-26.04",
-      "licenseEvidence": "与同一 Debian 源码包 p11-kit 0.26.2-2 的 已识别二进制包 libp11-kit0, p11-kit 共享许可证集合。"
+      "version": "0.25.3-4ubuntu2.2",
+      "purl": "pkg:deb/ubuntu/p11-kit-modules@0.25.3-4ubuntu2.2?arch=arm64&distro=ubuntu-24.04",
+      "licenseEvidence": "与同一 Debian 源码包 p11-kit 0.25.3-4ubuntu2.2 的 已识别二进制包 libp11-kit0, p11-kit 共享许可证集合。"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/p11-kit@0.26.2-2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/p11-kit@0.25.3-4ubuntu2.2?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "p11-kit",
@@ -2528,13 +2302,14 @@
         "LGPL-2.1-only",
         "LGPL-2.1-or-later",
         "X11",
+        "customFSFUL",
         "customFSFULLRWD"
       ],
-      "version": "0.26.2-2",
-      "purl": "pkg:deb/ubuntu/p11-kit@0.26.2-2?arch=arm64&distro=ubuntu-26.04"
+      "version": "0.25.3-4ubuntu2.2",
+      "purl": "pkg:deb/ubuntu/p11-kit@0.25.3-4ubuntu2.2?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/passwd@4.17.4-2ubuntu3?arch=arm64&distro=ubuntu-26.04&epoch=1",
+      "bomRef": "pkg:deb/ubuntu/passwd@4.13%2Bdfsg1-4ubuntu3.4?arch=arm64&distro=ubuntu-24.04&epoch=1",
       "type": "library",
       "componentClass": "os-package",
       "name": "passwd",
@@ -2544,13 +2319,14 @@
         "BSD-3-Clause",
         "GPL-1.0-only",
         "GPL-2.0-only",
-        "GPL-2.0-or-later"
+        "GPL-2.0-or-later",
+        "public-domain"
       ],
-      "version": "1:4.17.4-2ubuntu3",
-      "purl": "pkg:deb/ubuntu/passwd@4.17.4-2ubuntu3?arch=arm64&distro=ubuntu-26.04&epoch=1"
+      "version": "1:4.13+dfsg1-4ubuntu3.4",
+      "purl": "pkg:deb/ubuntu/passwd@4.13%2Bdfsg1-4ubuntu3.4?arch=arm64&distro=ubuntu-24.04&epoch=1"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/perl-base@5.40.1-7ubuntu0.4?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/perl-base@5.38.2-3.2ubuntu0.9?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "perl-base",
@@ -2581,11 +2357,11 @@
         "Unicode",
         "Zlib"
       ],
-      "version": "5.40.1-7ubuntu0.4",
-      "purl": "pkg:deb/ubuntu/perl-base@5.40.1-7ubuntu0.4?arch=arm64&distro=ubuntu-26.04"
+      "version": "5.38.2-3.2ubuntu0.9",
+      "purl": "pkg:deb/ubuntu/perl-base@5.38.2-3.2ubuntu0.9?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/procps@4.0.4-9ubuntu1?arch=arm64&distro=ubuntu-26.04&epoch=2",
+      "bomRef": "pkg:deb/ubuntu/procps@4.0.4-4ubuntu3.3?arch=arm64&distro=ubuntu-24.04&epoch=2",
       "type": "library",
       "componentClass": "os-package",
       "name": "procps",
@@ -2599,27 +2375,11 @@
         "LGPL-2.1-only",
         "LGPL-2.1-or-later"
       ],
-      "version": "2:4.0.4-9ubuntu1",
-      "purl": "pkg:deb/ubuntu/procps@4.0.4-9ubuntu1?arch=arm64&distro=ubuntu-26.04&epoch=2"
+      "version": "2:4.0.4-4ubuntu3.3",
+      "purl": "pkg:deb/ubuntu/procps@4.0.4-4ubuntu3.3?arch=arm64&distro=ubuntu-24.04&epoch=2"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/rust-coreutils@0.10.0-1ubuntu2~26.04.1?arch=arm64&distro=ubuntu-26.04",
-      "type": "library",
-      "componentClass": "os-package",
-      "name": "rust-coreutils",
-      "licenseStatus": "declared",
-      "licenseSource": "trivy",
-      "licenses": [
-        "Apache-2.0",
-        "CC-BY-4.0",
-        "MIT",
-        "permissive"
-      ],
-      "version": "0.10.0-1ubuntu2~26.04.1",
-      "purl": "pkg:deb/ubuntu/rust-coreutils@0.10.0-1ubuntu2~26.04.1?arch=arm64&distro=ubuntu-26.04"
-    },
-    {
-      "bomRef": "pkg:deb/ubuntu/sed@4.9-2ubuntu1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/sed@4.9-2ubuntu0.24.04.1?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "sed",
@@ -2636,11 +2396,11 @@
         "X11",
         "pcre"
       ],
-      "version": "4.9-2ubuntu1",
-      "purl": "pkg:deb/ubuntu/sed@4.9-2ubuntu1?arch=arm64&distro=ubuntu-26.04"
+      "version": "4.9-2ubuntu0.24.04.1",
+      "purl": "pkg:deb/ubuntu/sed@4.9-2ubuntu0.24.04.1?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/sensible-utils@0.0.26build1?arch=all&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/sensible-utils@0.0.22?arch=all&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "sensible-utils",
@@ -2648,16 +2408,17 @@
       "licenseSource": "trivy",
       "licenses": [
         "All-permissive",
+        "BSD-2-Clause",
         "GPL-2.0-only",
         "GPL-2.0-or-later",
         "configure",
         "installsh"
       ],
-      "version": "0.0.26build1",
-      "purl": "pkg:deb/ubuntu/sensible-utils@0.0.26build1?arch=all&distro=ubuntu-26.04"
+      "version": "0.0.22",
+      "purl": "pkg:deb/ubuntu/sensible-utils@0.0.22?arch=all&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/sysvinit-utils@3.15-5ubuntu1?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/sysvinit-utils@3.08-6ubuntu3?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "sysvinit-utils",
@@ -2670,11 +2431,11 @@
         "LGPL-2.1-only",
         "LGPL-2.1-or-later"
       ],
-      "version": "3.15-5ubuntu1",
-      "purl": "pkg:deb/ubuntu/sysvinit-utils@3.15-5ubuntu1?arch=arm64&distro=ubuntu-26.04"
+      "version": "3.08-6ubuntu3",
+      "purl": "pkg:deb/ubuntu/sysvinit-utils@3.08-6ubuntu3?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/tar@1.35%2Bdfsg-4ubuntu0.4?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/tar@1.35%2Bdfsg-3ubuntu0.5?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "tar",
@@ -2691,11 +2452,11 @@
         "LGPL-3.0-only",
         "LGPL-3.0-or-later"
       ],
-      "version": "1.35+dfsg-4ubuntu0.4",
-      "purl": "pkg:deb/ubuntu/tar@1.35%2Bdfsg-4ubuntu0.4?arch=arm64&distro=ubuntu-26.04"
+      "version": "1.35+dfsg-3ubuntu0.5",
+      "purl": "pkg:deb/ubuntu/tar@1.35%2Bdfsg-3ubuntu0.5?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/tzdata@2026f-0ubuntu0.26.04.1?arch=all&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/tzdata@2026f-0ubuntu0.24.04.1?arch=all&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "tzdata",
@@ -2705,11 +2466,11 @@
         "ICU",
         "public-domain"
       ],
-      "version": "2026f-0ubuntu0.26.04.1",
-      "purl": "pkg:deb/ubuntu/tzdata@2026f-0ubuntu0.26.04.1?arch=all&distro=ubuntu-26.04"
+      "version": "2026f-0ubuntu0.24.04.1",
+      "purl": "pkg:deb/ubuntu/tzdata@2026f-0ubuntu0.24.04.1?arch=all&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/ubuntu-keyring@2023.11.28.1build1?arch=all&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/ubuntu-keyring@2023.11.28.1?arch=all&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "ubuntu-keyring",
@@ -2718,18 +2479,31 @@
       "licenses": [
         "GPL-2.0-or-later"
       ],
-      "version": "2023.11.28.1build1",
-      "purl": "pkg:deb/ubuntu/ubuntu-keyring@2023.11.28.1build1?arch=all&distro=ubuntu-26.04"
+      "version": "2023.11.28.1",
+      "purl": "pkg:deb/ubuntu/ubuntu-keyring@2023.11.28.1?arch=all&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/util-linux@2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04",
+      "bomRef": "pkg:deb/ubuntu/unminimize@0.2.1?arch=arm64&distro=ubuntu-24.04",
+      "type": "library",
+      "componentClass": "os-package",
+      "name": "unminimize",
+      "licenseStatus": "declared",
+      "licenseSource": "trivy",
+      "licenses": [
+        "GPL-2.0-only",
+        "GPL-2.0-or-later"
+      ],
+      "version": "0.2.1",
+      "purl": "pkg:deb/ubuntu/unminimize@0.2.1?arch=arm64&distro=ubuntu-24.04"
+    },
+    {
+      "bomRef": "pkg:deb/ubuntu/util-linux@2.39.3-9ubuntu6.7?arch=arm64&distro=ubuntu-24.04",
       "type": "library",
       "componentClass": "os-package",
       "name": "util-linux",
       "licenseStatus": "declared",
       "licenseSource": "trivy",
       "licenses": [
-        "BSD-2-Clause",
         "BSD-3-Clause",
         "BSD-4-Clause",
         "BSLA",
@@ -2737,7 +2511,6 @@
         "GPL-2.0-or-later",
         "GPL-3.0-only",
         "GPL-3.0-or-later",
-        "ISC",
         "LGPL-2.0-only",
         "LGPL-2.0-or-later",
         "LGPL-2.1-only",
@@ -2747,11 +2520,11 @@
         "MIT",
         "public-domain"
       ],
-      "version": "2.41.3-3ubuntu2.2",
-      "purl": "pkg:deb/ubuntu/util-linux@2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04"
+      "version": "2.39.3-9ubuntu6.7",
+      "purl": "pkg:deb/ubuntu/util-linux@2.39.3-9ubuntu6.7?arch=arm64&distro=ubuntu-24.04"
     },
     {
-      "bomRef": "pkg:deb/ubuntu/zlib1g@1.3.dfsg%2Breally1.3.1-1ubuntu3.2?arch=arm64&distro=ubuntu-26.04&epoch=1",
+      "bomRef": "pkg:deb/ubuntu/zlib1g@1.3.dfsg-3.1ubuntu2.3?arch=arm64&distro=ubuntu-24.04&epoch=1",
       "type": "library",
       "componentClass": "os-package",
       "name": "zlib1g",
@@ -2760,8 +2533,8 @@
       "licenses": [
         "Zlib"
       ],
-      "version": "1:1.3.dfsg+really1.3.1-1ubuntu3.2",
-      "purl": "pkg:deb/ubuntu/zlib1g@1.3.dfsg%2Breally1.3.1-1ubuntu3.2?arch=arm64&distro=ubuntu-26.04&epoch=1"
+      "version": "1:1.3.dfsg-3.1ubuntu2.3",
+      "purl": "pkg:deb/ubuntu/zlib1g@1.3.dfsg-3.1ubuntu2.3?arch=arm64&distro=ubuntu-24.04&epoch=1"
     },
     {
       "bomRef": "pkg:generic/eclipse-temurin-jre@25.0.5.1%2B2-LTS?arch=aarch64",
@@ -2776,127 +2549,6 @@
       "version": "25.0.5.1+2-LTS",
       "purl": "pkg:generic/eclipse-temurin-jre@25.0.5.1%2B2-LTS?arch=aarch64",
       "licenseEvidence": "/opt/java/openjdk/NOTICE; /opt/java/openjdk/legal/java.base/ASSEMBLY_EXCEPTION"
-    },
-    {
-      "bomRef": "pkg:golang/github.com/canonical/go-flags@v0.0.0-20230403090104-105d09a091b8",
-      "type": "library",
-      "componentClass": "go-module",
-      "name": "github.com/canonical/go-flags",
-      "licenseStatus": "unknown",
-      "licenseSource": "missing",
-      "licenses": [],
-      "version": "v0.0.0-20230403090104-105d09a091b8",
-      "purl": "pkg:golang/github.com/canonical/go-flags@v0.0.0-20230403090104-105d09a091b8"
-    },
-    {
-      "bomRef": "pkg:golang/github.com/canonical/pebble@v1.33.3-0.20261021134116-aa4f38dbfabd",
-      "type": "library",
-      "componentClass": "go-module",
-      "name": "github.com/canonical/pebble",
-      "licenseStatus": "unknown",
-      "licenseSource": "missing",
-      "licenses": [],
-      "version": "v1.33.3-0.20261021134116-aa4f38dbfabd",
-      "purl": "pkg:golang/github.com/canonical/pebble@v1.33.3-0.20261021134116-aa4f38dbfabd"
-    },
-    {
-      "bomRef": "pkg:golang/github.com/canonical/x-go@v0.0.0-20230522092633-7947a7587f5b",
-      "type": "library",
-      "componentClass": "go-module",
-      "name": "github.com/canonical/x-go",
-      "licenseStatus": "unknown",
-      "licenseSource": "missing",
-      "licenses": [],
-      "version": "v0.0.0-20230522092633-7947a7587f5b",
-      "purl": "pkg:golang/github.com/canonical/x-go@v0.0.0-20230522092633-7947a7587f5b"
-    },
-    {
-      "bomRef": "pkg:golang/github.com/gehirninc/crypt@v0.0.0-20230320061759-8cc1b52080c5",
-      "type": "library",
-      "componentClass": "go-module",
-      "name": "github.com/GehirnInc/crypt",
-      "licenseStatus": "unknown",
-      "licenseSource": "missing",
-      "licenses": [],
-      "version": "v0.0.0-20230320061759-8cc1b52080c5",
-      "purl": "pkg:golang/github.com/gehirninc/crypt@v0.0.0-20230320061759-8cc1b52080c5"
-    },
-    {
-      "bomRef": "pkg:golang/github.com/gorilla/websocket@v1.5.3",
-      "type": "library",
-      "componentClass": "go-module",
-      "name": "github.com/gorilla/websocket",
-      "licenseStatus": "unknown",
-      "licenseSource": "missing",
-      "licenses": [],
-      "version": "v1.5.3",
-      "purl": "pkg:golang/github.com/gorilla/websocket@v1.5.3"
-    },
-    {
-      "bomRef": "pkg:golang/golang.org/x/sys@v0.48.0",
-      "type": "library",
-      "componentClass": "go-module",
-      "name": "golang.org/x/sys",
-      "licenseStatus": "unknown",
-      "licenseSource": "missing",
-      "licenses": [],
-      "version": "v0.48.0",
-      "purl": "pkg:golang/golang.org/x/sys@v0.48.0"
-    },
-    {
-      "bomRef": "pkg:golang/golang.org/x/term@v0.46.0",
-      "type": "library",
-      "componentClass": "go-module",
-      "name": "golang.org/x/term",
-      "licenseStatus": "unknown",
-      "licenseSource": "missing",
-      "licenses": [],
-      "version": "v0.46.0",
-      "purl": "pkg:golang/golang.org/x/term@v0.46.0"
-    },
-    {
-      "bomRef": "pkg:golang/gopkg.in/tomb.v2@v2.0.0-20161208151619-d5d1b5820637",
-      "type": "library",
-      "componentClass": "go-module",
-      "name": "gopkg.in/tomb.v2",
-      "licenseStatus": "unknown",
-      "licenseSource": "missing",
-      "licenses": [],
-      "version": "v2.0.0-20161208151619-d5d1b5820637",
-      "purl": "pkg:golang/gopkg.in/tomb.v2@v2.0.0-20161208151619-d5d1b5820637"
-    },
-    {
-      "bomRef": "pkg:golang/gopkg.in/yaml.v2@v2.4.0",
-      "type": "library",
-      "componentClass": "go-module",
-      "name": "gopkg.in/yaml.v2",
-      "licenseStatus": "unknown",
-      "licenseSource": "missing",
-      "licenses": [],
-      "version": "v2.4.0",
-      "purl": "pkg:golang/gopkg.in/yaml.v2@v2.4.0"
-    },
-    {
-      "bomRef": "pkg:golang/gopkg.in/yaml.v3@v3.0.1",
-      "type": "library",
-      "componentClass": "go-module",
-      "name": "gopkg.in/yaml.v3",
-      "licenseStatus": "unknown",
-      "licenseSource": "missing",
-      "licenses": [],
-      "version": "v3.0.1",
-      "purl": "pkg:golang/gopkg.in/yaml.v3@v3.0.1"
-    },
-    {
-      "bomRef": "pkg:golang/stdlib@v1.27.3",
-      "type": "library",
-      "componentClass": "go-module",
-      "name": "stdlib",
-      "licenseStatus": "unknown",
-      "licenseSource": "missing",
-      "licenses": [],
-      "version": "v1.27.3",
-      "purl": "pkg:golang/stdlib@v1.27.3"
     },
     {
       "bomRef": "pkg:maven/ch.qos.logback/logback-classic@1.6.8",
@@ -3343,7 +2995,7 @@
       "sha256": "d175dbd751dd782a63bde28c7a039520e971f25e84b79c19b8435edc3603e0dc"
     },
     {
-      "bomRef": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.1.0-SNAPSHOT",
+      "bomRef": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.3.0",
       "type": "library",
       "componentClass": "maven-runtime",
       "name": "ai-capability-platform",
@@ -3353,11 +3005,11 @@
         "MIT"
       ],
       "group": "io.github.hh112ux",
-      "version": "0.1.0-SNAPSHOT",
-      "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.1.0-SNAPSHOT",
+      "version": "0.3.0",
+      "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.3.0",
       "imagePath": "app/application.jar",
-      "sha1": "5d39545d529a66920370c81095ea19f201ff57a9",
-      "sha256": "18fe3720e7e87b84224809985e33d9a0f7692aaad224ce9400d3ae7b5de6a6f4"
+      "sha1": "ed6cdeed05748e89bfbe998130cc504f01a3ed6f",
+      "sha256": "0d79dff810d898b813b3afd5a63933347c8f7c08bd5ead5c4eb8eba2835e07e5"
     },
     {
       "bomRef": "pkg:maven/io.micrometer/context-propagation@1.2.1",
@@ -5234,25 +4886,14 @@
       "sha256": "53d479fb118880d1adc2c115bcb8443fa519ed1e39997434bbf142045f2687db"
     },
     {
-      "bomRef": "platform:image:binary:usr-bin-pebble",
-      "type": "application",
-      "componentClass": "unmanaged-binary",
-      "name": "usr/bin/pebble",
-      "licenseStatus": "unknown",
-      "licenseSource": "missing",
-      "licenses": [],
-      "sha1": "0d0121beb38c92e6df80c25fdc5a81b6f0cea38d",
-      "sha256": "ccfc64e6eb30457a29b409cd59ae39440b489c31ebaf928dbe97e0c67cc07b2f"
-    },
-    {
-      "bomRef": "platform:image:os:ubuntu@26.04",
+      "bomRef": "platform:image:os:ubuntu@24.04",
       "type": "operating-system",
       "componentClass": "os-release",
       "name": "ubuntu",
       "licenseStatus": "not-applicable",
       "licenseSource": "not-applicable",
       "licenses": [],
-      "version": "26.04"
+      "version": "24.04"
     }
   ]
 }

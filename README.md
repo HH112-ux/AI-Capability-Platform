@@ -3,13 +3,13 @@
 [![CI](https://github.com/HH112-ux/AI-Capability-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/HH112-ux/AI-Capability-Platform/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-面向多个产品的 AI 能力中台首个可运行交付。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI OpenAI 适配器、预算账本、租约式 Worker、混合检索与引用问答、只读工具、工具提案审批和固定步骤工作流。
+面向多产品部署的**开源通用 AI 能力平台**。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI OpenAI 适配器、预算账本、租约式 Worker、混合检索与引用问答、只读工具、工具提案审批和固定步骤工作流。平台提供通用代码、安全默认配置、部署模板、预检工具和本地隔离验证；具体部署环境的 IdP、授权语料与账单、容量与监控、异地存储/KMS、内核与签名策略由部署方按自身制度自验。
 
-项目处于 `0.1.0-SNAPSHOT` 预发布开发阶段。当前验证覆盖本地离线流程、隔离 PostgreSQL 集成测试及合成样本联调。v0.2 发布候选已合入 `main`，隔离备份恢复、真实 `SIGTERM` Worker 排空和镜像级 SBOM 均有可审计证据。目标 IdP、真实模型费用与质量、生产容量、生产级备份策略与目标语料质量验收尚未完成，详见[工程进度与下一步](docs/progress.md)和[发布候选验收与 Go/No-Go](docs/release-readiness.md)。
+当前正式开源源码版本为 **v0.3.0**（2026-12-22，tag `v0.3.0`），包含 v0.2 的全部能力以及签名 IdP 撤权同步、可观测性与分档长稳、目标环境预检和统一证据门禁。发布基于 `codex/v0.3-rc2-integration`，平台侧被测应用代码提交为 `e69e052`，本地验证镜像 `ai-capability-platform:0.3.0-rc2-e69e052` 的镜像摘要为 `sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708`。平台侧已完成 152 项 Maven 测试、81 项 Python 契约测试、42 条 Prometheus 规则、五种 Compose 渲染、解析隔离/AppArmor/真实 clamd/Worker 排空/逻辑与 PITR 恢复/分档稳定性演练、镜像 SBOM（247 个组件，0 个未知许可证）、新鲜漏洞扫描（0 HIGH/CRITICAL）、本地 Cosign 正反向验签与远端 CI。目标环境专属 P1 至 P8 项属于部署方自验范围，详见 [v0.3.0 Release](https://github.com/HH112-ux/AI-Capability-Platform/releases/tag/v0.3.0)、[RC2 开源发布候选与部署自验说明](docs/production-readiness/rc2-candidate.md)、[工程进度与下一步](docs/progress.md)和[发布候选验收与 Go/No-Go](docs/release-readiness.md)。历史上的 v0.2 阶段也已补发为 [v0.2.0 Release](https://github.com/HH112-ux/AI-Capability-Platform/releases/tag/v0.2.0)。
 
 [工程进度与下一步](docs/progress.md)
 
-运维与发布资料包括[监控、指标与告警](docs/operations/monitoring.md)、[发布与回滚手册](docs/operations/release-and-rollback.md)和[备份与恢复手册](docs/operations/backup-restore.md)。
+运维与发布资料包括[监控、指标与告警](docs/operations/monitoring.md)、[发布与回滚手册](docs/operations/release-and-rollback.md)、[备份与恢复手册](docs/operations/backup-restore.md)和[发布工程准入证据](docs/production-readiness/release-engineering.md)。
 
 ## 本地启动
 
@@ -53,31 +53,52 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 
 ## JWT 接入与排查
 
-在 API 进程设置 `PLATFORM_SECURITY_MODE=jwt`、`PLATFORM_SECURITY_ISSUER_URI` 和 `PLATFORM_SECURITY_AUDIENCE`。发行方需提供 OIDC 发现文档和签名公钥，使用 HTTPS，仅本机测试允许 HTTP 的 127.0.0.1。受众默认 `ai-capability-platform`，需与目标 IdP 为此 API 分配的值一致。启用新版前检查已有令牌是否包含该受众和过期时间。
+在 API 进程设置 `PLATFORM_SECURITY_MODE=jwt`、`PLATFORM_SECURITY_ISSUER_URI` 和 `PLATFORM_SECURITY_AUDIENCE`。发行方需提供 OIDC 发现文档和签名公钥，使用 HTTPS，仅本机测试允许 HTTP 的 127.0.0.1。受众默认 `ai-capability-platform`，需与目标 IdP 为此 API 分配的值一致。启用新版前检查已有令牌是否包含该受众、过期时间和签发时间 `iat`。
 
 | 令牌字段 | 约束 |
 |---|---|
 | `iss`、`aud`、`exp` | 发行方匹配，受众包含配置值，令牌有过期时间且在有效期内 |
+| `iat` | 必须存在。不能晚于平台时钟 60 秒以上，且必须早于 `exp` |
 | `tenant_id`、`app_id` | 非空字符串，各最多 128 个字符。两者必须对应已启用的租户和应用，应用必须匹配请求路径 |
 | `sub` | 非空主体，最多 256 个字符。三个身份字段均不允许通配符值 `*`、控制字符或首尾空白 |
 | `scope` 或 `scp` | 使用 Spring Security 的标准作用域映射，建议只发送一个字段 |
 | `platform_scopes` | 可选追加权限，接受空格分隔的字符串或字符串数组。由可信发行方授予 |
 
-业务接口使用 `Authorization: Bearer`。401 时检查签名、发行方、受众、有效期和身份字段。403 时检查应用路径、租户与应用启用状态、所需权限。知识列表和检索会过滤不可见内容，管理权限本身不授予文档读取权。审批要求同时具备 `tools.read` 和 `tools.review`，需要分人复核时由 IdP 分离提交和审批权限。
+业务接口使用 `Authorization: Bearer`。401 时检查签名、发行方、受众、有效期、签发时间和身份字段。403 时检查应用路径、租户与应用启用状态、个人访问决定和所需权限。知识列表和检索会过滤不可见内容，管理权限本身不授予文档读取权。审批要求同时具备 `tools.read` 和 `tools.review`，需要分人复核时由 IdP 分离提交和审批权限。
 
 可运行 `./mvnw -Dtest=JwtIsolationIntegrationTest test` 验证本机发现、签名令牌和隔离数据库。此测试不连接目标 IdP。切换生产环境前仍需验证实际令牌映射、公钥轮换和停用传播。
 
+### 个人撤权与恢复
+
+具有 `platform.access.manage` 的主体可在指定应用内查询或变更个人访问决定：
+
+```bash
+curl -X PUT http://localhost:8080/api/v1/apps/product-a/admin/access/subjects/alice \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"blocked":true,"reason":"security incident"}'
+```
+
+恢复时把 `blocked` 设为 `false`。查询使用同一路径的 `GET`。决定追加保存并写入 `SUBJECT_ACCESS_REVOKED` 或 `SUBJECT_ACCESS_RESTORED` 审计事件，不能就地改写历史决定。被撤权主体的后续 API 请求返回 `403 SUBJECT_ACCESS_REVOKED`，现有 Run 和工作流 SSE 会关闭连接。恢复后，撤销前签发的旧令牌收到 `403 SUBJECT_ACCESS_STALE`，恢复前创建、恢复后才执行的任务以 `SUBJECT_ACCESS_STALE` 错误码结束，需要重新认证并提交新工作。使用恢复后的新令牌或恢复后新建任务可正常执行。
+
+个人访问决定按租户、应用和主体隔离。该接口只阻断该主体继续使用平台，不删除其历史创建的文档、评测集或其他持久数据。目标 IdP 的协议确认、真实接入和时延验收要求见[身份、权限与在线撤权](docs/production-readiness/identity-access.md)。
+
+v0.3.0 补充了受控 IdP 撤权 Webhook 连接器。启用 `PLATFORM_IDP_SYNC_ENABLED=true` 并通过运行时注入配置当前及可选上一轮 HMAC-SHA256 密钥后，IdP 可向 `POST /api/v1/integrations/idp/revocation-events` 发送签名的 `REVOKE`/`RESTORE` 事件。入口不需要业务 JWT，而是强制核对 `X-IdP-Key-Id`、`X-IdP-Timestamp`、`X-IdP-Event-Id` 与 `X-IdP-Signature: v1=<hex>`；V16 保存事件唯一标识、来源序号、内容指纹与接收时间，重复事件幂等返回，乱序旧事件仅留审计而不覆盖较新决定，同标识不同内容返回 409。签名、防重放窗口、字段规则、重试语义与指标见[IdP 撤权同步](docs/production-readiness/idp-sync.md)。真实目标 IdP 的协议确认、密钥托管与传播时延仍需部署方在自身环境实测。
+
 ### 令牌过期、应用停用与任务恢复
 
-- JWT 到达 `exp` 后不再受理。Run 与工作流 SSE 按批检查租户、应用状态，发送时检查令牌期限，失效时关闭连接。使用新令牌和最后收到的 `Last-Event-ID` 续读。同步等待返回前也会复核，无法确认结果时请沿用原幂等键。
-- 订阅令牌过期不取消已受理任务。Worker 在提交模型请求、执行评测样本、创建工作流审批或提交子任务前复查数据库中的租户与应用状态。发现停用时用 `APPLICATION_INACTIVE` 结束相应任务。已发出的外部请求不能撤回。
-- Worker 不保存用户令牌。当前仅复核租户与应用启用状态，尚未接入 IdP 的个人权限在线续验。公钥轮换测试覆盖新密钥 ID 触发刷新后的验签，不能据此推断密钥撤销的传播时长。
+- JWT 到达 `exp` 后不再受理。Run 与工作流 SSE 按批检查租户、应用和当前主体的访问决定，发送时检查令牌期限，失效时关闭连接。使用新令牌和最后收到的 `Last-Event-ID` 续读。同步等待返回前也会复核，无法确认结果时请沿用原幂等键。
+- 订阅令牌过期不取消已受理任务。Worker 在提交模型请求、执行评测样本、创建工作流审批或提交子任务前，使用任务创建时间和原提交主体复查数据库中的租户、应用与个人访问决定。发现停用时用 `APPLICATION_INACTIVE` 结束相应任务，发现个人撤权或陈旧工作时使用 `SUBJECT_ACCESS_REVOKED` 或 `SUBJECT_ACCESS_STALE`。已发出的外部请求不能撤回。
+- Worker 不保存用户令牌。公钥轮换测试覆盖新密钥 ID 触发刷新后的验签，不能据此推断目标 IdP 的缓存与旧密钥最终失效时长。生产环境需同步 IdP 与平台时钟，并测量目标 IdP 的撤权传播时延、失败策略和审计链路。
 
 ### 健康探针、指标与停机
 
-- `/actuator/health`、`/actuator/health/liveness` 和 `/actuator/health/readiness` 可匿名用于存活与就绪探测，不返回组件细节。`/actuator/prometheus` 已启用 Prometheus 格式，包含 JVM、HTTP 与解析隔离指标，例如 `knowledge.parser.available`、`knowledge.parser.rejected` 和 `knowledge.parser.duration`。开发模式允许本地读取；JWT 模式要求专用 Bearer 令牌在标准 `scope` 中包含 `platform.metrics.read`，缺少令牌返回 401，普通业务令牌返回 403。生产抓取应使用独立监控身份并限制管理端点网络来源。
+- `/actuator/health`、`/actuator/health/liveness` 和 `/actuator/health/readiness` 可匿名用于存活与就绪探测，不返回组件细节。`/actuator/prometheus` 已启用 Prometheus 格式，包含 JVM、HTTP、解析隔离、文件扫描、任务积压、最老任务年龄、过期租约和 Worker 心跳指标，例如 `knowledge_parser_available`、`knowledge_scan_available`、`knowledge_scan_rejected_total`、`knowledge_scan_duration_seconds`、`platform_work_backlog` 与 `platform_worker_active`。开发模式允许本地读取；JWT 模式要求专用 Bearer 令牌在标准 `scope` 中包含 `platform.metrics.read`，缺少令牌返回 401，普通业务令牌返回 403。生产抓取应使用独立监控身份并限制管理端点网络来源。
 - API 和 Worker 收到终止信号后先停止领取新任务，Worker 在已领取任务排空期间继续续租。已受理的 Run、工作流和评测最多等待 30 秒完成，超出后再强制中断并最多等待 5 秒，避免停机时丢失续租或过早中断可完成工作。Web 请求优雅停机窗口同为 30 秒；Compose 为 API 和 Worker 设置 `init`、`restart: unless-stopped` 与 75 秒停止宽限期，覆盖 Web 排空和 Worker 回收。部署到其他编排平台时应设置不低于该值且与任务时长匹配的终止宽限期。
 - `PLATFORM_RUNTIME_MAXIMUM_PARALLEL_RUNS` 控制单个 Worker 进程同时执行的 Run 数，默认 8，有效范围为 1 到 256，可由 Compose Worker 注入。停机等待只保证进程内排空，外部调用已经发出但结果未知时仍依赖原有尝试记录、幂等重试和租约接管规则核对。
+
+### 生产配置失败保护
+
+设置 `PLATFORM_ENVIRONMENT=production` 后，API 与 Worker 都会在启动阶段执行严格校验。开发身份、`stub` 模型或向量、缺少云端模型密钥、非 HTTPS 或回环 IdP/CORS、云端模型零费率、未启用 clamd 或隔离解析器套接字、工具主机通配符、过小数据库连接池以及不安全的观测间隔都会使进程拒绝启动。错误只报告配置键，不回显秘密值。默认 `development` 保留本地离线联调便利，不能用于生产。完整清单、指标语义与告警见[发布与回滚手册](docs/operations/release-and-rollback.md)和[监控、指标与告警](docs/operations/monitoring.md)。
 
 ## HTTP 契约
 
@@ -91,6 +112,8 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/capabilities/text-generatio
 | `DELETE` | `/api/v1/apps/{applicationId}/runs/{runId}` | 取消排队或运行中的任务 |
 | `GET` | `/api/v1/apps/{applicationId}/admin/capabilities` | 查看租户已发布版本 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/capabilities/releases` | 发布新的内建能力类型版本 |
+| `GET` | `/api/v1/apps/{applicationId}/admin/access/subjects/{subjectId}` | 查询应用内个人访问决定 |
+| `PUT` | `/api/v1/apps/{applicationId}/admin/access/subjects/{subjectId}` | 追加个人撤权或恢复决定 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/activate` | 为目标应用启用新的绑定修订 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/rollback` | 回滚到指定绑定修订 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/candidates` | 创建待评测绑定候选 |
@@ -142,6 +165,10 @@ API 与 Worker 使用相同的模式和模型名。示例绑定初始为 `local-
 | deepseek | deepseek-v4-flash | 固定通过 HTTPS 调用 api.deepseek.com/chat/completions。只通过运行时秘密注入 PLATFORM_MODEL_API_KEY |
 | ollama | qwen3.5:9b-mlx | 固定访问 127.0.0.1:11434/api/chat，不附加密钥。Java 进程与 Ollama 在同一主机运行 |
 
+模型调用默认执行有界可靠性策略：`PLATFORM_MODEL_RETRY_ATTEMPTS` 默认 `2`（允许 `0–3`），`PLATFORM_MODEL_RETRY_BACKOFF` 默认 `250ms`，`PLATFORM_MODEL_MAXIMUM_RETRY_BACKOFF` 默认 `5s`。只重试 `408`、`425`、`429`、`5xx`、超时和 I/O 失败；退避遵守 `Retry-After` 和整个 Run 截止时间，等待时释放并发槽。`PLATFORM_MODEL_FALLBACK_NAME` 可指定同一供应商的备用模型，必须位于已发布 `allowedModels` 中；Ollama 拒绝云端模型，离线桩不允许 fallback。与参数错误、鉴权失败或其他永久失败一样，工具、审批和流程动作不会被重试。
+
+模型费率可覆盖全局输入/输出费率：`PLATFORM_BILLING_MODEL_RATES="deepseek-chat=140000/280000;qwen3.5:9b-mlx=0/0"`，数值单位为每百万 token 的货币 microunits，模型名应替换为实际发布名称。显式 `0/0` 表示已确认免费，未命中的模型回退到 `PLATFORM_BILLING_INPUT_RATE` / `PLATFORM_BILLING_OUTPUT_RATE`；无价格时 `pricingConfigured=false` 且 `estimated=true`。Run 的 `usage` 还会返回 `requestedModel`、`providerAttempts`、`failedProviderAttempts`、`fallbackUsed`、`degraded` 和 `failureCodes`，估算用量不能作为最终账单。
+
 在空库中分别向 `/api/v1/apps/product-a/admin/apps/product-a/capabilities/{capabilityId}/versions/1/activate` 提交下方 JSON，能力名为 `text-generation` 和 `structured-extraction`。云端联调时将两个模型字段都改为云端模型名。已有绑定须按实际修订设置 expectedRevision。
 
 ```json
@@ -179,17 +206,19 @@ curl -fsS "$app/admin/knowledge/faq/retrieval-evaluations" -H "$json" -d '{"samp
 
 - 直接运行 JAR 时设置 `PLATFORM_KNOWLEDGE_SCAN_MODE=clamd` 和 `PLATFORM_KNOWLEDGE_SCAN_SOCKET=/run/clamav/clamd.ctl`。路径须绝对且 API 运行账号可连接。
 - 在安装 clamd 的 Linux 主机上，确认专用目录中存在 `clamd.ctl`，可通过 `CLAMD_SOCKET_DIRECTORY` 指定该目录。运行 `docker compose -f compose.yaml -f compose.clamd.yaml up -d --build`。覆盖配置只给 API 挂载目录，不安装扫描引擎或更新特征库。
+- 容器化 clamd 可从 [ops/security/clamd](ops/security/clamd/Dockerfile) 构建并运行 `docker compose -f compose.yaml -f compose.clamd-container.yaml up -d --build`。容器使用非 root、只读根文件系统、无网络、丢弃全部 Linux 能力、禁用提权、独立日志卷和 CPU、内存、PID、临时目录限制，健康检查通过真实 `clamdscan --ping`。基础镜像必须使用批准摘要，特征库随镜像刷新。受控刷新流程与验证边界见[文件安全说明](ops/security/README.md)。
 - `PLATFORM_KNOWLEDGE_SCAN_TIMEOUT` 默认 10 秒，范围 1 毫秒到 2 分钟。`PLATFORM_KNOWLEDGE_SCAN_CONCURRENCY` 默认 4，范围 1 到 32。请核对扫描服务的上传与解压限制，保证覆盖允许的文件范围。
 - 命中时返回 422 `FILE_REJECTED`。容量不足返回 503 `FILE_SCAN_BUSY`。无连接、超时或响应不完整返回 503 `FILE_SCAN_UNAVAILABLE`。以上情况均不进入解析或知识索引。
+- 镜像构建后可运行 `python3 dev/check-clamd.py --image <API镜像> --clamd-image <扫描镜像>` 验证真实 ClamAV 特征库、EICAR 拒绝、无部分写入、停机 fail-closed、恢复、指标与容器限额。脚本使用临时资源和随机口令，不读取 `.env`。
 
 ### 隔离解析服务
 
 默认 `PLATFORM_KNOWLEDGE_PARSER_SOCKET` 为空，API 为每个文件启动一个独立的 `--parse-once` 子 JVM，限制堆、直接内存和可用 CPU，关闭性能数据与日志输出，清空子进程环境并在完成后回收进程。解析失败、超时或子进程异常退出不会复用该进程，也不会写入原件或知识索引。
 
 - 直接运行 JAR 时可通过 `PLATFORM_KNOWLEDGE_PARSER_TIMEOUT` 调整超时（默认 15 秒，范围 100 毫秒到 2 分钟），通过 `PLATFORM_KNOWLEDGE_PARSER_CONCURRENCY` 调整并发（默认 2，范围 1 到 8），通过 `PLATFORM_KNOWLEDGE_PARSER_HEAP_MB` 调整子 JVM 堆上限（默认 192 MiB，范围 64 到 512 MiB）。设置非空的 `PLATFORM_KNOWLEDGE_PARSER_SOCKET` 时，子 JVM 切换为通过绝对路径 Unix 套接字连接解析服务。
-- 解析服务入口为同一 JAR 的 `--parser-server`。`docker compose -f compose.yaml -f compose.parser.yaml up -d --build` 会启动无网络、非 root、只读根文件系统、丢弃全部 Linux 能力并设置 CPU、内存与 PID 上限的 `parser` 容器。API 通过私有卷只读连接服务，并等待套接字健康后启动；该服务内部仍为每个文件启动独立子 JVM，默认最多同时解析 2 个文件。与扫描覆盖配置叠加时使用 `docker compose -f compose.yaml -f compose.parser.yaml -f compose.clamd.yaml up -d --build`。
+- 解析服务入口为同一 JAR 的 `--parser-server`。`docker compose -f compose.yaml -f compose.parser.yaml up -d --build` 会启动无网络、非 root、只读根文件系统、丢弃全部 Linux 能力、启用自定义 seccomp 并设置 CPU、内存、直接内存、PID 与禁执行临时目录上限的 `parser` 容器。API 通过私有卷只读连接服务，并等待套接字健康后启动；该服务内部仍为每个文件启动独立子 JVM，默认最多同时解析 2 个文件。Linux 主机可加载 [AppArmor profile](ops/security/apparmor/ai-capability-platform-parser) 后叠加 `-f compose.parser-apparmor.yaml`。与扫描覆盖配置叠加时使用 `docker compose -f compose.yaml -f compose.parser.yaml -f compose.clamd-container.yaml up -d --build`。
 - 格式错误仍返回 422 `INVALID_KNOWLEDGE_FILE`，内容超限返回 413 `KNOWLEDGE_FILE_TOO_LARGE`。并发已满返回 503 `PARSER_BUSY`，超过时限返回 503 `PARSER_TIMEOUT`，连接、协议、启动或退出异常返回 503 `PARSER_UNAVAILABLE`。解析器可用性不阻断非文件接口，`/actuator/health` 保持 `UP`。镜像构建后可运行 `python3 dev/check-parser.py <镜像名>`，在临时项目、随机口令和独立卷中验证错误文件、解析器停机、无写入、健康状态与重启恢复，脚本退出时清理资源。
-- 子 JVM 模式只提供 JVM 资源限制和环境清理。Compose 配置增加了容器网络、用户、文件系统、能力与资源隔离，但每个子进程仍共享解析容器命名空间，未提供针对单文件的独立内核沙箱。正式上线还应由部署平台配置 seccomp/AppArmor、只读文件系统、默认拒绝的出站网络及 cgroup 限额，并验收真实恶意文件样本、容量和恢复。当前未交付 OCR、异步解析队列或历史文件重扫。
+- 子 JVM 模式只提供 JVM 资源限制和环境清理。Compose 参考配置叠加容器、seccomp 和目标 Linux 主机的 AppArmor，每个文件仍在共享解析容器命名空间内启动独立子 JVM。运行 `python3 dev/check-file-hardening.py --image <镜像>` 验证真实 AppArmor 拒绝、seccomp 网络拒绝、压缩炸弹、条目与文本上限、并发耗尽、解析器停机无写入和恢复。目标环境仍需验收容量、长稳、集中日志和更广的恶意样本集。当前未交付 OCR、异步解析队列或历史文件重扫。
 
 ### 对照评测
 
@@ -200,7 +229,25 @@ curl -fsS "$app/admin/knowledge/faq/retrieval-comparisons" -H "$json" \
   -d '{"topK":5,"samples":[{"query":"退款期限","expectedSourceKeys":["refund"]}]}'
 ```
 
-`lexical` 与 `hybrid` 各返回 `metrics` 和 `p95Millis`。两条路径使用相同的权限、词项处理和重排规则，混合路径额外执行查询向量化和向量召回。按样本交替执行，耗时包含各自检索调用，不含权限覆盖预检与评测打分。最多 20 条样本的 P95 仅供联调参考。运行中空间代次或 ACL 变化须重新评测。响应不包含查询和文档原文，使用远程向量服务时查询仍会发送给该服务。
+`lexical` 与 `hybrid` 各返回 `metrics`、`p95Millis` 与按批次样本顺序排列的 `sampleLatenciesMillis`。两条路径使用相同的权限、词项处理和重排规则，混合路径额外执行查询向量化和向量召回。按样本交替执行，耗时包含各自检索调用，不含权限覆盖预检与评测打分。单次最多 20 条样本；运行中空间代次或 ACL 变化须重新评测。响应不包含查询和文档原文，使用远程向量服务时查询仍会发送给该服务。
+
+### 模型质量与成本评测
+
+`dev/check-model-readiness.py` 接受目标标注语料 JSON 或 JSONL，可用同一套分母比较 DeepSeek 与本地 Ollama，并生成不含查询、正文、回答原文、令牌或供应商请求 ID 的 `model-readiness.json` 与 `model-readiness.md`。检索部分覆盖词项/混合 Recall@K、MRR@K、命中率、空结果率和 P50/P95/P99；问答部分检查引用覆盖、精确率、拒答、UTF-16 偏移与标注摘录；能力部分检查字段值、原文依据区间、token、估算费用、重试和降级。
+
+语料必须声明 `classification` 为 `smoke`、`synthetic` 或 `target`。只有带来源与负责人声明、门槛、干净 Git 提交和完整对账的 `target` 语料才可能得到 `AUTOMATED_TARGET_GATE_PASSED`；该状态仍不授予生产发布权限。本地 Ollama 没有供应商请求标识，只有在精确模型费率配置为 `0/0`、费用与用量均为确认值且金额为零时，才可用同币种、空 `entries` 的账单声明完成零费用对账。示例与对账格式见[模型质量、成本与可靠性准入证据](docs/production-readiness/model-quality.md)。合成夹具 `dev/fixtures/model-readiness-smoke.json` 只用于契约测试：
+
+```bash
+python3 -m unittest -v dev/test_check_model_readiness.py
+python3 dev/check-model-readiness.py \
+  --corpus /secure/evaluation/target-corpus.json \
+  --space target-space --output-dir /secure/evaluation/report \
+  --token-file /run/secrets/readiness-token \
+  --provider-billing /secure/evaluation/provider-billing.json \
+  --require-target-gate
+```
+
+令牌只从权限受限文件读取，不写入命令行参数或报告；真实模型密钥仍只通过部署环境注入。当前仓库没有目标语料、真实账单和目标容量数据，P2 目标环境验收仍需外部输入。
 
 ### 工具与审批
 
@@ -263,7 +310,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 ./mvnw clean verify
 ```
 
-集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖两个应用发现、生成与提取、结构化字段依据、SSE 续读、幂等竞争、跨应用隐藏、取消释放、额度账本、租约代次、迟到回执结算、租户范围、版本发布与回滚、评测集版本、评测 Worker、评测超时、候选绑定评测门禁、知识索引切换与删除、只读工具调用、并发提案审批、审批权限与过期、工作流审批和步骤恢复、取消与子 Run 入队竞争、工作流截止扫描，另有文件扫描、子进程隔离、协议异常、并发上限和 Unix 套接字专项。发布候选 `codex/v0.2-release-candidate` 在 `0f3f319` 上完成集中全量验证，78 项测试全部通过，包括 48 项 PostgreSQL 集成测试和 30 项单元与专项测试，交付提交 `a4b9db0` 已通过远端 CI 并合入 `main`。后续证据与未验证范围记录在[工程进度](docs/progress.md)，未用旧结果覆盖新改动。
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖双应用隔离、生成与结构化提取、检索问答与引用、JWT、租户与应用停用、个人撤权与恢复、SSE 断流、Run/工作流/评测 Worker 在线复核、预算与幂等、租约与恢复、审批和工作流恢复、模型重试与计费、生产配置守卫、V14 聚合函数与心跳、V15/V16 撤权同步、文件扫描、解析子进程、seccomp/AppArmor、clamd、备份与 PITR 等路径。v0.3.0 基于的 RC2 候选代码 `e69e052` 在 JDK 25 与隔离 PostgreSQL 18.6 上通过 152 项 `clean verify`，零失败、零错误、零跳过；Python 契约测试 81 项通过。统一证据与部署方自验矩阵见[RC2 开源发布候选与部署自验说明](docs/production-readiness/rc2-candidate.md)，各工作流补充证据见[身份与权限](docs/production-readiness/identity-access.md)、[模型质量](docs/production-readiness/model-quality.md)、[运维](docs/production-readiness/operations.md)、[稳定性](docs/production-readiness/stability.md)和[发布工程](docs/production-readiness/release-engineering.md)。
 
 打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
 
@@ -272,6 +319,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 - 已交付两个初始能力版本、两个应用、发布接口、应用绑定、激活与回滚、文本生成、结构化提取和字段级证据验证。
 - 已交付同步与异步 Run、数据库队列、Worker 租约、SSE 续读、取消、幂等、输入输出 JSON Schema 验证和结果审计事件。
 - 已交付租户、应用与能力绑定额度预留和结算、追加账本、迟到回执核对、PostgreSQL RLS 和分离的迁移账号。
+- 已交付追加式个人访问决定、撤权与恢复审计、SSE 撤权断流，以及 Run、工作流和评测 Worker 在外部调用前的在线权限复核。目标 IdP 事件同步和目标环境传播时延仍待验收。
 - 已交付应用隔离的版本化评测集、评测运行快照、独立评测 Worker、逐样本输出校验、加权得分、最低分发布资格判断和候选绑定 promote 门禁。
 - 已交付应用隔离的知识空间、文件修订、增量切块、文档授权、混合检索、融合重排、引用问答与检索评测、删除后失效和索引切换并发保护。
 - 已交付文件上传、原件 SHA-256 校验、可选 clamd 扫描，以及每文件独立子 JVM 或受限解析容器的同步解析隔离。
@@ -280,7 +328,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 - 已交付固定顺序工作流、能力版本与绑定修订固定、持久化步骤结果、租约恢复、截止时间扫描和取消接口。
 - 模型执行当前由内建文本生成和结构化提取执行器处理。可通过配置选择离线桩、Spring AI OpenAI、DeepSeek 或本机 Ollama。
 - 版本发布只接受两个现有能力类型。执行计划随版本保存，首版执行仍使用对应的固定步骤实现。
-- 当前版本提供 Prometheus 告警规则、监控接入说明、发布与回滚手册、备份恢复脚本、真实 `SIGTERM` 演练与镜像级 SBOM。生产环境仍需完成目标 IdP、容量和监控平台接入验收。
+- 当前版本提供生产配置启动保护、Worker 心跳与任务队列聚合指标、42 条 Prometheus 规则（30 条告警、12 条记录规则）、监控接入说明、发布与回滚手册、加密定时备份与 WAL/PITR 恢复脚本、真实 seccomp/AppArmor 与 clamd 文件安全演练、真实 `SIGTERM` 演练、分档长稳与故障注入驱动，以及统一候选镜像级 SBOM、漏洞扫描和本地摘要签名验证。部署方使用生产环境时仍需完成目标 IdP、真实模型费用与质量、目标容量与长稳、真实异地存储与密钥托管、目标监控值班路由和正式签名信任根等自验。
 
 独立对象存储服务、异步解析、生成式问答、外部审批凭据核验与写入工具、分支及并行工作流、受限智能体、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。评测服务当前使用精确输出匹配和离线模型桩，人工评分、真实模型质量校准和自动灰度仍待后续阶段。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
 

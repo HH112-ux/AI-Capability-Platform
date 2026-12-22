@@ -1,6 +1,7 @@
 package io.github.hh112ux.platform.inference;
 
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.time.Duration;
 
@@ -20,6 +21,7 @@ import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -28,90 +30,134 @@ public class ModelGateway {
     private final ModelProperties properties;
     private final BillingProperties billing;
     private final ObjectProvider<ChatModel> chatModelProvider;
-    private final java.util.concurrent.Semaphore semaphore;
-
     private final ChatCompletionClient client;
+    private final ModelCallExecutor executor;
 
+    @Autowired
     public ModelGateway(ChatCompletionClient client, ModelProperties properties, BillingProperties billing,
                         ObjectProvider<ChatModel> chatModelProvider,
-                        java.util.concurrent.Semaphore semaphore) {
+                        ModelCallExecutor executor) {
         this.client = client;
         this.properties = properties;
         this.billing = billing;
         this.chatModelProvider = chatModelProvider;
-        this.semaphore = semaphore;
+        this.executor = executor;
+    }
+
+    public ModelGateway(ChatCompletionClient client, ModelProperties properties, BillingProperties billing,
+                        ObjectProvider<ChatModel> chatModelProvider,
+                        java.util.concurrent.Semaphore semaphore) {
+        this(client, properties, billing, chatModelProvider,
+                new ModelCallExecutor(properties, semaphore, new io.micrometer.core.instrument.simple.SimpleMeterRegistry()));
+    }
+
+    /** Invoked after acquiring a slot for every dispatch, including retries and fallback. */
+    @FunctionalInterface
+    public interface DispatchGuard {
+        void check(boolean firstCall);
+    }
+
+    /** A later dispatch was denied. Keep the safe error codes from the calls already sent. */
+    public static final class RetryBlocked extends ApiException {
+        private final List<String> failureCodes;
+
+        RetryBlocked(ApiException denial, List<String> failureCodes) {
+            super(denial.status(), denial.code(), denial.getMessage());
+            this.failureCodes = List.copyOf(failureCodes);
+        }
+
+        public List<String> failureCodes() {
+            return failureCodes;
+        }
     }
 
     public Completion complete(CapabilityRelease release, ApplicationCapability binding,
                                String systemPrompt, String userPrompt, String schema,
-                               Duration remaining, Runnable beforeProviderCall) {
-        String model = release.kind() == CapabilityKind.STRUCTURED_EXTRACTION
+                               Duration remaining, DispatchGuard beforeProviderCall) {
+        String requestedModel = release.kind() == CapabilityKind.STRUCTURED_EXTRACTION
                 ? binding.extractionModel() : binding.textModel();
-        properties.requireAllowed(model);
+        properties.requireAllowed(requestedModel);
         if (properties.stub()) {
-            beforeProviderCall.run();
+            beforeProviderCall.check(true);
             String sourceText = release.kind() == CapabilityKind.STRUCTURED_EXTRACTION ? userPrompt : "";
-            return new Completion(model, deterministic(release.kind(), userPrompt, sourceText, schema),
+            return new Completion(requestedModel, deterministic(release.kind(), userPrompt, sourceText, schema),
                     Math.max(1, Math.ceilDiv(userPrompt.length(), 4)),
-                    Math.max(1, Math.ceilDiv(userPrompt.length(), 8)), 0, true, false, model);
+                    Math.max(1, Math.ceilDiv(userPrompt.length(), 8)), 0, true, false, requestedModel);
         }
         ChatModel chatModel = chatModelProvider.getIfAvailable();
         boolean direct = properties.mode().equals("deepseek") || properties.mode().equals("ollama");
         if (!direct && chatModel == null) {
             throw ApiException.unavailable("MODEL_UNAVAILABLE", "The configured model provider is unavailable.");
         }
-        boolean acquired;
         try {
-            long timeoutMillis = Math.min(properties.requestTimeout().toMillis(), remaining.toMillis());
-            if (timeoutMillis <= 0) {
-                throw ApiException.unavailable("RUN_TIMEOUT", "The run deadline expired before the model call could start.");
-            }
-            acquired = semaphore.tryAcquire(timeoutMillis, java.util.concurrent.TimeUnit.MILLISECONDS);
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            throw ApiException.unavailable("MODEL_INTERRUPTED", "The model request was interrupted.");
-        }
-        if (!acquired) {
-            throw ApiException.unavailable("MODEL_CAPACITY_EXCEEDED", "The configured model concurrency limit is full.");
-        }
-        try {
-            beforeProviderCall.run();
-            Duration providerTimeout = remaining.compareTo(properties.requestTimeout()) < 0
-                    ? remaining : properties.requestTimeout();
             if (direct) {
-                var reply = client.call(model, systemPrompt, userPrompt, schema, binding.maximumOutputTokens(), providerTimeout);
-                boolean estimated = reply.input() < 0 || reply.output() < 0;
-                long input = reply.input() < 0 ? Math.max(1, Math.ceilDiv(userPrompt.length() + systemPrompt.length(), 4)) : reply.input();
-                long output = reply.output() < 0 ? Math.max(1, Math.ceilDiv(reply.text().length(), 4)) : reply.output();
-                return new Completion(model, reply.text(), input, output, billing.cost(input, output),
-                        estimated, billing.ratesConfigured(), reply.id());
+                ModelCallExecutor.Execution<ChatCompletionClient.Reply> execution = executor.execute(
+                        requestedModel, remaining, beforeProviderCall,
+                        (model, timeout) -> client.call(model, systemPrompt, userPrompt, schema,
+                                binding.maximumOutputTokens(), timeout));
+                ChatCompletionClient.Reply reply = execution.value();
+                boolean missing = reply.input() < 0 || reply.output() < 0;
+                long input = reply.input() < 0
+                        ? Math.max(1, Math.ceilDiv(userPrompt.length() + systemPrompt.length(), 4)) : reply.input();
+                long output = reply.output() < 0
+                        ? Math.max(1, Math.ceilDiv(reply.text().length(), 4)) : reply.output();
+                return completion(execution, reply.text(), input, output, missing, reply.id());
             }
-            ChatOptions requestOptions = openAiOptions(model, binding.maximumOutputTokens(), schema, providerTimeout);
+            ModelCallExecutor.Execution<AiReply> execution = executor.execute(
+                    requestedModel, remaining, beforeProviderCall,
+                    (model, timeout) -> openAiReply(chatModel, model, systemPrompt, userPrompt, schema,
+                            binding.maximumOutputTokens(), timeout));
+            AiReply reply = execution.value();
+            return completion(execution, reply.text(), reply.input(), reply.output(), reply.estimated(),
+                    reply.providerRequestId());
+        } catch (ModelCallFailure failure) {
+            throw ApiException.unavailable(failure.code(), "The model provider did not complete the request.");
+        }
+    }
+
+    private Completion completion(ModelCallExecutor.Execution<?> execution, String text,
+                                  long inputTokens, long outputTokens, boolean usageEstimated,
+                                  String providerRequestId) {
+        boolean attemptedModelsPriced = execution.attemptedModels().stream().allMatch(billing::ratesConfigured);
+        boolean estimated = usageEstimated || execution.failedProviderAttempts() > 0 || !attemptedModelsPriced;
+        long cost = billing.ratesConfigured(execution.model())
+                ? billing.cost(execution.model(), inputTokens, outputTokens) : 0;
+        executor.recordUsage(execution, inputTokens, outputTokens, cost, estimated, attemptedModelsPriced);
+        return new Completion(execution.model(), text, inputTokens, outputTokens, cost, estimated,
+                attemptedModelsPriced, providerRequestId == null ? "" : providerRequestId,
+                execution.requestedModel(), execution.providerAttempts(), execution.failedProviderAttempts(),
+                execution.fallbackUsed(), execution.degraded(), execution.failureCodes());
+    }
+
+    private AiReply openAiReply(ChatModel chatModel, String model, String systemPrompt, String userPrompt,
+                                String schema, int maximumOutputTokens, Duration timeout) {
+        try {
+            ChatOptions requestOptions = openAiOptions(model, maximumOutputTokens, schema, timeout);
             ChatResponse response = chatModel.call(new Prompt(List.of(new SystemMessage(systemPrompt),
                     new UserMessage(userPrompt)), requestOptions));
             if (response == null || response.getResult() == null
                     || response.getResult().getOutput() == null
                     || response.getResult().getOutput().getText() == null) {
-                throw ApiException.unavailable("MODEL_EMPTY_RESPONSE", "The model did not return usable text.");
+                throw ModelCallFailure.invalidResponse("MODEL_EMPTY_RESPONSE");
             }
             String text = response.getResult().getOutput().getText();
             if (text.length() > properties.maximumResponseCharacters()) {
-                throw ApiException.unavailable("MODEL_RESPONSE_TOO_LARGE", "The model response exceeded the published output limit.");
+                throw ModelCallFailure.invalidResponse("MODEL_RESPONSE_TOO_LARGE");
             }
-            Usage usage = response.getMetadata().getUsage();
-            boolean known = usage != null && usage.getPromptTokens() != null && usage.getCompletionTokens() != null;
-            long inputTokens = known ? usage.getPromptTokens() : Math.max(1, Math.ceilDiv(userPrompt.length() + systemPrompt.length(), 4));
-            long outputTokens = known ? usage.getCompletionTokens() : Math.max(1, Math.ceilDiv(text.length(), 4));
-            return new Completion(model, text, inputTokens, outputTokens,
-                    billing.ratesConfigured() ? billing.cost(inputTokens, outputTokens) : 0,
-                    !known, billing.ratesConfigured(), response.getMetadata().getId());
-        } catch (ApiException exception) {
-            throw exception;
-        } catch (RuntimeException exception) {
-            throw new ApiException(org.springframework.http.HttpStatus.BAD_GATEWAY,
-                    "MODEL_PROVIDER_ERROR", "The model provider did not complete the request.");
-        } finally {
-            semaphore.release();
+            Usage usage = response.getMetadata() == null ? null : response.getMetadata().getUsage();
+            boolean known = usage != null && usage.getPromptTokens() != null && usage.getCompletionTokens() != null
+                    && (usage.getPromptTokens() > 0 || usage.getCompletionTokens() > 0);
+            long inputTokens = known ? usage.getPromptTokens()
+                    : Math.max(1, Math.ceilDiv(userPrompt.length() + systemPrompt.length(), 4));
+            long outputTokens = known ? usage.getCompletionTokens()
+                    : Math.max(1, Math.ceilDiv(text.length(), 4));
+            String providerRequestId = response.getMetadata() == null || response.getMetadata().getId() == null
+                    ? "" : response.getMetadata().getId();
+            return new AiReply(text, inputTokens, outputTokens, !known, providerRequestId);
+        } catch (ModelCallFailure failure) {
+            throw failure;
+        } catch (RuntimeException failure) {
+            throw ModelCallFailure.from(failure);
         }
     }
 
@@ -241,14 +287,46 @@ public class ModelGateway {
         }
     }
 
+    private record AiReply(String text, long input, long output, boolean estimated, String providerRequestId) {
+    }
+
     public record Completion(String model, String text, long inputTokens, long outputTokens,
                              long costMicrounits, boolean usageEstimated, boolean pricingConfigured,
-                             String providerRequestId) {
+                             String providerRequestId, String requestedModel, int providerAttempts,
+                             int failedProviderAttempts, boolean fallbackUsed, boolean degraded,
+                             List<String> failureCodes) {
+        public Completion(String model, String text, long inputTokens, long outputTokens,
+                          long costMicrounits, boolean usageEstimated, boolean pricingConfigured,
+                          String providerRequestId) {
+            this(model, text, inputTokens, outputTokens, costMicrounits, usageEstimated, pricingConfigured,
+                    providerRequestId, model, 1, 0, false, false, List.of());
+        }
+
+        public Completion {
+            providerRequestId = providerRequestId == null ? "" : providerRequestId;
+            requestedModel = requestedModel == null ? model : requestedModel;
+            providerAttempts = Math.max(1, providerAttempts);
+            failedProviderAttempts = Math.max(0, failedProviderAttempts);
+            failureCodes = failureCodes == null ? List.of() : List.copyOf(failureCodes);
+        }
+
         public Map<String, Object> usage(String currency) {
-            return Map.of("model", model, "inputTokens", inputTokens, "outputTokens", outputTokens,
-                    "costMicrounits", costMicrounits, "estimated", usageEstimated,
-                    "pricingConfigured", pricingConfigured, "currency", currency,
-                    "providerRequestId", providerRequestId == null ? "" : providerRequestId);
+            var usage = new LinkedHashMap<String, Object>();
+            usage.put("model", model);
+            usage.put("inputTokens", inputTokens);
+            usage.put("outputTokens", outputTokens);
+            usage.put("costMicrounits", costMicrounits);
+            usage.put("estimated", usageEstimated);
+            usage.put("pricingConfigured", pricingConfigured);
+            usage.put("currency", currency);
+            usage.put("providerRequestId", providerRequestId);
+            usage.put("requestedModel", requestedModel);
+            usage.put("providerAttempts", providerAttempts);
+            usage.put("failedProviderAttempts", failedProviderAttempts);
+            usage.put("fallbackUsed", fallbackUsed);
+            usage.put("degraded", degraded);
+            usage.put("failureCodes", failureCodes);
+            return java.util.Collections.unmodifiableMap(usage);
         }
     }
 }

@@ -116,13 +116,18 @@ public class RunService {
                     snapshot.release().kind() == CapabilityKind.STRUCTURED_EXTRACTION
                             ? schemaForModel(snapshot) : null,
                     Duration.between(java.time.Instant.now(), snapshot.deadlineAt()),
-                    () -> repository.markAttemptSubmitted(snapshot, workerId, step, attemptNumber));
+                    firstCall -> {
+                        if (firstCall) {
+                            repository.markAttemptSubmitted(snapshot, workerId, step, attemptNumber);
+                        } else {
+                            repository.verifyAttemptRetry(snapshot, workerId, step, attemptNumber);
+                        }
+                    });
             repository.updateAttemptResponse(snapshot, workerId, step, attemptNumber, completion);
             repository.progress(snapshot, workerId, "Validating model output against the published contract", 80);
             OutputValidationService.ValidatedOutput result = validation.validate(
                     snapshot.release(), completion.text(), snapshot.input());
-            RunRepository.Usage usage = new RunRepository.Usage(completion.model(), completion.inputTokens(),
-                    completion.outputTokens(), completion.costMicrounits(), completion.usageEstimated(), billing.currency());
+            RunRepository.Usage usage = RunRepository.Usage.from(completion, billing.currency());
             if (repository.cancellationRequested(snapshot)) {
                 repository.applyRequestedCancellation(snapshot);
                 return true;
@@ -133,10 +138,11 @@ public class RunService {
                 repository.applyRequestedCancellation(snapshot);
                 return true;
             }
-            if (completion != null) {
+            if (exception instanceof ModelGateway.RetryBlocked blocked) {
+                repository.failAfterDispatch(snapshot, workerId, blocked);
+            } else if (completion != null) {
                 repository.failWithUsage(snapshot, workerId, exception.code(), exception.getMessage(),
-                        new RunRepository.Usage(completion.model(), completion.inputTokens(), completion.outputTokens(),
-                                completion.costMicrounits(), completion.usageEstimated(), billing.currency()));
+                        RunRepository.Usage.from(completion, billing.currency()));
             } else {
                 repository.fail(snapshot, workerId, exception.code(), exception.getMessage());
             }
@@ -150,8 +156,7 @@ public class RunService {
             if (completion != null) {
                 repository.failWithUsage(snapshot, workerId, "RUN_EXECUTION_FAILED",
                         "The run failed while applying its published execution plan.",
-                        new RunRepository.Usage(completion.model(), completion.inputTokens(), completion.outputTokens(),
-                                completion.costMicrounits(), completion.usageEstimated(), billing.currency()));
+                        RunRepository.Usage.from(completion, billing.currency()));
             } else {
                 repository.fail(snapshot, workerId, "RUN_EXECUTION_FAILED", "The run failed while applying its published execution plan.");
             }
