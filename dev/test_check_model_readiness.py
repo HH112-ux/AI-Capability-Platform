@@ -115,12 +115,13 @@ class ModelReadinessScriptTest(unittest.TestCase):
             corpus_path.write_text(json.dumps(corpus, ensure_ascii=False), encoding="utf-8")
             token_path = work / "token"
             token_path.write_text(SECRET + "\n", encoding="utf-8")
+            token_path.chmod(0o600)
             output = work / "reports"
             argv = [
                 "--base-url", self.base_url, "--application", "product-a", "--space", "faq",
                 "--corpus", str(corpus_path), "--output-dir", str(output),
                 "--token-file", str(token_path), "--environment-label", "ci-fixture",
-                "--model-label", "fixture-model", "--embedding-label", "fixture-embedding",
+                "--provider", "deepseek", "--model-label", "fixture-model", "--embedding-label", "fixture-embedding",
             ]
             if billing is not None:
                 billing_path = work / "billing.json"
@@ -147,6 +148,34 @@ class ModelReadinessScriptTest(unittest.TestCase):
             {"metric": "capabilities.evidenceCompleteness", "gte": 1.0},
         ]
         return payload
+
+    def test_rejects_offsetting_invoice_errors(self):
+        accounting = dict(providerRequests=[dict(providerRequestId=k, costMicrounits=10) for k in ("A", "B")],
+                          currencies=["USD"], runsWithoutProviderRequestId=0, usageRuns=2, completedRuns=2,
+                          pricedRuns=2, estimatedRuns=0)
+        with mock.patch.object(self.module, "load_provider_billing", return_value=("USD", {"A": 9, "B": 11})):
+            result = self.module.reconcile_billing("fixture", accounting)
+        self.assertEqual(2, result["amountMismatches"])
+        self.assertFalse(result["reconciled"])
+
+    def test_cloud_zero_without_id_cannot_claim_local_exemption(self):
+        self.platform.run_usage.update(costMicrounits=0, providerRequestId="")
+        code, report, *_ = self.run_script(self.corpus("target"), {"currency": "USD", "entries": []},
+                                          ["--require-target-gate"])
+        self.assertEqual(2, code)
+        self.assertFalse(report["billingReconciliation"]["reconciled"])
+
+    def test_tokens_require_private_files_and_safe_origin(self):
+        with tempfile.TemporaryDirectory() as folder:
+            token = Path(folder) / "token"
+            token.write_text(SECRET)
+            token.chmod(0o644)
+            with self.assertRaises(self.module.EvaluationError):
+                self.module.read_token(str(token))
+        for url in ["http://remote.invalid", "https://u@host", "https://host/?q=secret"]:
+            with self.assertRaises(self.module.EvaluationError):
+                self.module.checked_base(url)
+        self.assertIsNone(self.module.NoRedirect().redirect_request(None))
 
     def test_smoke_report_computes_metrics_and_never_leaks_inputs_or_token(self):
         code, report, raw_json, markdown, stdout, stderr = self.run_script(
@@ -219,7 +248,7 @@ class ModelReadinessScriptTest(unittest.TestCase):
         code, report, _, _, _, _ = self.run_script(
             self.corpus(classification="target"),
             {"currency": "USD", "entries": []},
-            ["--require-target-gate"])
+            ["--provider", "ollama", "--require-target-gate"])
 
         self.assertEqual(0, code)
         self.assertTrue(report["billingReconciliation"]["reconciled"])
@@ -268,6 +297,40 @@ class ModelReadinessScriptTest(unittest.TestCase):
         self.assertEqual(64, len(digest))
         self.assertFalse(self.module.deep_equal(True, 1))
         self.assertTrue(self.module.deep_equal(1, 1.0))
+
+
+class TargetContracts(unittest.TestCase):
+    def test_probe_never_emits_token_or_response(self):
+        from dev import check_target_access as access
+        with mock.patch.object(access.api, "read_token", return_value=SECRET), \
+             mock.patch.object(access.api, "api_request", return_value=(200, {"private": SECRET})):
+            self.assertTrue(access.probe("https://app.invalid", "fixture", "valid", Path("."))["passed"])
+            result = access.probe("https://app.invalid", "fixture", "revoked", Path("."))
+            self.assertFalse(result["passed"])
+            self.assertNotIn(SECRET, json.dumps(result))
+
+    def test_pair_checks_scope_and_required_denominators(self):
+        from dev.compare_model_reports import compare
+        import copy
+        cloud = dict(target=dict(provider="deepseek", application="app"),
+                     corpus=dict(sha256="a"*64, sampleCounts=dict(answers=2, capabilities=2, retrieval=2)),
+                     retrieval=dict(complete=True, topK=5, embeddingModels=["same"], indexRevisions=[1],
+                                    hybrid=dict(recallAtK=1, mrrAtK=1)),
+                     answers=dict(indexStable=True, indexRevisions=[1], citationPrecision=1, refusalAccuracy=1),
+                     capabilities=dict(fieldAccuracy=1, evidenceCompleteness=1, p95Millis=9),
+                     billingReconciliation=dict(reconciled=True, amountMismatches=0, ledgerCostMicrounits=9, currencies=["USD"]),
+                     classification="target", evidenceStatus="AUTOMATED_TARGET_GATE_PASSED",
+                     source=dict(commit="a"*40, dirty=False), gateBlockers=[])
+        local = copy.deepcopy(cloud)
+        local["target"]["provider"] = "ollama"
+        self.assertFalse(compare(cloud, local)["productionReleaseAuthorized"])
+        local["answers"]["refusalAccuracy"] = None
+        with self.assertRaises(ValueError):
+            compare(cloud, local)
+        local["answers"]["refusalAccuracy"] = 1
+        local["corpus"]["sha256"] = "b"*64
+        with self.assertRaises(ValueError):
+            compare(cloud, local)
 
 
 if __name__ == "__main__":

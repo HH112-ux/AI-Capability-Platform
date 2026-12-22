@@ -138,3 +138,7 @@ API 和 Worker 已传递模型配置。五种 Compose 组合首次复核中容�
 
 - 从集成提交 `aa0d9de` 建立 `codex/v0.3-rc1-security`，快进共享超时校验修复 `f1e6a74`。本阶段补齐 clamd 在线特征库时效保护、V13 至 V15 存量升级和恢复后撤权验证。复核发现旧扫描镜像日报版本 28210 已超时，PITR 脚本仍固定 V13。按过期拒绝和最新迁移路径重新验证，生产目标环境继续保持待验收。
 - `ddc7413` 对应代码以 JDK 25、PostgreSQL 18.6 执行 `./mvnw -B -ntp clean verify`，131 项全部通过，零失败、零错误、零跳过。三个修改的演练脚本通过 Python 编译。分支隔离调试中，ClamAV 1.5.5 日库 28218 拒绝 EICAR，停机与过期库阻断上传且零写入，断网更新失败退出 11。逻辑恢复保留 V13 空间、V14 心跳、V15 强制 RLS、审计和撤权，撤权主体恢复库返回 403，已重新授权的源库返回 200。PITR 保留恢复点前撤权并排除之后的恢复授权，pgvector 0.8.4 近邻与 HNSW 校验通过。详见[扫描刷新](../ops/security/README.md)和[异地切换验收](operations/backup-restore.md)。最终候选须另跑全部演练，真实异地存储、KMS、长期刷新和生产 RPO/RTO 仍待验证。
+
+## RC1 目标环境工具
+
+codex/v0.3-rc1-readiness 从 aa0d9de 接入超时修复 f1e6a74，补齐只读身份探针、逐笔账单差额、供应商零价边界、私有令牌文件与禁止重定向、双模型同语料对照及[目标验收模板](production-readiness/target-verification.md)。13 项合成 Python 契约通过。待授权语料、真实目标 IdP 身份和账单，未向外部发送样本或读取真实密钥，P1 与 P2 仍打开。
