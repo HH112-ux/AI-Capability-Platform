@@ -28,17 +28,17 @@ class ModelCallExecutorTest {
         var registry = new SimpleMeterRegistry();
         var clock = new AtomicLong();
         var sleeps = new CopyOnWriteArrayList<Duration>();
-        var before = new AtomicInteger();
+        var checks = new java.util.ArrayList<Boolean>();
         var calls = new AtomicInteger();
         ModelCallExecutor.Sleeper sleeper = duration -> {
             sleeps.add(duration);
             assertEquals(1, slots.availablePermits(), "The concurrency slot must be released during backoff.");
-            assertEquals(1, before.get(), "A logical attempt is marked submitted only once.");
+            assertEquals(List.of(true), checks);
             clock.addAndGet(duration.toNanos());
         };
         var executor = new ModelCallExecutor(properties, slots, registry, sleeper, clock::get);
 
-        var execution = executor.execute("primary", Duration.ofSeconds(10), before::incrementAndGet,
+        var execution = executor.execute("primary", Duration.ofSeconds(10), checks::add,
                 (model, timeout) -> {
                     if (calls.getAndIncrement() == 0) {
                         throw ModelCallFailure.http(429, "2");
@@ -52,7 +52,7 @@ class ModelCallExecutorTest {
         assertEquals(List.of("MODEL_HTTP_429"), execution.failureCodes());
         assertEquals(List.of(Duration.ofSeconds(2)), sleeps);
         assertTrue(slots.availablePermits() == 1);
-        assertEquals(1, before.get());
+        assertEquals(List.of(true, false), checks);
         assertEquals(1.0, counter(registry, "platform.model.retries"));
         assertEquals(2.0, counter(registry, "platform.model.attempts"));
         assertEquals(1.0, registry.find("platform.model.completions")
@@ -76,14 +76,14 @@ class ModelCallExecutorTest {
         var clock = new AtomicLong();
         var sleeps = new CopyOnWriteArrayList<Duration>();
         var calls = new AtomicInteger();
-        var before = new AtomicInteger();
+        var checks = new java.util.ArrayList<Boolean>();
         var executor = new ModelCallExecutor(properties, slots, registry, duration -> {
             sleeps.add(duration);
             clock.addAndGet(duration.toNanos());
         }, clock::get);
 
         ModelCallFailure failure = assertThrows(ModelCallFailure.class,
-                () -> executor.execute("primary", Duration.ofSeconds(10), before::incrementAndGet,
+                () -> executor.execute("primary", Duration.ofSeconds(10), checks::add,
                         (model, timeout) -> {
                             calls.incrementAndGet();
                             throw ModelCallFailure.http(503, null);
@@ -91,7 +91,7 @@ class ModelCallExecutorTest {
 
         assertEquals("MODEL_HTTP_503", failure.code());
         assertEquals(4, calls.get());
-        assertEquals(1, before.get());
+        assertEquals(List.of(true, false, false, false), checks);
         assertEquals(List.of(Duration.ofMillis(20), Duration.ofMillis(40), Duration.ofMillis(50)), sleeps);
         assertEquals(1, slots.availablePermits());
         assertEquals(4.0, counter(registry, "platform.model.attempts"));
@@ -112,13 +112,13 @@ class ModelCallExecutorTest {
         var clock = new AtomicLong();
         var sleeps = new CopyOnWriteArrayList<Duration>();
         var calls = new CopyOnWriteArrayList<String>();
-        var before = new AtomicInteger();
+        var checks = new java.util.ArrayList<Boolean>();
         var executor = new ModelCallExecutor(properties, slots, registry, duration -> {
             sleeps.add(duration);
             clock.addAndGet(duration.toNanos());
         }, clock::get);
 
-        var execution = executor.execute("primary", Duration.ofSeconds(10), before::incrementAndGet,
+        var execution = executor.execute("primary", Duration.ofSeconds(10), checks::add,
                 (model, timeout) -> {
                     calls.add(model);
                     if (model.equals("primary")) {
@@ -137,7 +137,7 @@ class ModelCallExecutorTest {
         assertTrue(execution.degraded());
         assertEquals(Set.of("primary", "fallback"), execution.attemptedModels());
         assertEquals(List.of(Duration.ofMillis(20), Duration.ofMillis(40)), sleeps);
-        assertEquals(1, before.get());
+        assertEquals(List.of(true, false, false), checks);
         assertEquals(1.0, counter(registry, "platform.model.fallbacks"));
         assertEquals(1.0, registry.find("platform.model.completions")
                 .tag("outcome", "success").tag("fallback_used", "true").tag("degraded", "true")
@@ -150,13 +150,13 @@ class ModelCallExecutorTest {
         var slots = new Semaphore(1, true);
         var registry = new SimpleMeterRegistry();
         var calls = new AtomicInteger();
-        var before = new AtomicInteger();
+        var checks = new java.util.ArrayList<Boolean>();
         var executor = new ModelCallExecutor(properties, slots, registry, duration -> {
             throw new AssertionError("No backoff expected");
         }, System::nanoTime);
 
         ModelCallFailure failure = assertThrows(ModelCallFailure.class,
-                () -> executor.execute("primary", Duration.ofSeconds(10), before::incrementAndGet,
+                () -> executor.execute("primary", Duration.ofSeconds(10), checks::add,
                         (model, timeout) -> {
                             calls.incrementAndGet();
                             throw ModelCallFailure.http(401, "5");
@@ -164,7 +164,7 @@ class ModelCallExecutorTest {
 
         assertEquals("MODEL_HTTP_401", failure.code());
         assertEquals(1, calls.get());
-        assertEquals(1, before.get());
+        assertEquals(List.of(true), checks);
         assertEquals(0.0, registry.find("platform.model.retries").counters().stream()
                 .mapToDouble(Counter::count).sum());
         assertEquals(0.0, registry.find("platform.model.fallbacks").counters().stream()
@@ -182,7 +182,7 @@ class ModelCallExecutorTest {
                     throw new AssertionError("Retry must not be slept past the deadline");
                 }, System::nanoTime);
         ModelCallFailure failure = assertThrows(ModelCallFailure.class,
-                () -> executor.execute("primary", Duration.ofMillis(100), () -> { },
+                () -> executor.execute("primary", Duration.ofMillis(100), first -> { },
                         (model, timeout) -> {
                             calls.incrementAndGet();
                             throw ModelCallFailure.http(429, "2");
@@ -196,7 +196,7 @@ class ModelCallExecutorTest {
                     throw new AssertionError("Backoff must fit inside the deadline");
                 }, System::nanoTime);
         assertThrows(ModelCallFailure.class,
-                () -> executorBackoff.execute("primary", Duration.ofMillis(50), () -> { },
+                () -> executorBackoff.execute("primary", Duration.ofMillis(50), first -> { },
                         (model, timeout) -> {
                             calls.incrementAndGet();
                             throw ModelCallFailure.http(503, null);
@@ -209,24 +209,43 @@ class ModelCallExecutorTest {
         var properties = properties(0, null, Duration.ofMillis(10), Duration.ofMillis(100), Duration.ofMillis(25));
         var slots = new Semaphore(1, true);
         assertTrue(slots.tryAcquire());
-        var before = new AtomicInteger();
+        var checks = new java.util.ArrayList<Boolean>();
         var calls = new AtomicInteger();
         var registry = new SimpleMeterRegistry();
         var executor = new ModelCallExecutor(properties, slots, registry, duration -> { }, System::nanoTime);
         try {
             ModelCallFailure failure = assertThrows(ModelCallFailure.class,
-                    () -> executor.execute("primary", Duration.ofSeconds(1), before::incrementAndGet,
+                    () -> executor.execute("primary", Duration.ofSeconds(1), checks::add,
                             (model, timeout) -> {
                                 calls.incrementAndGet();
                                 return "unexpected";
                             }));
             assertEquals("MODEL_CAPACITY_EXCEEDED", failure.code());
-            assertEquals(0, before.get());
+            assertTrue(checks.isEmpty());
             assertEquals(0, calls.get());
             assertEquals(1.0, registry.find("platform.model.capacity_rejections").counter().count());
         } finally {
             slots.release();
         }
+    }
+
+    @Test
+    void aSlowAuthorizationCheckCannotExtendTheDispatchDeadline() {
+        var properties = properties(1, "fallback", Duration.ofMillis(20), Duration.ofMillis(100));
+        var slots = new Semaphore(1);
+        var clock = new AtomicLong();
+        var registry = new SimpleMeterRegistry();
+        var executor = new ModelCallExecutor(properties, slots, registry, sleep -> {
+            throw new AssertionError("No retry after deadline");
+        }, clock::get);
+        var failure = assertThrows(ModelCallFailure.class, () ->
+                executor.execute("primary", Duration.ofSeconds(1), first -> clock.addAndGet(Duration.ofSeconds(2).toNanos()),
+                        (model, timeout) -> {
+                            throw new AssertionError("Deadline expired while checking access");
+                        }));
+        assertEquals("RUN_TIMEOUT", failure.code());
+        assertEquals(1, slots.availablePermits());
+        assertEquals(0, counter(registry, "platform.model.attempts"));
     }
 
     @Test
@@ -238,7 +257,7 @@ class ModelCallExecutorTest {
                 }, System::nanoTime);
         try {
             ModelCallFailure failure = assertThrows(ModelCallFailure.class,
-                    () -> executor.execute("primary", Duration.ofSeconds(1), () -> { },
+                    () -> executor.execute("primary", Duration.ofSeconds(1), first -> { },
                             (model, timeout) -> {
                                 throw ModelCallFailure.http(503, null);
                             }));

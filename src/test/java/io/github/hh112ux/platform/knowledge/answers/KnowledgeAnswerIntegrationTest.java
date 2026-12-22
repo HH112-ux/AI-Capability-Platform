@@ -19,6 +19,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import io.github.hh112ux.platform.inference.LocalEvidenceSelector;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -253,7 +255,7 @@ class KnowledgeAnswerIntegrationTest {
         var released = new CountDownLatch(1);
         // Pause only inference. Search, permissions and both transactions use the real database.
         var selector = mock(LocalEvidenceSelector.class);
-        when(selector.choose("退款", List.of(quote))).thenAnswer(invocation -> {
+        when(selector.choose(eq("退款"), eq(List.of(quote)), any(Runnable.class))).thenAnswer(invocation -> {
             started.countDown();
             assertTrue(released.await(10, TimeUnit.SECONDS));
             return 1;

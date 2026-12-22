@@ -370,18 +370,8 @@ public class RunRepository {
     public void markAttemptSubmitted(RunSnapshot snapshot, String workerId, String stepKey, int attemptNumber) {
         transactions.executeWithoutResult(transaction -> {
             tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
-            access.requireActive(snapshot.tenantId(), snapshot.applicationId());
-            subjectAccess.requireAvailable(snapshot.tenantId(), snapshot.applicationId(),
-                    snapshot.submittedBy(), snapshot.createdAt());
-            int owned = jdbc.sql("update ai_runs set updated_at = clock_timestamp() where run_id = :runId " +
-                            "and status = 'RUNNING' and lease_owner = :workerId and lease_epoch = :epoch " +
-                            "and lease_expires_at > clock_timestamp() and deadline_at > clock_timestamp() " +
-                            "and cancel_requested_at is null")
-                    .param("runId", snapshot.runId()).param("workerId", workerId)
-                    .param("epoch", snapshot.leaseEpoch()).update();
-            if (owned != 1) {
-                throw ApiException.unavailable("LEASE_LOST", "The worker lease expired before the provider call was submitted.");
-            }
+            verifyLease(snapshot, workerId, "PREPARE_CALL");
+            requireSubmitterAccess(snapshot);
             int submitted = jdbc.sql("update ai_run_attempts set status = 'SUBMITTED' where run_id = :runId " +
                             "and tenant_id = :tenantId and application_id = :applicationId and step_key = :stepKey " +
                             "and attempt_number = :attempt and lease_epoch = :epoch and status = 'PREPARED'")
@@ -392,6 +382,34 @@ public class RunRepository {
                 throw ApiException.unavailable("ATTEMPT_NOT_PREPARED", "The provider attempt is no longer ready for submission.");
             }
         });
+    }
+
+    void verifyAttemptRetry(RunSnapshot snapshot, String workerId, String stepKey, int attemptNumber) {
+        transactions.executeWithoutResult(transaction -> {
+            tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
+            // Lock the run before reading its attempt, in the same order as late receipt handling.
+            verifyLease(snapshot, workerId, "PREPARE_CALL");
+            boolean submitted = jdbc.sql("""
+                    select exists(select 1 from ai_run_attempts
+                       where run_id = :runId and tenant_id = :tenantId and application_id = :applicationId
+                         and step_key = :stepKey and attempt_number = :attempt and lease_epoch = :epoch
+                         and status = 'SUBMITTED')
+                    """)
+                    .param("runId", snapshot.runId()).param("tenantId", snapshot.tenantId())
+                    .param("applicationId", snapshot.applicationId()).param("stepKey", stepKey)
+                    .param("attempt", attemptNumber).param("epoch", snapshot.leaseEpoch())
+                    .query(Boolean.class).single();
+            if (!submitted) {
+                throw ApiException.unavailable("ATTEMPT_NOT_SUBMITTED", "The model attempt is no longer pending.");
+            }
+            requireSubmitterAccess(snapshot);
+        });
+    }
+
+    private void requireSubmitterAccess(RunSnapshot snapshot) {
+        access.requireActive(snapshot.tenantId(), snapshot.applicationId());
+        subjectAccess.requireAvailable(snapshot.tenantId(), snapshot.applicationId(),
+                snapshot.submittedBy(), snapshot.createdAt());
     }
 
     public void updateAttemptResponse(RunSnapshot snapshot, String workerId, String stepKey,
@@ -469,6 +487,12 @@ public class RunRepository {
 
     public void fail(RunSnapshot snapshot, String workerId, String code, String message) {
         finishFailure(snapshot, workerId, RunStatus.FAILED, code, message, null, false);
+    }
+
+    void failAfterDispatch(RunSnapshot snapshot, String workerId,
+                           io.github.hh112ux.platform.inference.ModelGateway.RetryBlocked blocked) {
+        finishFailure(snapshot, workerId, RunStatus.FAILED, blocked.code(), blocked.getMessage(),
+                null, false, blocked.failureCodes());
     }
 
     public void failWithUsage(RunSnapshot snapshot, String workerId, String code, String message, Usage usage) {
@@ -599,6 +623,12 @@ public class RunRepository {
 
     private void finishFailure(RunSnapshot snapshot, String workerId, RunStatus finalStatus,
                                String code, String message, Usage reportedUsage, boolean allowExpiredLease) {
+        finishFailure(snapshot, workerId, finalStatus, code, message, reportedUsage, allowExpiredLease, List.of());
+    }
+
+    private void finishFailure(RunSnapshot snapshot, String workerId, RunStatus finalStatus,
+                               String code, String message, Usage reportedUsage, boolean allowExpiredLease,
+                               List<String> failedDispatches) {
         transactions.executeWithoutResult(transaction -> {
             tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
             // Lock before reading attempts. A receipt arriving concurrently will reconcile
@@ -613,10 +643,19 @@ public class RunRepository {
             if (!owned) {
                 return;
             }
-            boolean pending = jdbc.sql("select exists(select 1 from ai_run_attempts where run_id = :runId " +
-                            "and status = 'SUBMITTED')")
-                    .param("runId", snapshot.runId()).query(Boolean.class).single();
-            Usage usage = reportedUsage == null ? recordedUsage(snapshot) : reportedUsage;
+            var submitted = jdbc.sql("select coalesce(model_id, '') from ai_run_attempts where run_id = :runId " +
+                            "and status = 'SUBMITTED' limit 1")
+                    .param("runId", snapshot.runId()).query(String.class).optional();
+            boolean pending = submitted.isPresent();
+            Usage usage;
+            if (pending) {
+                // The fallback is always the last target, so all attempts before a denied retry used the primary.
+                String model = submitted.orElseThrow();
+                usage = new Usage(model, 0, 0, 0, true, snapshot.currency(), model, billing.ratesConfigured(model),
+                        "", Math.max(1, failedDispatches.size()), failedDispatches.size(), false, false, failedDispatches);
+            } else {
+                usage = reportedUsage == null ? recordedUsage(snapshot) : reportedUsage;
+            }
             String errorCode = pending ? "EXTERNAL_OUTCOME_UNKNOWN" : code;
             RunStatus status = pending ? RunStatus.FAILED : finalStatus;
             jdbc.sql("update ai_runs set status = :status, error_code = :code, error_message = :message, " +
@@ -634,7 +673,7 @@ public class RunRepository {
                     .param("runId", snapshot.runId()).param("code", errorCode).update();
             if (pending) {
                 insertLedger(snapshot.runId(), snapshot.tenantId(), snapshot.applicationId(), "RECONCILIATION",
-                        snapshot.reservation(), true, Map.of("reason", errorCode, "usageStatus", "UNKNOWN"));
+                        snapshot.reservation(), true, Map.of("reason", errorCode, "usageStatus", "UNKNOWN", "stoppedBy", code));
             } else {
                 settleBudget(snapshot, usage);
                 insertLedger(snapshot.runId(), snapshot.tenantId(), snapshot.applicationId(), "SETTLEMENT",

@@ -51,14 +51,34 @@ public class ModelGateway {
                 new ModelCallExecutor(properties, semaphore, new io.micrometer.core.instrument.simple.SimpleMeterRegistry()));
     }
 
+    /** Invoked after acquiring a slot for every dispatch, including retries and fallback. */
+    @FunctionalInterface
+    public interface DispatchGuard {
+        void check(boolean firstCall);
+    }
+
+    /** A later dispatch was denied. Keep the safe error codes from the calls already sent. */
+    public static final class RetryBlocked extends ApiException {
+        private final List<String> failureCodes;
+
+        RetryBlocked(ApiException denial, List<String> failureCodes) {
+            super(denial.status(), denial.code(), denial.getMessage());
+            this.failureCodes = List.copyOf(failureCodes);
+        }
+
+        public List<String> failureCodes() {
+            return failureCodes;
+        }
+    }
+
     public Completion complete(CapabilityRelease release, ApplicationCapability binding,
                                String systemPrompt, String userPrompt, String schema,
-                               Duration remaining, Runnable beforeProviderCall) {
+                               Duration remaining, DispatchGuard beforeProviderCall) {
         String requestedModel = release.kind() == CapabilityKind.STRUCTURED_EXTRACTION
                 ? binding.extractionModel() : binding.textModel();
         properties.requireAllowed(requestedModel);
         if (properties.stub()) {
-            beforeProviderCall.run();
+            beforeProviderCall.check(true);
             String sourceText = release.kind() == CapabilityKind.STRUCTURED_EXTRACTION ? userPrompt : "";
             return new Completion(requestedModel, deterministic(release.kind(), userPrompt, sourceText, schema),
                     Math.max(1, Math.ceilDiv(userPrompt.length(), 4)),

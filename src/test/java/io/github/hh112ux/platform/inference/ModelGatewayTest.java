@@ -12,7 +12,6 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.Semaphore;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.hh112ux.platform.catalog.ApplicationCapability;
@@ -48,10 +47,10 @@ class ModelGatewayTest {
                 new byte[0], StandardCharsets.UTF_8);
         var chatModel = new FakeChatModel(rateLimited, response("answer", 10, 5, "provider-ok"));
         var gateway = gateway(properties, billing, registry, clock, sleeps, chatModel);
-        var before = new AtomicInteger();
+        var checks = new java.util.ArrayList<Boolean>();
 
         var completion = gateway.complete(release(), binding("primary"), "system", "user", null,
-                Duration.ofSeconds(30), before::incrementAndGet);
+                Duration.ofSeconds(30), checks::add);
 
         assertEquals("answer", completion.text());
         assertEquals("primary", completion.model());
@@ -66,7 +65,7 @@ class ModelGatewayTest {
         assertEquals("provider-ok", completion.providerRequestId());
         assertEquals(List.of("MODEL_HTTP_429"), completion.failureCodes());
         assertEquals(List.of(Duration.ofSeconds(1)), sleeps);
-        assertEquals(1, before.get());
+        assertEquals(List.of(true, false), checks);
         assertEquals(10L, completion.usage("USD").get("inputTokens"));
         assertEquals(5L, completion.usage("USD").get("outputTokens"));
         assertEquals(true, completion.usage("USD").get("estimated"));
@@ -93,7 +92,7 @@ class ModelGatewayTest {
         var gateway = gateway(properties, billing, registry, clock, sleeps, chatModel);
 
         var completion = gateway.complete(release(), binding("primary"), "system", "user", null,
-                Duration.ofSeconds(30), () -> { });
+                Duration.ofSeconds(30), first -> { });
 
         assertEquals("fallback answer", completion.text());
         assertEquals("primary", completion.requestedModel());
@@ -122,7 +121,7 @@ class ModelGatewayTest {
         var gateway = gateway(properties, billing, registry, clock, new java.util.ArrayList<>(), chatModel);
 
         var completion = gateway.complete(release(), binding("primary"), "system", "user", null,
-                Duration.ofSeconds(30), () -> { });
+                Duration.ofSeconds(30), first -> { });
 
         assertFalse(completion.pricingConfigured());
         assertTrue(completion.usageEstimated());
@@ -143,7 +142,7 @@ class ModelGatewayTest {
                 new java.util.ArrayList<>(), chatModel);
 
         var completion = gateway.complete(release(), binding("primary"), "system", "user", null,
-                Duration.ofSeconds(30), () -> { });
+                Duration.ofSeconds(30), first -> { });
 
         assertTrue(completion.usageEstimated());
         assertTrue(completion.pricingConfigured());
@@ -164,7 +163,7 @@ class ModelGatewayTest {
 
         ApiException failure = assertThrows(ApiException.class,
                 () -> gateway.complete(release(), binding("primary"), "system", "user", null,
-                        Duration.ofSeconds(30), () -> { }));
+                        Duration.ofSeconds(30), first -> { }));
 
         assertEquals("MODEL_HTTP_401", failure.code());
         assertEquals(1, chatModel.calls);

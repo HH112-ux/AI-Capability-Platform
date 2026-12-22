@@ -26,19 +26,23 @@ public class CallerResolver {
     }
 
     public boolean stillAllowed(Caller caller) {
-        if (!properties.development() && caller.expiresAt() == null) {
-            return false;
-        }
-        if (caller.expired() || !access.active(caller.tenantId(), caller.applicationId())) {
-            return false;
-        }
         try {
-            subjectAccess.requireAvailable(caller.tenantId(), caller.applicationId(),
-                    caller.subject(), caller.issuedAt());
+            requireStillAllowed(caller);
             return true;
         } catch (ApiException exception) {
             return false;
         }
+    }
+
+    public void requireStillAllowed(Caller caller) {
+        if ((!properties.development() && (caller.expiresAt() == null || caller.issuedAt() == null))
+                || caller.expired()) {
+            throw new ApiException(org.springframework.http.HttpStatus.UNAUTHORIZED,
+                    "AUTH_INVALID", "A current bearer token is required.");
+        }
+        access.requireActive(caller.tenantId(), caller.applicationId());
+        subjectAccess.requireAvailable(caller.tenantId(), caller.applicationId(),
+                caller.subject(), caller.issuedAt());
     }
 
     public Caller require(String requestedApplication, Authentication authentication) {

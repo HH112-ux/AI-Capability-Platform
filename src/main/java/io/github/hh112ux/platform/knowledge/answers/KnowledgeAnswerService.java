@@ -27,9 +27,18 @@ public class KnowledgeAnswerService {
         var query = new KnowledgeSearchRequest(request.question(), request.topK());
         var answer = EvidenceExtractor.extract(request.question(), knowledge.search(caller, spaceKey, query));
         if (!Boolean.TRUE.equals(request.localSelection()) || answer.citations().isEmpty()) return answer;
-        int choice = selector.choose(request.question(), answer.citations().stream()
-                .map(KnowledgeAnswer.Citation::quote).toList());
         var refused = new KnowledgeAnswer("INSUFFICIENT_EVIDENCE", null, List.of());
+        var chunks = answer.citations().stream().map(KnowledgeAnswer.Citation::chunkId).toList();
+        long revision = answer.citations().getFirst().indexRevision();
+        int choice;
+        try {
+            choice = selector.choose(request.question(), answer.citations().stream()
+                    .map(KnowledgeAnswer.Citation::quote).toList(),
+                    () -> knowledge.requireVisible(caller, spaceKey, revision, chunks));
+        } catch (ApiException change) {
+            if ("KNOWLEDGE_EVIDENCE_CHANGED".equals(change.code())) return refused;
+            throw change;
+        }
         if (choice < 1 || choice > answer.citations().size()) return refused;
         var selected = answer.citations().get(choice - 1);
         // The ACL, revision or active index may have changed during inference.

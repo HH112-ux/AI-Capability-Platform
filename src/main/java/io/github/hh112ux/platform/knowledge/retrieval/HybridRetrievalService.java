@@ -6,6 +6,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import io.github.hh112ux.platform.access.Caller;
+import io.github.hh112ux.platform.access.CallerResolver;
 import io.github.hh112ux.platform.access.TenantScope;
 import io.github.hh112ux.platform.common.ApiException;
 import io.github.hh112ux.platform.knowledge.KnowledgeSearchRequest;
@@ -76,9 +77,11 @@ public class HybridRetrievalService {
     private final TenantScope scope;
     private final EmbeddingClient client;
     private final EmbeddingProperties settings;
+    private final CallerResolver callers;
 
     HybridRetrievalService(JdbcClient jdbc, TransactionTemplate transactions, TenantScope scope,
-                           EmbeddingClient client, EmbeddingProperties settings) {
+                           EmbeddingClient client, EmbeddingProperties settings, CallerResolver callers) {
+        this.callers = callers;
         this.jdbc = jdbc;
         this.transactions = transactions;
         this.scope = scope;
@@ -133,6 +136,9 @@ public class HybridRetrievalService {
         });
         String query = request.query().strip();
         var terms = QueryTerms.terms(query, 32);
+        if (plan.ready()) {
+            callers.requireStillAllowed(caller);
+        }
         float[] embedding = plan.ready() ? client.embed(List.of(query)).getFirst() : null;
         int topK = Math.clamp(request.topK(), 1, 50);
         var lexical = new ArrayList<KnowledgeSearchResult>();
@@ -140,6 +146,7 @@ public class HybridRetrievalService {
         // A single statement keeps the ACL and active revision identical for both branches.
         transactions.executeWithoutResult(status -> {
             scope.activate(caller);
+            callers.requireStillAllowed(caller);
             String sql = VISIBLE + LEXICAL;
             if (embedding != null) {
                 sql += SEMANTIC.formatted(plan.vector() ? PGVECTOR : EXACT);
@@ -188,9 +195,11 @@ public class HybridRetrievalService {
         }
 
         List<String> texts = batch.stream().limit(BATCH).map(Chunk::text).toList();
+        callers.requireStillAllowed(caller);
         var vectors = client.embed(texts);
         return transactions.execute(status -> {
             scope.activate(caller);
+            callers.requireStillAllowed(caller);
             int inserted = 0;
             for (int i = 0; i < vectors.size(); i++) {
                 inserted += jdbc.sql(VISIBLE + """
@@ -211,6 +220,22 @@ public class HybridRetrievalService {
                     .param("inserted", inserted).update();
             return new IndexBatch(settings.modelId(), texts.size(), inserted, batch.size() > BATCH);
         });
+    }
+
+    /** Validate every excerpt in the pending prompt without another embedding call. */
+    @Transactional(readOnly = true)
+    public void requireVisible(Caller caller, String spaceKey, long revision, List<UUID> chunks) {
+        caller.require("knowledge.read");
+        UUID space = space(caller, spaceKey);
+        int visible = jdbc.sql(VISIBLE + """
+                select count(*) from visible where chunk_id in (:chunks) and index_revision = :revision
+                """)
+                .param("space", space).param("subject", caller.subject())
+                .param("chunks", chunks).param("revision", revision).query(Integer.class).single();
+        callers.requireStillAllowed(caller);
+        if (visible != chunks.size()) {
+            throw ApiException.conflict("KNOWLEDGE_EVIDENCE_CHANGED", "The selected evidence is no longer available.");
+        }
     }
 
     private UUID space(Caller caller, String spaceKey) {
