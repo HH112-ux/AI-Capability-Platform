@@ -3,8 +3,8 @@
   "project": {
     "groupId": "io.github.hh112ux",
     "artifactId": "ai-capability-platform",
-    "version": "0.1.0-SNAPSHOT",
-    "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.1.0-SNAPSHOT?type=jar",
+    "version": "0.2.0",
+    "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.2.0?type=jar",
     "license": "MIT"
   },
   "snapshotTimestamp": "2026-12-21T04:32:24Z",

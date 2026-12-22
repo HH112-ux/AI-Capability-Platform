@@ -5,7 +5,7 @@
 
 面向多个产品的 AI 能力中台首个可运行交付。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI OpenAI 适配器、预算账本、租约式 Worker、混合检索与引用问答、只读工具、工具提案审批和固定步骤工作流。
 
-项目处于 `0.1.0-SNAPSHOT` 预发布开发阶段。当前验证覆盖本地离线流程、隔离 PostgreSQL 集成测试及合成样本联调。v0.2 发布候选已合入 `main`，隔离备份恢复、真实 `SIGTERM` Worker 排空和镜像级 SBOM 均有可审计证据。目标 IdP、真实模型费用与质量、生产容量、生产级备份策略与目标语料质量验收尚未完成，详见[工程进度与下一步](docs/progress.md)和[发布候选验收与 Go/No-Go](docs/release-readiness.md)。
+当前发布版本为 `0.2.0`。当前验证覆盖本地离线流程、隔离 PostgreSQL 集成测试及合成样本联调，隔离备份恢复、真实 `SIGTERM` Worker 排空和镜像级 SBOM 均有可审计证据。目标 IdP、真实模型费用与质量、生产容量、生产级备份策略与目标语料质量等部署环境项目由部署方按自身制度验收，详见[工程进度与下一步](docs/progress.md)和[发布候选验收与 Go/No-Go](docs/release-readiness.md)。
 
 [工程进度与下一步](docs/progress.md)
 
