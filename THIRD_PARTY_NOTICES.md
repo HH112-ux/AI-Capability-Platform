@@ -3,7 +3,7 @@
 > 本文件由 `scripts/generate-compliance.sh` 自动生成，请勿手工修改。
 > 更新 Maven 依赖后应重新生成并审阅差异；工程清单不构成法律意见。
 
-- 依赖快照时间（UTC）：`2026-12-22T05:52:31Z`
+- 依赖快照时间（UTC）：`2026-12-22T05:54:56Z`
 - 项目：`io.github.hh112ux:ai-capability-platform:0.3.0`
 - 覆盖范围：190 个第三方 Maven 组件，其中直接依赖 18 个、传递依赖 172 个。
 - Maven 作用域：compile 139 个、runtime 9 个、test 42 个。
@@ -116,7 +116,7 @@
 | `com.zaxxer:HikariCP:7.1.0` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/com/zaxxer/HikariCP/7.1.0/HikariCP-7.1.0.pom) |
 | `com.zaxxer:SparseBitSet:1.3` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/com/zaxxer/SparseBitSet/1.3/SparseBitSet-1.3.pom) |
 | `commons-codec:commons-codec:1.22.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/commons-codec/commons-codec/1.22.1/commons-codec-1.22.1.pom) |
-| `commons-io:commons-io:2.21.0` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/commons-io/commons-io/2.21.0/commons-io-2.21.0.pom) |
+| `commons-io:commons-io:2.22.0` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/commons-io/commons-io/2.22.0/commons-io-2.22.0.pom) |
 | `commons-logging:commons-logging:1.4.0` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/commons-logging/commons-logging/1.4.0/commons-logging-1.4.0.pom) |
 | `io.micrometer:context-propagation:1.2.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/io/micrometer/context-propagation/1.2.1/context-propagation-1.2.1.pom) |
 | `io.micrometer:micrometer-commons:1.18.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/io/micrometer/micrometer-commons/1.18.1/micrometer-commons-1.18.1.pom) |
@@ -154,7 +154,7 @@
 | `org.antlr:ST4:4.3.4` | `compile` | 否 | [`BSD-3-Clause`](https://spdx.org/licenses/BSD-3-Clause.html) | [POM](https://repo.maven.apache.org/maven2/org/antlr/ST4/4.3.4/ST4-4.3.4.pom) |
 | `org.antlr:antlr-runtime:3.5.3` | `compile` | 否 | [`BSD-3-Clause`](https://spdx.org/licenses/BSD-3-Clause.html) | [POM](https://repo.maven.apache.org/maven2/org/antlr/antlr-runtime/3.5.3/antlr-runtime-3.5.3.pom) |
 | `org.antlr:antlr4-runtime:4.13.1` | `compile` | 否 | [`BSD-3-Clause`](https://opensource.org/licenses/BSD-3-Clause) | [POM](https://repo.maven.apache.org/maven2/org/antlr/antlr4-runtime/4.13.1/antlr4-runtime-4.13.1.pom) |
-| `org.apache.commons:commons-collections4:4.5.0` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/commons/commons-collections4/4.5.0/commons-collections4-4.5.0.pom) |
+| `org.apache.commons:commons-collections4:4.6.0` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/commons/commons-collections4/4.6.0/commons-collections4-4.6.0.pom) |
 | `org.apache.commons:commons-compress:1.28.0` | `test` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/commons/commons-compress/1.28.0/commons-compress-1.28.0.pom) |
 | `org.apache.commons:commons-lang3:3.21.0` | `test` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.21.0/commons-lang3-3.21.0.pom) |
 | `org.apache.commons:commons-math3:3.6.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/commons/commons-math3/3.6.1/commons-math3-3.6.1.pom) |
@@ -163,8 +163,8 @@
 | `org.apache.pdfbox:fontbox:3.0.8` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/pdfbox/fontbox/3.0.8/fontbox-3.0.8.pom) |
 | `org.apache.pdfbox:pdfbox-io:3.0.8` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/pdfbox/pdfbox-io/3.0.8/pdfbox-io-3.0.8.pom) |
 | `org.apache.pdfbox:pdfbox:3.0.8` | `compile` | 是 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/pdfbox/pdfbox/3.0.8/pdfbox-3.0.8.pom) |
-| `org.apache.poi:poi-scratchpad:5.5.1` | `compile` | 是 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/poi/poi-scratchpad/5.5.1/poi-scratchpad-5.5.1.pom) |
-| `org.apache.poi:poi:5.5.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/poi/poi/5.5.1/poi-5.5.1.pom) |
+| `org.apache.poi:poi-scratchpad:6.0.1` | `compile` | 是 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/poi/poi-scratchpad/6.0.1/poi-scratchpad-6.0.1.pom) |
+| `org.apache.poi:poi:6.0.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/poi/poi/6.0.1/poi-6.0.1.pom) |
 | `org.apache.tomcat.embed:tomcat-embed-core:11.0.30` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/tomcat/embed/tomcat-embed-core/11.0.30/tomcat-embed-core-11.0.30.pom) |
 | `org.apache.tomcat.embed:tomcat-embed-el:11.0.30` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/tomcat/embed/tomcat-embed-el/11.0.30/tomcat-embed-el-11.0.30.pom) |
 | `org.apache.tomcat.embed:tomcat-embed-websocket:11.0.30` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/tomcat/embed/tomcat-embed-websocket/11.0.30/tomcat-embed-websocket-11.0.30.pom) |
