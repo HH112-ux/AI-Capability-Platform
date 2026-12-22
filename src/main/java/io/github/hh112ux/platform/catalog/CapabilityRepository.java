@@ -130,8 +130,8 @@ public class CapabilityRepository {
                 .param("lockKey", tenantId + "\u001f" + id).query().singleRow();
         String plan = serialize(definition.plan());
         String contract = serialize(Map.of("capabilityId", id, "name", name, "kind", kind,
-                "inputSchema", inputSchema, "outputSchema", outputSchema, "executionPlan", definition.plan()));
-        String contentHash = sha256(contract);
+                "inputSchema", definition.inputSchema(), "outputSchema", definition.outputSchema(), "executionPlan", definition.plan()));
+        String contentHash = sha256(canonicalJson(objectMapper.readTree(contract)));
         try {
             int version = jdbc.sql("select coalesce(max(version), 0) + 1 from capability_releases " +
                             "where tenant_id = :tenantId and capability_id = :capabilityId")

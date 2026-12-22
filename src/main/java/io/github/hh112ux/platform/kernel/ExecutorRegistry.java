@@ -23,14 +23,23 @@ public final class ExecutorRegistry {
     public ExecutorRegistry(List<CapabilityExecutor> executors, ObjectMapper mapper, JsonSchemaService schemas) {
         this.mapper = mapper;
         this.schemas = schemas;
+        var kinds = new HashMap<String, String>();
+        var ids = new HashMap<String, String>();
         for (var executor : executors) {
             var contract = executor.contract();
             var plan = contract.plan();
             schemas.compile(contract.inputSchema());
             schemas.compile(contract.outputSchema());
             var key = new Key(plan.executor(), plan.executorVersion());
+            if (contract.id().isBlank() || contract.id().length() > 128 || contract.kind().isBlank()
+                    || contract.kind().length() > 40 || contract.outcomes().isEmpty() || contract.errors().isEmpty()
+                    || !contract.id().equals(kinds.computeIfAbsent(contract.kind(), ignored -> contract.id()))
+                    || !contract.kind().equals(ids.computeIfAbsent(contract.id(), ignored -> contract.kind()))) {
+                throw new IllegalStateException("Invalid or ambiguous capability " + contract.id());
+            }
             if (plan.contractVersion() != 1 || key.version() < 1 || key.executor().isBlank()
-                    || plan.step().isBlank() || plan.maximumAttempts() != 1 || !"none".equals(plan.effects())
+                    || plan.step().isBlank() || plan.step().length() > 96 || plan.meter() == null
+                    || plan.resources().stream().anyMatch(String::isBlank) || plan.maximumAttempts() != 1 || !"none".equals(plan.effects())
                     || !"schema-2020-12".equals(plan.outputValidation()) || plan.modes().isEmpty()
                     || implementations.putIfAbsent(key, executor) != null) {
                 throw new IllegalStateException("Invalid or duplicate executor " + key);
@@ -46,6 +55,9 @@ public final class ExecutorRegistry {
     }
 
     public CapabilityContract compile(String kind, String input, String output, Map<String, Object> declaration) {
+        if (declaration == null || declaration.values().stream().anyMatch(java.util.Objects::isNull)) {
+            throw invalidPlan();
+        }
         JsonNode requested = mapper.valueToTree(declaration);
         var contract = lookup(kind, requested).contract();
         JsonNode canonical = mapper.valueToTree(contract.plan());

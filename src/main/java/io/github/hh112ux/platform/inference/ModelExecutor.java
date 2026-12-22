@@ -5,7 +5,6 @@ import java.time.Instant;
 
 import io.github.hh112ux.platform.common.ApiException;
 import io.github.hh112ux.platform.kernel.CapabilityExecutor;
-import io.github.hh112ux.platform.runtime.OutputValidationService;
 import tools.jackson.databind.JsonNode;
 
 abstract class ModelExecutor implements CapabilityExecutor {
@@ -36,7 +35,7 @@ abstract class ModelExecutor implements CapabilityExecutor {
 
     Result invoke(Context context, String prompt, String schema) {
         var binding = context.binding();
-        var completion = gateway.complete(contract().plan().meter().model(binding), binding,
+        var completion = gateway.complete(resourceId(binding), binding,
                 binding.systemPrompt(), prompt, schema, Duration.between(Instant.now(), context.deadline()),
                 context.beforeDispatch()::accept);
         context.receipt().accept(completion);

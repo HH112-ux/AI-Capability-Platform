@@ -3,10 +3,10 @@ package io.github.hh112ux.platform.inference;
 import java.util.List;
 import java.util.Set;
 
+import io.github.hh112ux.platform.catalog.ApplicationCapability;
 import io.github.hh112ux.platform.catalog.CapabilityKind;
 import io.github.hh112ux.platform.common.ApiException;
 import io.github.hh112ux.platform.kernel.CapabilityContract;
-import io.github.hh112ux.platform.runtime.OutputValidationService;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -16,7 +16,7 @@ final class ExtractionExecutor extends ModelExecutor {
     private static final CapabilityContract CONTRACT = CapabilityContract.v1(
             CapabilityKind.STRUCTURED_EXTRACTION, "structured-extraction", "Structured extraction",
             CapabilityContract.Plan.single("structured-extraction", "extract",
-                    List.of("model.structured", "prompt.system"), CapabilityContract.Meter.STRUCTURED),
+                    List.of("model.structured", "prompt.system"), CapabilityContract.Meter.MODEL),
             List.of("COMPLETE", "PARTIAL", "INSUFFICIENT_EVIDENCE"), Set.of(),
             List.of("INVALID_INPUT", "OUTPUT_INVALID", "MODEL_UNAVAILABLE"));
 
@@ -29,6 +29,9 @@ final class ExtractionExecutor extends ModelExecutor {
 
     @Override
     public CapabilityContract contract() { return CONTRACT; }
+
+    @Override
+    public String resourceId(ApplicationCapability binding) { return binding.extractionModel(); }
 
     @Override
     public Result execute(Context context) {

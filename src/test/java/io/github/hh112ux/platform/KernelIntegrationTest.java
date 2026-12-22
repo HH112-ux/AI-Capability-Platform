@@ -73,7 +73,6 @@ class KernelIntegrationTest {
         var implementation = executors.getFirst();
         assertThrows(IllegalStateException.class, () -> new ExecutorRegistry(
                 List.of(implementation, implementation), mapper, new JsonSchemaService()));
-        var original = catalog.published(ADMIN).getFirst();
         int count = catalog.published(ADMIN).size();
         for (var executor : executors) {
             var c = executor.contract();
@@ -83,6 +82,9 @@ class KernelIntegrationTest {
                     Map.of("executor", key, "executorVersion", 2),
                     Map.of("executor", key, "executorVersion", "1"),
                     Map.of("executor", key, "executorVersion", 1, "stream", true),
+                    Map.of("executor", key, "executorVersion", 1, "contractVersion", 2),
+                    Map.of("executor", key, "executorVersion", 1, "config", Map.of("ignored", 1)),
+                    Map.of("executor", key, "executorVersion", 1, "effects", "write"),
                     Map.of("executor", key, "executorVersion", 1, "step", "other"),
                     Map.of("executor", key, "executorVersion", 1, "maximumAttempts", 2),
                     Map.of("executor", key, "executorVersion", 1, "steps", List.of()),
@@ -91,8 +93,10 @@ class KernelIntegrationTest {
                         new PublishRequest(c.kind(), c.inputSchema(), c.outputSchema(), bad, ""))).code());
             }
             Map<String, Object> valid = Map.of("executor", key, "executorVersion", 1);
+            assertEquals("INVALID_EXECUTION_PLAN", assertThrows(ApiException.class, () -> catalog.publish(ADMIN,
+                    new PublishRequest("UNREGISTERED", c.inputSchema(), c.outputSchema(), valid, ""))).code());
             for (var request : List.of(new PublishRequest(c.kind(), "{}", c.outputSchema(), valid, ""),
-                    new PublishRequest(c.kind(), c.inputSchema(), original.inputSchema().replace("object", "number"), valid, ""))) {
+                    new PublishRequest(c.kind(), c.inputSchema(), c.outputSchema().replace("object", "number"), valid, ""))) {
                 assertEquals("INVALID_SCHEMA", assertThrows(ApiException.class, () -> catalog.publish(ADMIN, request)).code());
             }
         }

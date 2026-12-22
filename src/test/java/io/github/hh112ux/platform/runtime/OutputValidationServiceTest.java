@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.Instant;
+import io.github.hh112ux.platform.inference.OutputValidationService;
 
 import io.github.hh112ux.platform.catalog.CapabilityKind;
 import io.github.hh112ux.platform.catalog.CapabilityRelease;

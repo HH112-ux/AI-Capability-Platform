@@ -1,4 +1,6 @@
-package io.github.hh112ux.platform.runtime;
+package io.github.hh112ux.platform.inference;
+
+import io.github.hh112ux.platform.runtime.JsonSchemaService;
 
 import java.math.BigDecimal;
 import java.util.Set;

@@ -182,6 +182,7 @@ class KnowledgeAnswerIntegrationTest {
         var outsider = new Caller(caller.tenantId(), caller.applicationId(), "outsider",
                 Set.of("knowledge.read", "runs.create", "runs.read", "runs.read.all"));
         assertThrows(ApiException.class, () -> runs.get(outsider, queued.runId()));
+        assertTrue(runs.recent(outsider, 10).isEmpty());
         var hidden = runs.submit(outsider, contract.id(), 1, "qa", request).snapshot();
         assertTrue(runs.execute(queue.claim("qa-worker").orElseThrow(), "qa-worker"));
         assertEquals("INSUFFICIENT_EVIDENCE", runs.get(outsider, hidden.runId()).outcome());

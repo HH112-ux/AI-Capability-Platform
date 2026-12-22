@@ -13,6 +13,9 @@ public interface CapabilityExecutor {
 
     default boolean supportsLegacy() { return false; }
 
+    /** Resource recorded when preparing a metered attempt. */
+    default String resourceId(ApplicationCapability binding) { return ""; }
+
     default String prepareMessage() { return "Preparing published input"; }
 
     default String dispatchMessage() { return "Executing published step"; }

@@ -128,7 +128,8 @@ public class RunRepository {
                         "INVALID_INPUT", String.join(" ", inputValidation.errors()));
             }
             executor.validateInput(request.input(), properties.maximumInputCharacters());
-            long reservation = plan.meter() == Meter.NONE ? 0 : billing.reservationFor(binding, request.input(), models.retryAttempts(), models.fallbackModel());
+            long reservation = plan.meter() == Meter.NONE ? 0
+                    : billing.reservationFor(binding, request.input(), models.retryAttempts(), models.fallbackModel());
             if (reservation > binding.budgetLimit()) {
                 throw quotaExceeded("per-run budget");
             }
@@ -390,7 +391,8 @@ public class RunRepository {
                             ":model, 'PREPARED', :epoch)")
                     .param("runId", snapshot.runId()).param("tenantId", snapshot.tenantId())
                     .param("applicationId", snapshot.applicationId()).param("stepKey", stepKey)
-                    .param("attempt", nextAttempt).param("epoch", snapshot.leaseEpoch()).param("model", registry.resolve(snapshot.release()).contract().plan().meter().model(snapshot.binding())).update();
+                    .param("attempt", nextAttempt).param("epoch", snapshot.leaseEpoch())
+                    .param("model", registry.resolve(snapshot.release()).resourceId(snapshot.binding())).update();
             return nextAttempt;
         });
     }
@@ -630,15 +632,26 @@ public class RunRepository {
     }
 
     public List<RunSnapshot> recent(Caller caller, int limit) {
-        return transactions.execute(transaction -> {
+        List<RunSnapshot> candidates = transactions.execute(transaction -> {
             tenantScope.activate(caller);
             return jdbc.sql("select run_id from ai_runs where tenant_id = :tenantId and application_id = :applicationId " +
                             "and (:readAll or submitted_by = :subject) order by created_at desc limit :limit")
                     .param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId())
                     .param("readAll", caller.can("runs.read.all")).param("subject", caller.subject())
                     .param("limit", Math.clamp(limit, 1, 100)).query(UUID.class).list().stream()
-                    .map(runId -> require(caller, runId)).toList();
+                    .map(runId -> load(caller, runId)).toList();
         });
+        // A revoked resource must not prevent listing unrelated runs. Check each
+        // result outside the load transaction so a denial cannot poison the batch.
+        return candidates.stream().filter(snapshot -> {
+            try {
+                registry.resolve(snapshot.release()).authorizeRead(caller, snapshot.input(), snapshot.output());
+                return true;
+            } catch (ApiException denied) {
+                if (denied.status().is4xxClientError()) return false;
+                throw denied;
+            }
+        }).toList();
     }
 
     public void expireRuns() {
@@ -741,7 +754,7 @@ public class RunRepository {
                 .param("runId", snapshot.runId())
                 .query((row, index) -> new Usage(row.getString("model_id"), row.getLong("input_tokens"),
                         row.getLong("output_tokens"), row.getLong("actual_cost"), row.getBoolean("estimated_cost"), snapshot.currency()))
-                .optional().orElseGet(() -> registry.resolve(snapshot.release()).contract().plan().meter() == Meter.NONE
+                .optional().orElseGet(() -> snapshot.reservation() == 0
                         ? Usage.empty(snapshot.currency()) : new Usage("", 0, 0, 0, false, snapshot.currency()));
     }
 
