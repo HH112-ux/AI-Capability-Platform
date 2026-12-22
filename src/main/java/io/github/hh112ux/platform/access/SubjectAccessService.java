@@ -17,7 +17,15 @@ public class SubjectAccessService {
             select decision_id, blocked, reason, source, changed_by, changed_at
               from platform_subject_access_decisions
              where tenant_id = :tenantId and application_id = :applicationId and subject_id = :subject
-             order by decision_id desc
+             order by changed_at desc, source_sequence desc nulls last, decision_id desc
+             limit 1
+            """;
+
+    static final String LATEST_TIMESTAMP = """
+            select changed_at, source_sequence
+              from platform_subject_access_decisions
+             where tenant_id = :tenantId and application_id = :applicationId and subject_id = :subject
+             order by changed_at desc, source_sequence desc nulls last, decision_id desc
              limit 1
             """;
 
@@ -69,6 +77,14 @@ public class SubjectAccessService {
         });
     }
 
+    SubjectAccessState currentState(String tenantId, String applicationId, String subject) {
+        return transactions.execute(status -> {
+            tenantScope.activate(tenantId, applicationId);
+            return stateWithinScope(tenantId, applicationId, subject,
+                    latestWithinScope(tenantId, applicationId, subject));
+        });
+    }
+
     public SubjectAccessState change(Caller caller, String subject, boolean blocked, String reason) {
         caller.require("platform.access.manage");
         validateSubject(subject);
@@ -110,7 +126,7 @@ public class SubjectAccessService {
                 result.getObject("changed_at", OffsetDateTime.class).toInstant());
     }
 
-    private static SubjectAccessState stateWithinScope(String tenantId, String applicationId,
+    static SubjectAccessState stateWithinScope(String tenantId, String applicationId,
                                                        String subject, Optional<DecisionRow> latest) {
         if (latest.isEmpty()) {
             return new SubjectAccessState(tenantId, applicationId, subject, false,
@@ -121,7 +137,7 @@ public class SubjectAccessService {
                 row.source(), row.changedBy(), row.changedAt());
     }
 
-    private static void validateSubject(String subject) {
+    static void validateSubject(String subject) {
         if (subject == null || subject.isBlank() || !subject.equals(subject.strip())
                 || subject.length() > 256 || "*".equals(subject)
                 || subject.chars().anyMatch(Character::isISOControl)) {
@@ -129,7 +145,7 @@ public class SubjectAccessService {
         }
     }
 
-    private static String normalizeReason(String reason) {
+    static String normalizeReason(String reason) {
         String value = reason == null ? "" : reason.strip();
         if (value.length() > 500) {
             throw ApiException.badRequest("INVALID_SUBJECT_ACCESS_REASON", "The access decision reason exceeds 500 characters.");

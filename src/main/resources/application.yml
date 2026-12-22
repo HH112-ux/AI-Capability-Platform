@@ -100,6 +100,16 @@ platform:
       product-b:
         tenant-id: local-development-tenant
         admin: false
+  idp-sync:
+    enabled: ${PLATFORM_IDP_SYNC_ENABLED:false}
+    connector-name: ${PLATFORM_IDP_SYNC_CONNECTOR_NAME:IDP_WEBHOOK}
+    active-key-id: ${PLATFORM_IDP_SYNC_ACTIVE_KEY_ID:}
+    active-secret: ${PLATFORM_IDP_SYNC_ACTIVE_SECRET:}
+    previous-key-id: ${PLATFORM_IDP_SYNC_PREVIOUS_KEY_ID:}
+    previous-secret: ${PLATFORM_IDP_SYNC_PREVIOUS_SECRET:}
+    maximum-clock-skew: ${PLATFORM_IDP_SYNC_MAXIMUM_CLOCK_SKEW:PT5M}
+    maximum-event-age: ${PLATFORM_IDP_SYNC_MAXIMUM_EVENT_AGE:PT24H}
+    maximum-body-bytes: ${PLATFORM_IDP_SYNC_MAXIMUM_BODY_BYTES:65536}
   model:
     mode: ${PLATFORM_MODEL_MODE:stub}
     base-url: ${PLATFORM_MODEL_BASE_URL:https://api.openai.com/v1}
