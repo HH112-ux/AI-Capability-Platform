@@ -2,7 +2,7 @@
 
 本文保留 `codex/v0.2-release-candidate` 的集中验证结果，并记录 v0.3 各功能分支新增的加固证据、真实模型与 IdP 验收边界、生产发布风险和放行条件。发布决策必须绑定具体提交、镜像摘要和证据版本，不能用较早分支或单个工作流的专项结果替代最终候选验收。
 
-本页保留 v0.2 候选与 v0.3 各功能分支的历史证据。当前 v0.3 RC1 统一候选已合入 `codex/v0.3-candidate`，被测提交为 `6ad0dda2cbac7818660fb604e23c6e4ca0552e02`，镜像为 `ai-capability-platform:0.3.0-rc1-6ad0dda`（`sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809`）。统一复验、P1 至 P8 准入矩阵、风险与目标环境阻断项以[RC1 统一候选与生产预准入报告](production-readiness/rc1-candidate.md)为准，发布工程供应链数据见[发布工程与供应链准入证据](production-readiness/release-engineering.md)。正式生产发布结论仍为 **NO-GO**。
+本页保留 v0.2 候选与 v0.3 各功能分支的历史证据。当前 v0.3 RC2 工程候选位于 `codex/v0.3-rc2-integration`（被测提交 `e69e052df24dd71ab69b1772ff5bf20c92c6031a`，本地镜像 `ai-capability-platform:0.3.0-rc2-e69e052`，`sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708`），工程候选 GO、正式生产发布 NO-GO，证据与 P1 至 P8 状态见[RC2 统一候选与生产预准入报告](production-readiness/rc2-candidate.md)。以下 RC1 记录保留为历史：v0.3 RC1 统一候选已合入 `codex/v0.3-candidate`，被测提交为 `6ad0dda2cbac7818660fb604e23c6e4ca0552e02`，镜像为 `ai-capability-platform:0.3.0-rc1-6ad0dda`（`sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809`）。统一复验、P1 至 P8 准入矩阵、风险与目标环境阻断项以[RC1 统一候选与生产预准入报告](production-readiness/rc1-candidate.md)为准，发布工程供应链数据见[发布工程与供应链准入证据](production-readiness/release-engineering.md)。正式生产发布结论仍为 **NO-GO**。
 
 ## 结论摘要
 

@@ -1,5 +1,13 @@
 # 工程进度与下一步
 
+## 2026-12-22 RC2 统一集成候选
+
+- `codex/v0.3-rc2-integration` 从 `codex/v0.3-candidate`（`37878e4ef2be34b92ac26e1a5919664c7d39f0fc`）建立，按顺序 `--no-ff` 合并 `codex/v0.3-idp-sync`（`ed630e85d133`）、`codex/v0.3-soak-ops`（`462ba82457bd`）、`codex/v0.3-target-preflight`（`e5aa8ebf56a5`）与 `codex/v0.3-rc2-release-gate`（`b91ec80827c0`），统一集成 HEAD 为 `e69e052df24dd71ab69b1772ff5bf20c92c6031a`，唯一冲突为 `docs/progress.md` 章节顺序并已保留全部记录。相对 RC1 基线涉及 38 个文件、新增 6573 行、删除 82 行。
+- 统一复验（被测提交 `e69e052`）：JDK 25 与隔离 PostgreSQL 18.6 上 `./mvnw -B -ntp clean verify` 152 项通过，零失败、零错误、零跳过，耗时 45.656 秒；Python 契约测试 80 项通过；Prometheus 2.55.1 `promtool check rules` 校验 42 条规则通过（30 条告警、12 条记录规则）；五种 Compose 组合渲染通过；`git diff --check` 无空白错误。
+- 统一候选镜像 `ai-capability-platform:0.3.0-rc2-e69e052`，本地镜像 ID 与单平台 manifest digest `sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708`，架构 `arm64`，OCI revision 标签 `e69e052df24dd71ab69b1772ff5bf20c92c6031a`。容器运行核查：`uid=10001 gid=10001`，`/app/application.jar` 可读，`/app` 不可写。宿主全量验收 JAR SHA-256 `37a747855c415d7dec91fc4182a3e4b8e6131b0fba640022ee09736586511c09`，镜像内 JAR SHA-256 `ee6bc2bcbda5d8764ad737216493ccc40840f338cc66d3e3f5cacca001399b09`，521 个归档条目的内容、CRC 与大小一致。
+- 候选镜像供应链证据存于 [docs/compliance/rc2](compliance/rc2/README.md)，RC1 产物未被覆盖。镜像 SBOM 为 247 个组件、246 个已声明、0 个未知、1 个不适用，135 个运行时内嵌 Maven JAR 与 Maven SBOM 哈希一致，重复生成逐字节一致（`sbom.cdx.json` SHA-256 `fd6e293c70cf30bcb8a4b46eb9f228f03fa879c6e777ac9f2c0839d59c2377ac`，`image-licenses.json` SHA-256 `a5e4d88b260e1229fefefe011930c08d09b46fa38403eb3316a568903fad6e20`）。新鲜漏洞扫描于 `2026-12-22T04:00:02Z` 完成，Trivy `0.76.2`、漏洞库更新于 `2026-12-22T01:12:17Z`：48 项（25 个唯一 CVE），0 CRITICAL、0 HIGH、43 MEDIUM、5 LOW，可修复 0、未修复 48，全部为 Ubuntu 24.04 基础包 `affected` 项，Java 目标 0 项，门禁 `PASS`（`vulnerabilities.json` SHA-256 `3901069eeda49c88802183ba654b541b6645353d2896803b14c9e0029d53c3bc`）。未执行正式 KMS/HSM 签名或生产注册表发布。
+- 结论与下一步：RC2 工程候选内部联调 **GO**，正式生产发布 **NO-GO**，`productionReleaseAuthorized: false`。P1 至 P8 均无目标环境实测报告与具名负责人结论：目标 IdP、授权语料与真实账单、目标容量长稳、目标 Prometheus 与值班渠道、异地存储与 KMS/HSM、目标内核与恶意样本、目标部署清单与秘密管理、正式签名信任根与残留风险书面接受均待外部输入；`codex/v0.3-rc2-release-gate` 的统一门禁仅完成示例夹具自测。后续按 [RC2 统一候选报告](production-readiness/rc2-candidate.md) 的放行条件取得输入、执行目标实测并冻结最终提交重跑全量验证。未修改 `main`（保持 `7a07d78`）、未创建标签、未发布；未读取或写入真实凭据。
+
 ## 2026-12-22 RC2 IdP 撤权同步
 
 - `codex/v0.3-idp-sync` 从 `codex/v0.3-candidate` 建立，新增签名 Webhook 撤权连接器（`aaef13061085`）：`POST /api/v1/integrations/idp/revocation-events` 仅接受活动或上一轮密钥签名的 HMAC-SHA256 事件，校验时间戳防重放窗口、事件年龄、字段约束、应用存在性及原始请求体摘要；连接器关闭时 fail-closed。签名密钥仅由 `PLATFORM_IDP_SYNC_*` 运行时注入，配置对象与错误信息不回显秘密。
