@@ -9,11 +9,15 @@ import java.nio.charset.StandardCharsets;
 import java.sql.DriverManager;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -48,6 +52,11 @@ class JwtIsolationIntegrationTest {
     private static final HttpClient HTTP = HttpClient.newHttpClient();
     private static final String APP = "/api/v1/apps/product-a/";
     private static final String SPACES = APP + "knowledge/spaces";
+    private static final String IDP_PATH = "/api/v1/integrations/idp/revocation-events";
+    private static final String IDP_KEY = "fixture-active";
+    private static final String IDP_PREVIOUS_KEY = "fixture-previous";
+    private static final String IDP_SECRET = "integration-test-active-signing-secret-0001";
+    private static final String IDP_PREVIOUS_SECRET = "integration-test-previous-signing-secret-02";
     private static HttpServer provider;
     private static String issuer;
     private static volatile RSAKey key;
@@ -75,6 +84,13 @@ class JwtIsolationIntegrationTest {
         properties.add("spring.flyway.password", () -> "migrator-test-password");
         properties.add("spring.flyway.create-schemas", () -> "false");
         properties.add("spring.flyway.schemas", () -> "public");
+        properties.add("platform.idp-sync.enabled", () -> "true");
+        properties.add("platform.idp-sync.connector-name", () -> "fixture-idp");
+        properties.add("platform.idp-sync.active-key-id", () -> IDP_KEY);
+        properties.add("platform.idp-sync.active-secret", () -> IDP_SECRET);
+        properties.add("platform.idp-sync.previous-key-id", () -> IDP_PREVIOUS_KEY);
+        properties.add("platform.idp-sync.previous-secret", () -> IDP_PREVIOUS_SECRET);
+        properties.add("platform.idp-sync.maximum-event-age", () -> "PT24H");
     }
 
     private static void json(String path, java.util.function.Supplier<String> body) {
@@ -144,6 +160,47 @@ class JwtIsolationIntegrationTest {
                 "platform.access.manage", "runs.read", "runs.read.all",
                 "workflows.manage", "workflows.read", "workflows.read.all", "workflows.cancel.all",
                 "tools.manage", "tools.read", "tools.review", "platform.catalog.manage")));
+    }
+
+    private HttpResponse<String> signedWebhook(String keyId, String secret, String eventId,
+                                                Instant timestamp, String body) throws Exception {
+        byte[] payload = body.getBytes(StandardCharsets.UTF_8);
+        String unix = Long.toString(timestamp.getEpochSecond());
+        String canonical = unix + "\n" + eventId + "\n"
+                + HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(payload));
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        String signature = "v1=" + HexFormat.of().formatHex(mac.doFinal(canonical.getBytes(StandardCharsets.UTF_8)));
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + IDP_PATH))
+                .timeout(Duration.ofSeconds(10))
+                .header("Content-Type", "application/json")
+                .header("X-IdP-Key-Id", keyId)
+                .header("X-IdP-Timestamp", unix)
+                .header("X-IdP-Event-Id", eventId)
+                .header("X-IdP-Signature", signature)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(payload)).build();
+        return HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private String webhookBody(String eventId, String action, String subject, Instant occurredAt,
+                               long sequence, String reason) {
+        return mapper.createObjectNode()
+                .put("eventId", eventId).put("action", action)
+                .put("tenantId", "local-development-tenant").put("applicationId", "product-a")
+                .put("subjectId", subject).put("occurredAt", occurredAt.toString())
+                .put("sequence", sequence).put("reason", reason).toString();
+    }
+
+    private int webhookCount(String column, String value) throws Exception {
+        try (var db = DriverManager.getConnection(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword());
+             var query = db.prepareStatement(
+                     "select count(*) from platform_subject_access_decisions where " + column + " = ?")) {
+            query.setString(1, value);
+            try (var rows = query.executeQuery()) {
+                assertTrue(rows.next());
+                return rows.getInt(1);
+            }
+        }
     }
 
     private long count(String table, String column, Object value) throws Exception {
@@ -494,6 +551,158 @@ class JwtIsolationIntegrationTest {
         assertEquals("SUCCEEDED", thirdCompleted.path("status").asString());
         assertAttempt(thirdId, "SUCCEEDED", null);
         assertNoReservedBudget();
+    }
+
+    @Test
+    void signedWebhookEventsAreIdempotentOrderedAndAudited() throws Exception {
+        String subject = "webhook-sync-" + UUID.randomUUID();
+        Instant now = Instant.now();
+        String eventId = "evt-" + UUID.randomUUID();
+        String revoke = webhookBody(eventId, "REVOKE", subject, now.minusSeconds(3), 10, "idp revoke");
+        var first = signedWebhook(IDP_KEY, IDP_SECRET, eventId, now, revoke);
+        assertEquals(200, first.statusCode(), first.body());
+        var firstJson = mapper.readTree(first.body());
+        assertFalse(firstJson.path("duplicate").asBoolean());
+        assertTrue(firstJson.path("applied").asBoolean());
+        assertFalse(firstJson.path("outOfOrder").asBoolean());
+        assertTrue(firstJson.path("state").path("blocked").asBoolean());
+        assertEquals("IDP", firstJson.path("state").path("source").asString());
+        assertEquals("idp:fixture-idp", firstJson.path("state").path("changedBy").asString());
+
+        var duplicate = signedWebhook(IDP_KEY, IDP_SECRET, eventId, now, revoke);
+        assertEquals(200, duplicate.statusCode());
+        assertTrue(mapper.readTree(duplicate.body()).path("duplicate").asBoolean());
+        assertEquals(1, webhookCount("event_id", eventId));
+
+        String conflicting = webhookBody(eventId, "RESTORE", subject, now.minusSeconds(3), 10, "changed");
+        assertEquals(409, signedWebhook(IDP_KEY, IDP_SECRET, eventId, now, conflicting).statusCode());
+        assertEquals(1, webhookCount("event_id", eventId));
+
+        String oldId = "evt-old-" + UUID.randomUUID();
+        String olderRestore = webhookBody(oldId, "RESTORE", subject, now.minusSeconds(20), 9, "delayed old");
+        var oldResponse = signedWebhook(IDP_PREVIOUS_KEY, IDP_PREVIOUS_SECRET, oldId, now, olderRestore);
+        assertEquals(200, oldResponse.statusCode(), oldResponse.body());
+        var oldJson = mapper.readTree(oldResponse.body());
+        assertTrue(oldJson.path("outOfOrder").asBoolean());
+        assertFalse(oldJson.path("applied").asBoolean());
+        assertTrue(oldJson.path("state").path("blocked").asBoolean());
+
+        String restoreId = "evt-restore-" + UUID.randomUUID();
+        String newerRestore = webhookBody(restoreId, "RESTORE", subject, now.minusSeconds(1), 11, "restored");
+        var restored = signedWebhook(IDP_KEY, IDP_SECRET, restoreId, now, newerRestore);
+        assertEquals(200, restored.statusCode(), restored.body());
+        assertTrue(mapper.readTree(restored.body()).path("applied").asBoolean());
+        assertFalse(mapper.readTree(restored.body()).path("state").path("blocked").asBoolean());
+        assertEquals(3, webhookCount("subject_id", subject));
+
+        try (var db = DriverManager.getConnection(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword());
+             var query = db.prepareStatement("""
+                     select action, detail->>'eventId', detail->>'sequence'
+                       from platform_audit_events
+                      where resource_type = 'SUBJECT_ACCESS' and resource_id = ? and detail->>'source' = 'IDP'
+                      order by audit_id
+                     """)) {
+            query.setString(1, subject);
+            try (var rows = query.executeQuery()) {
+                assertTrue(rows.next());
+                assertEquals("SUBJECT_ACCESS_REVOKED", rows.getString(1));
+                assertEquals(eventId, rows.getString(2));
+                assertEquals("10", rows.getString(3));
+                assertTrue(rows.next());
+                assertEquals("SUBJECT_ACCESS_RESTORED", rows.getString(1));
+                assertEquals(oldId, rows.getString(2));
+                assertTrue(rows.next());
+                assertEquals("SUBJECT_ACCESS_RESTORED", rows.getString(1));
+                assertEquals(restoreId, rows.getString(2));
+                assertFalse(rows.next());
+            }
+        }
+        String metrics = call(200, "/actuator/prometheus", token(claims("monitor-sync",
+                "platform.metrics.read")), null);
+        assertTrue(metrics.contains("platform_idp_revocation_events_total"));
+    }
+
+    @Test
+    void webhookSignatureReplayAndStalenessFailClosed() throws Exception {
+        String subject = "webhook-reject-" + UUID.randomUUID();
+        Instant now = Instant.now();
+        String eventId = "evt-reject-" + UUID.randomUUID();
+        String body = webhookBody(eventId, "REVOKE", subject, now.minusSeconds(1), 1, "test");
+
+        assertEquals(401, signedWebhook(IDP_KEY, "wrong-secret-that-is-still-long-enough-0000",
+                eventId, now, body).statusCode());
+        assertEquals(401, signedWebhook("unknown-key", IDP_SECRET, eventId, now, body).statusCode());
+        assertEquals(401, signedWebhook(IDP_KEY, IDP_SECRET, eventId, now.minusSeconds(600), body).statusCode());
+        String tooOldId = "evt-old-" + UUID.randomUUID();
+        String tooOld = webhookBody(tooOldId, "REVOKE", subject,
+                now.minus(Duration.ofHours(30)), 1, "old");
+        var stale = signedWebhook(IDP_KEY, IDP_SECRET, tooOldId, now, tooOld);
+        assertEquals(422, stale.statusCode());
+        assertEquals("IDP_EVENT_TOO_OLD", mapper.readTree(stale.body()).path("code").asString());
+        String unknownId = "evt-unknown-" + UUID.randomUUID();
+        String unknown = webhookBody(unknownId, "REVOKE", subject,
+                now.minusSeconds(1), 1, "test").replace("product-a", "unknown-app");
+        var missing = signedWebhook(IDP_KEY, IDP_SECRET, unknownId, now, unknown);
+        assertEquals(422, missing.statusCode());
+        assertEquals(0, webhookCount("subject_id", subject));
+    }
+
+    @Test
+    void signedWebhookRevocationBlocksApiClosesStreamsAndRestorationRequiresFreshToken() throws Exception {
+        String subject = "webhook-streamer-" + UUID.randomUUID();
+        String oldToken = token(claims(subject, "runs.create runs.read"));
+        var receipt = mapper.readTree(call(202, APP + "capabilities/text-generation/versions/1/runs", oldToken,
+                "{\"input\":{\"text\":\"webhook revocation\"},\"mode\":\"async\"}"));
+        UUID runId = UUID.fromString(receipt.path("runId").asString());
+        var secondReceipt = mapper.readTree(call(202, APP + "capabilities/text-generation/versions/1/runs",
+                oldToken, "{\"input\":{\"text\":\"webhook stale work\"},\"mode\":\"async\"}"));
+        UUID secondRunId = UUID.fromString(secondReceipt.path("runId").asString());
+        String runPath = APP + "runs/" + runId;
+        var streamRequest = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + runPath + "/events"))
+                .header("Authorization", "Bearer " + oldToken).timeout(Duration.ofSeconds(10)).build();
+        var streamResponse = HTTP.send(streamRequest, HttpResponse.BodyHandlers.ofInputStream());
+        assertEquals(200, streamResponse.statusCode());
+        Instant occurred = Instant.now();
+        try (var stream = streamResponse.body()) {
+            assertNotEquals(-1, stream.read());
+            String revokeId = "evt-revoke-" + UUID.randomUUID();
+            var revoked = signedWebhook(IDP_KEY, IDP_SECRET, revokeId, occurred,
+                    webhookBody(revokeId, "REVOKE", subject, occurred.minusMillis(10), 1, "security"));
+            assertEquals(200, revoked.statusCode(), revoked.body());
+            var blocked = mapper.readTree(call(403, runPath, oldToken, null));
+            assertEquals("SUBJECT_ACCESS_REVOKED", blocked.path("code").asString());
+            var closed = CompletableFuture.supplyAsync(() -> {
+                try {
+                    return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+                } catch (java.io.IOException failure) {
+                    throw new java.io.UncheckedIOException(failure);
+                }
+            });
+            assertFalse(closed.get(5, TimeUnit.SECONDS).contains("snapshot"));
+        }
+        var firstWork = runs.claim("webhook-revocation-worker").orElseThrow();
+        assertEquals(runId, firstWork.runId());
+        assertTrue(runService.execute(firstWork, "webhook-revocation-worker"));
+        assertAttempt(runId, "INTERRUPTED", "SUBJECT_ACCESS_REVOKED");
+        String restoreId = "evt-restore-" + UUID.randomUUID();
+        var restored = signedWebhook(IDP_KEY, IDP_SECRET, restoreId, Instant.now(),
+                webhookBody(restoreId, "RESTORE", subject, Instant.now().minusMillis(5), 2, "reviewed"));
+        assertEquals(200, restored.statusCode(), restored.body());
+        var stale = mapper.readTree(call(403, runPath, oldToken, null));
+        assertEquals("SUBJECT_ACCESS_STALE", stale.path("code").asString());
+        var secondWork = runs.claim("webhook-revocation-worker-2").orElseThrow();
+        assertEquals(secondRunId, secondWork.runId());
+        assertTrue(runService.execute(secondWork, "webhook-revocation-worker-2"));
+        assertAttempt(secondRunId, "INTERRUPTED", "SUBJECT_ACCESS_STALE");
+        Thread.sleep(1100);
+        String fresh = token(claims(subject, "runs.create runs.read"));
+        assertEquals("FAILED", mapper.readTree(call(200, runPath, fresh, null)).path("status").asString());
+        var newRun = mapper.readTree(call(202, APP + "capabilities/text-generation/versions/1/runs",
+                fresh, "{\"input\":{\"text\":\"fresh after restore\"},\"mode\":\"async\"}"));
+        assertNotNull(newRun.path("runId").asString());
+        String freshRunId = newRun.path("runId").asString();
+        assertEquals("CANCELLED", mapper.readTree(call(200, "DELETE",
+                APP + "runs/" + freshRunId, fresh, null)).path("run").path("status").asString());
     }
 
     @Test

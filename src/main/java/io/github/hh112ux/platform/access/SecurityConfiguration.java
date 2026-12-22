@@ -40,6 +40,7 @@ public class SecurityConfiguration {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(authorize -> authorize
                             .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC, jakarta.servlet.DispatcherType.ERROR).permitAll()
+                            .requestMatchers("/api/v1/integrations/idp/revocation-events").permitAll()
                             .requestMatchers("/actuator/prometheus").hasAuthority("SCOPE_platform.metrics.read")
                             .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info",
                                     "/api/v1/health").permitAll()
