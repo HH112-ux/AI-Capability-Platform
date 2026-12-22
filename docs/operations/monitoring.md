@@ -39,10 +39,11 @@ Worker 在 Compose 中以 `SPRING_MAIN_WEB_APPLICATION_TYPE=none` 运行，不�
 | 领域 | 指标示例 | 说明 |
 |---|---|---|
 | 抓取存活 | `up{job="ai-capability-platform-api"}` | Prometheus 自身生成的抓取状态 |
-| HTTP | `http_server_requests_seconds_count`、`_sum`、`_max` | 标签包含 `method`、`uri`、`status`、`outcome`。当前端点没有直方图 `_bucket` 序列 |
+| HTTP | `http_server_requests_seconds_bucket`、`_count`、`_sum`、`_max` | 标签包含 `method`、`uri`、`status`、`outcome`，直方图额外带 `le` |
 | 数据库连接池 | `hikaricp_connections_active`、`hikaricp_connections_max`、`hikaricp_connections_pending`、`hikaricp_connections_timeout_total`、`hikaricp_connections_acquire_seconds_max` | 标签包含 `pool` |
-| 解析隔离 | `knowledge_parser_available`、`knowledge_parser_rejected_total`、`knowledge_parser_duration_seconds_count`、`_sum`、`_max` | 耗时序列带 `result` 标签，例如 `success`、`PARSER_TIMEOUT`、`PARSER_UNAVAILABLE`、`INVALID_KNOWLEDGE_FILE`、`KNOWLEDGE_FILE_TOO_LARGE`；`PARSER_BUSY` 由拒绝计数器记录 |
-| 文件扫描 | `knowledge_scan_available`、`knowledge_scan_rejected_total`、`knowledge_scan_duration_seconds_count`、`_sum`、`_max` | 耗时序列带 `result` 标签，包括 `success`、`FILE_REJECTED` 和 `FILE_SCAN_UNAVAILABLE` |
+| 模型调用 | `platform_model_latency_seconds_bucket`、`_count`、`_sum`、`_max` | 单次模型尝试耗时，标签仅包含 `provider`、`operation` 等低基数维度，不含租户、Run、请求标识或提示词 |
+| 解析隔离 | `knowledge_parser_available`、`knowledge_parser_rejected_total`、`knowledge_parser_duration_seconds_bucket`、`_count`、`_sum`、`_max` | 耗时序列带 `result` 标签，例如 `success`、`PARSER_TIMEOUT`、`PARSER_UNAVAILABLE`、`INVALID_KNOWLEDGE_FILE`、`KNOWLEDGE_FILE_TOO_LARGE`；`PARSER_BUSY` 由拒绝计数器记录 |
+| 文件扫描 | `knowledge_scan_available`、`knowledge_scan_rejected_total`、`knowledge_scan_duration_seconds_bucket`、`_count`、`_sum`、`_max` | 耗时序列带 `result` 标签，包括 `success`、`FILE_REJECTED` 和 `FILE_SCAN_UNAVAILABLE` |
 | 任务队列 | `platform_work_backlog`、`platform_work_oldest_age_seconds` | 标签固定为 `kind` 和 `state`，覆盖 Run、工作流、评测的固定状态组合 |
 | 过期租约 | `platform_work_expired_leases` | 标签为 `kind`，统计 `RUNNING` 且租约已过期的任务 |
 | Worker 在线 | `platform_worker_active`、`platform_worker_heartbeat_age_seconds` | 标签为 `kind`。无心跳时活跃数为 0、最新心跳年龄为 -1 |
@@ -51,11 +52,24 @@ Worker 在 Compose 中以 `SPRING_MAIN_WEB_APPLICATION_TYPE=none` 运行，不�
 | 进程与磁盘 | `process_cpu_usage`、`process_uptime_seconds`、`disk_free_bytes`、`disk_total_bytes` | 磁盘序列带 `path` 标签 |
 | 安全过滤链 | `spring_security_filterchains_*`、`spring_security_authorizations_seconds_*` | 用于诊断鉴权耗时与过滤器行为 |
 
-HTTP 端点只导出 `_count`、`_sum` 与 `_max`。告警规则使用平均响应时间，无法据此计算真实 P95 或 P99。若目标环境需要按分位数设告警，应先在应用配置中启用对应的直方图桶并重新核验指标。
+### 延迟直方图配置
+
+HTTP、模型调用、解析和扫描四个 Micrometer Timer 默认启用 `percentiles-histogram`，并将计分桶作为 `slo` 桶导出为 `_bucket{le="..."}` 序列。桶边界可通过环境变量覆盖，修改后需要重启进程生效，并同步核对 Prometheus 规则窗口和目标集群的序列基数。
+
+| 配置 | 默认值 | 说明 |
+|---|---|---|
+| `PLATFORM_HTTP_HISTOGRAM_BUCKETS` | `10ms,25ms,50ms,100ms,250ms,500ms,1s,2s,5s,10s` | 业务 HTTP 请求耗时桶；`/actuator/**` 抓取排除在记录规则之外 |
+| `PLATFORM_MODEL_HISTOGRAM_BUCKETS` | `25ms,50ms,100ms,250ms,500ms,1s,2s,5s,10s,30s,60s,90s` | 单次模型尝试耗时桶，最高桶对齐默认 90 秒请求超时 |
+| `PLATFORM_PARSER_HISTOGRAM_BUCKETS` | `10ms,25ms,50ms,100ms,250ms,500ms,1s,2s,5s,10s,15s` | 文件解析耗时桶，最高桶对齐默认 15 秒解析超时 |
+| `PLATFORM_SCAN_HISTOGRAM_BUCKETS` | `10ms,25ms,50ms,100ms,250ms,500ms,1s,2s,5s,10s` | clamd 文件扫描耗时桶 |
+
+桶配置只改变固定指标的 `le` 维度，不新增租户、用户、Run、请求或文件标识。`RuntimeOperationalMetricsIntegrationTest` 在真实 `/actuator/prometheus` 输出上核对四类 `_bucket` 序列以及禁止的高基数标签。直方图桶按进程生命周期累积，滚动发布和重启会重置计数器；分位数由 Prometheus 记录规则在 5 分钟窗口内按 `uri` 或 `result` 聚合后计算，样本不足或桶边界未覆盖时结果应结合 `_count` 与最高桶流量判断。
 
 ## 告警规则
 
-规则文件位于 [ops/prometheus/alerts.yml](../../ops/prometheus/alerts.yml)，共 25 条规则，已在统一 RC1 候选提交 `6ad0dda` 上使用 Prometheus 2.55.1 的 `promtool check rules` 校验。队列与 Worker 规则使用聚合指标；多 API 副本导出同一份数据库快照时，规则用 `max by` 去重，避免副本数放大积压或过期租约数量。
+规则文件位于 [ops/prometheus/alerts.yml](../../ops/prometheus/alerts.yml)，共 42 条规则，其中 30 条告警规则、12 条记录规则，已使用 Prometheus 2.55.1 的 `promtool check rules` 校验。12 条记录规则按 5 分钟窗口计算 HTTP、模型、解析和扫描成功耗时的 P50/P95/P99，产物名为 `platform:http_server_requests_seconds:p50|p95|p99`、`platform:model_latency_seconds:p50|p95|p99`、`platform:knowledge_parser_duration_seconds:p50|p95|p99` 与 `platform:knowledge_scan_duration_seconds:p50|p95|p99`。HTTP 记录规则排除 `/actuator/.*`；解析和扫描记录规则只统计 `result="success"`，失败与拒绝仍由计数器和告警规则观察。
+
+队列与 Worker 规则使用聚合指标；多 API 副本导出同一份数据库快照时，规则用 `max by` 去重，避免副本数放大积压或过期租约数量。分位数告警依赖目标环境的直方图桶配置与足够样本量，默认阈值仅作为首轮基线，须在目标负载校准后调整。
 
 隔离 Alertmanager 0.27.0 演练已在统一候选提交上实际接收并路由 `AICapabilityPlatformDatabaseConnectionTimeouts` 到 `/critical`、`AICapabilityPlatformParserRejections` 到 `/warning`，未向任何真实值班渠道发送消息。规则尚未加载到目标 Prometheus，目标集群的阈值校准、去重、静默、升级和值班触发仍待验收。
 
@@ -63,7 +77,12 @@ HTTP 端点只导出 `_count`、`_sum` 与 `_max`。告警规则使用平均响�
 |---|---|---|---|
 | `AICapabilityPlatformApiTargetDown` | API 抓取目标连续 2 分钟不可用 | critical | 检查容器、存活探针、网络与数据库依赖 |
 | `AICapabilityPlatformApi5xxRateHigh` | 5xx 比例超过 5% 且错误速率超过 0.05/s，持续 10 分钟 | critical | 查看错误日志、连接池和解析器状态 |
-| `AICapabilityPlatformApiMeanLatencyHigh` | 业务接口平均耗时超过 1.5 秒，持续 10 分钟 | warning | 对比数据库、外部模型和流量变化 |
+| `AICapabilityPlatformApiP95LatencyHigh` | 业务接口 5 分钟窗口 P95 超过 1 秒，持续 10 分钟 | warning | 对比数据库、外部模型和流量变化 |
+| `AICapabilityPlatformApiP99LatencyHigh` | 业务接口 5 分钟窗口 P99 超过 2.5 秒，持续 10 分钟 | critical | 检查尾部桶溢出、连接池等待、解析拒绝与上游模型超时 |
+| `AICapabilityPlatformModelP95LatencyHigh` | 模型尝试 P95 超过 30 秒，持续 10 分钟 | warning | 检查供应商状态、请求超时、重试退避、fallback 与并发槽 |
+| `AICapabilityPlatformModelP99LatencyHigh` | 模型尝试 P99 超过 75 秒，持续 10 分钟 | critical | 确认默认 90 秒超时桶、上游限流、降级路径与预算截止时间 |
+| `AICapabilityPlatformParserP95LatencyHigh` | 成功解析 P95 超过 10 秒，持续 5 分钟 | warning | 检查解析并发、文件复杂度与解析器 CPU/内存限制 |
+| `AICapabilityPlatformScannerP95LatencyHigh` | 成功扫描 P95 超过 8 秒，持续 5 分钟 | warning | 检查 clamd 特征库加载、CPU/内存和扫描并发 |
 | `AICapabilityPlatformDatabasePoolSaturated` | 连接池活动占比超过 85%，持续 10 分钟 | warning | 检查慢查询、锁等待和连接预算 |
 | `AICapabilityPlatformDatabaseConnectionsPending` | 5 分钟内出现连接池排队请求，并持续 5 分钟 | warning | 查看获取耗时和数据库响应 |
 | `AICapabilityPlatformDatabaseConnectionTimeouts` | 10 分钟内出现连接获取超时 | critical | 先恢复数据库可用性和连接容量 |
@@ -151,9 +170,10 @@ platform_work_metrics_up{job="ai-capability-platform-api"}
 ### HTTP 5xx 与平均延迟
 
 1. 按 `uri` 和 `status` 查看 `http_server_requests_seconds_count`，确认受影响的接口范围。
-2. 对照数据库连接池、解析器失败计数和容器 CPU、内存。
-3. 模型调用异常通常表现为异步 Run 失败或同步等待失败，应结合 Run 错误码、上游状态和额度核对。
-4. 如果错误与近期发布相关，按[发布与回滚](release-and-rollback.md)停止继续放量并评估回滚产物。
+2. 查看 `platform:http_server_requests_seconds:p95` 与 `:p99` 记录规则，确认长尾来自哪些接口，并检查最高桶 `le="10s"` 的累计比例判断是否溢出。
+3. 对照数据库连接池、解析器失败计数、模型耗时直方图和容器 CPU、内存。
+4. 模型调用异常通常表现为异步 Run 失败或同步等待失败，应结合 Run 错误码、上游状态和额度核对。
+5. 如果错误与近期发布相关，按[发布与回滚](release-and-rollback.md)停止继续放量并评估回滚产物。
 
 ### 数据库连接池
 
@@ -193,8 +213,10 @@ platform_work_metrics_up{job="ai-capability-platform-api"}
 
 - Prometheus 能分别验证无令牌 401、普通业务令牌 403、监控作用域 200。
 - API 目标为 `UP`，规则文件通过 `promtool check rules`。
+- 抓取输出包含 HTTP、模型、解析和扫描四类直方图 `_bucket`，且无租户、用户、Run、请求或文件标识标签。
 - 模拟 5xx、解析器停止和连接池压力时，对应告警能进入 firing 并路由到值班渠道。
 - 通过暂停 API 聚合刷新、暂停某类 Worker、制造队列积压和过期租约，验证告警进入 firing 并恢复。
+- 在目标 Prometheus 上验证 12 条记录规则产出 P50/P95/P99，并按 `docs/production-readiness/stability.md` 的分档长稳与 SLO 报告流程校准备份阈值。
 - 告警通知不包含令牌、请求正文或文档内容。
 - 发布与回滚过程覆盖 Prometheus 抓取中断和恢复。
 - 目标环境完成负载测试后校准阈值，并记录实际测得的吞吐、P95、连接池水位和解析耗时。
