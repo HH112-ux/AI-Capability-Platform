@@ -105,24 +105,35 @@ public class RunController {
     public SseEmitter events(@PathVariable String applicationId, @PathVariable UUID runId,
                              @RequestHeader(value = "Last-Event-ID", defaultValue = "0")
                              @Min(0) @Max(Long.MAX_VALUE) long lastEventId,
+                             @RequestParam(defaultValue = "false") boolean cancelOnDisconnect,
                              Authentication authentication) {
         Caller caller = callerResolver.require(applicationId, authentication);
+        if (cancelOnDisconnect) caller.require("runs.create");
         List<RunEvent> firstPage = service.events(caller, runId, lastEventId);
         SseEmitter emitter = new SseEmitter(Duration.ofMinutes(5).toMillis());
         var connected = new java.util.concurrent.atomic.AtomicBoolean(true);
-        emitter.onCompletion(() -> connected.set(false));
-        emitter.onTimeout(() -> connected.set(false));
-        emitter.onError(error -> connected.set(false));
-        executor.submit(() -> streamEvents(caller, runId, lastEventId, firstPage, emitter, connected));
+        Runnable disconnect = () -> {
+            if (connected.getAndSet(false) && cancelOnDisconnect) {
+                executor.submit(() -> {
+                    if (callerResolver.stillAllowed(caller)) service.cancel(caller, runId);
+                });
+            }
+        };
+        emitter.onCompletion(disconnect);
+        emitter.onTimeout(disconnect);
+        emitter.onError(error -> disconnect.run());
+        executor.submit(() -> streamEvents(caller, runId, lastEventId, firstPage, emitter, connected, cancelOnDisconnect, disconnect));
         return emitter;
     }
 
     private void streamEvents(Caller caller, UUID runId, long lastEventId, List<RunEvent> events,
-                              SseEmitter emitter, java.util.concurrent.atomic.AtomicBoolean connected) {
+                              SseEmitter emitter, java.util.concurrent.atomic.AtomicBoolean connected,
+                              boolean cancelOnDisconnect, Runnable disconnect) {
         long cursor = lastEventId;
         try {
             while (connected.get() && !Thread.currentThread().isInterrupted()) {
                 if (!callerResolver.stillAllowed(caller)) {
+                    connected.set(false);
                     emitter.complete();
                     return;
                 }
@@ -140,11 +151,13 @@ public class RunController {
                     if (connected.get() && callerResolver.stillAllowed(caller)) {
                         emitter.send(SseEmitter.event().name("snapshot").data(service.response(snapshot)));
                     }
+                    connected.set(false);
                     emitter.complete();
                     return;
                 }
                 if (cursor >= snapshot.lastEventId()) {
-                    Thread.sleep(400);
+                    if (cancelOnDisconnect) emitter.send(SseEmitter.event().comment("connected"));
+                    Thread.sleep(120);
                 }
                 events = service.events(caller, runId, cursor);
             }
@@ -152,6 +165,7 @@ public class RunController {
             Thread.currentThread().interrupt();
             emitter.complete();
         } catch (Exception exception) {
+            disconnect.run();
             emitter.completeWithError(exception);
         }
     }

@@ -28,9 +28,13 @@ public interface CapabilityExecutor {
         contract().authorize(caller);
     }
 
+    record Dispatch(String resource, int number) {
+        public boolean first() { return number == 1; }
+    }
+
     record Context(Caller caller, CapabilityRelease release, ApplicationCapability binding,
-                   JsonNode input, Instant deadline,
-                   Consumer<Boolean> beforeDispatch, Consumer<UsageReceipt> receipt) {}
+                   JsonNode input, Instant deadline, long budget, Runnable checkpoint, Consumer<String> delta,
+                   Consumer<Dispatch> beforeDispatch, Consumer<UsageReceipt> receipt) {}
 
     record Result(JsonNode output, JsonNode validation, String outcome) {}
 

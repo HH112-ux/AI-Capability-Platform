@@ -135,6 +135,9 @@ class ProviderRevocationIntegrationTest {
             if (MODEL.equals(model)) throw ModelCallFailure.http(503, null);
             return new ChatCompletionClient.Reply("ok", 7, 2, "receipt");
         });
+        when(transport.stream(anyString(), anyString(), anyString(), anyInt(), any(Duration.class), any(), any()))
+                .thenAnswer(call -> transport.call(call.getArgument(0), call.getArgument(1), call.getArgument(2),
+                        null, call.getArgument(3), call.getArgument(4)));
         backoff.action = () -> assertEquals(1, slots.availablePermits());
     }
 
@@ -306,5 +309,43 @@ class ProviderRevocationIntegrationTest {
                      where tenant_id = :tenant and application_id = :app
                     """).param("tenant", ADMIN.tenantId()).param("app", ADMIN.applicationId()).query(Long.class).single();
         });
+    }
+
+    @Test
+    void firstDeltaFencesRetriesAndExpiryRetainsTheCursorForReconciliation() {
+        var run = claim();
+        var fragments = new java.util.ArrayList<String>();
+        org.mockito.Mockito.doAnswer(invocation -> {
+            java.util.function.Consumer<String> sink = invocation.getArgument(6);
+            sink.accept("first");
+            fragments.add("first");
+            transactions.executeWithoutResult(tx -> {
+                scope.activate(ADMIN);
+                jdbc.sql("update ai_runs set deadline_at=clock_timestamp()-interval '1 second' where run_id=:id")
+                        .param("id", run.runId()).update();
+            });
+            sink.accept("too late".repeat(50));
+            fail("expired delta must fail closed");
+            return null;
+        }).when(transport).stream(anyString(), anyString(), anyString(), anyInt(), any(), any(), any());
+        assertTrue(runs.execute(run, WORKER));
+        var result = runs.get(ADMIN, run.runId());
+        assertEquals("TIMED_OUT", result.status().name());
+        assertEquals("INTERRUPTED", result.outcome());
+        assertEquals("STREAM_INTERRUPTED", result.errorCode());
+        var events = runs.events(ADMIN, run.runId(), 0);
+        var deltas = events.stream().filter(e -> e.type().equals("delta")).toList();
+        assertEquals(fragments, deltas.stream().map(e -> e.data().path("text").asString()).toList());
+        assertEquals(result.lastDeltaEventId(), deltas.getFirst().sequence());
+        assertEquals(result.lastDeltaEventId(), events.getLast().data().path("lastDeltaEventId").asLong());
+        assertEquals(List.of("RECONCILIATION", "RESERVATION"), ledger(run));
+        transactions.executeWithoutResult(tx -> {
+            scope.activate(ADMIN);
+            jdbc.sql("update ai_runs set completed_at=clock_timestamp()-interval '8 days' where run_id=:id")
+                    .param("id", run.runId()).update();
+        });
+        assertEquals("EVENT_CURSOR_EXPIRED", assertThrows(ApiException.class,
+                () -> runs.events(ADMIN, run.runId(), 0)).code());
+        assertEquals("INTERRUPTED", runs.get(ADMIN, run.runId()).outcome());
     }
 }

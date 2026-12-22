@@ -2,6 +2,7 @@ package io.github.hh112ux.platform.catalog;
 
 import io.github.hh112ux.platform.kernel.ExecutorRegistry;
 import java.time.Instant;
+import io.github.hh112ux.platform.inference.ModelRoutes;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -37,11 +38,13 @@ public class CapabilityRepository {
                     row.getObject("activated_at", OffsetDateTime.class).toInstant(), row.getString("activated_by"));
 
     private final ExecutorRegistry registry;
+    private final ModelRoutes routes;
     private final JdbcClient jdbc;
     private final ObjectMapper objectMapper;
     private final TenantScope tenantScope;
 
-    public CapabilityRepository(JdbcClient jdbc, ObjectMapper objectMapper, TenantScope tenantScope, ExecutorRegistry registry) {
+    public CapabilityRepository(JdbcClient jdbc, ObjectMapper objectMapper, TenantScope tenantScope, ExecutorRegistry registry, ModelRoutes routes) {
+        this.routes = routes;
         this.registry = registry;
         this.jdbc = jdbc;
         this.objectMapper = objectMapper;
@@ -167,6 +170,12 @@ public class CapabilityRepository {
                 request.dailyBudgetLimit(), request.timeoutSeconds(), active.revision(), "CANDIDATE", actor);
     }
 
+    private void checkDeployments(String tenant, String app, String... references) {
+        for (String ref : references) {
+            if (ref.startsWith("@")) routes.validate(tenant, app, ref);
+        }
+    }
+
     private BindingView insertBinding(String tenantId, String applicationId, String capabilityId,
                                       int version, String textModel, String extractionModel, String systemPrompt,
                                       int maximumOutputTokens, long budgetLimit, long dailyBudgetLimit,
@@ -175,6 +184,7 @@ public class CapabilityRepository {
         CapabilityRelease release = release(tenantId, capabilityId, version).orElseThrow(() ->
                 ApiException.notFound("VERSION_NOT_FOUND", "The capability version is not published."));
         registry.resolve(release);
+        checkDeployments(tenantId, applicationId, textModel, extractionModel);
         long revision = jdbc.sql("select coalesce(max(binding_revision), 0) + 1 " +
                         "from application_capability_bindings where tenant_id = :tenantId " +
                         "and application_id = :applicationId and capability_id = :capabilityId and version = :version")
@@ -225,6 +235,7 @@ public class CapabilityRepository {
                                         int expectedCurrentRevision, String actor) {
         tenantScope.activateTenantWide(tenantId);
         ApplicationCapability candidate = bindingRevision(tenantId, applicationId, capabilityId, version, candidateRevision);
+        checkDeployments(tenantId, applicationId, candidate.textModel(), candidate.extractionModel());
         if (!"CANDIDATE".equals(candidate.status())) {
             throw ApiException.conflict("BINDING_NOT_CANDIDATE", "Only a candidate binding can be promoted.");
         }
@@ -277,6 +288,7 @@ public class CapabilityRepository {
                 .param("targetBindingRevision", targetBindingRevision)
                 .query(BINDING_MAPPER).optional().orElseThrow(() ->
                         ApiException.notFound("BINDING_REVISION_NOT_FOUND", "The requested binding revision is unavailable."));
+        checkDeployments(tenantId, applicationId, target.textModel(), target.extractionModel());
         int changed = jdbc.sql("update application_capability_bindings set status = 'SUPERSEDED' " +
                         "where tenant_id = :tenantId and application_id = :applicationId " +
                         "and capability_id = :capabilityId and status = 'ACTIVE' and revision = :expectedRevision")

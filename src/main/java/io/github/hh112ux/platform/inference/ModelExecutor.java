@@ -1,17 +1,14 @@
 package io.github.hh112ux.platform.inference;
 
-import java.time.Duration;
-import java.time.Instant;
-
 import io.github.hh112ux.platform.common.ApiException;
 import io.github.hh112ux.platform.kernel.CapabilityExecutor;
 import tools.jackson.databind.JsonNode;
 
 abstract class ModelExecutor implements CapabilityExecutor {
-    private final ModelGateway gateway;
+    private final PlatformModel gateway;
     final OutputValidationService validation;
 
-    ModelExecutor(ModelGateway gateway, OutputValidationService validation) {
+    ModelExecutor(PlatformModel gateway, OutputValidationService validation) {
         this.gateway = gateway;
         this.validation = validation;
     }
@@ -35,9 +32,10 @@ abstract class ModelExecutor implements CapabilityExecutor {
 
     Result invoke(Context context, String prompt, String schema) {
         var binding = context.binding();
-        var completion = gateway.complete(resourceId(binding), binding,
-                binding.systemPrompt(), prompt, schema, Duration.between(Instant.now(), context.deadline()),
-                context.beforeDispatch()::accept);
+        var request = new PlatformModel.Request(context.caller().tenantId(), binding.applicationId(),
+                resourceId(binding), schema == null ? PlatformModel.Task.GENERATE : PlatformModel.Task.EXTRACT,
+                binding.systemPrompt(), prompt, schema, binding.maximumOutputTokens(), context.budget(), context.deadline());
+        var completion = gateway.invoke(request, context.beforeDispatch(), context.checkpoint(), context.delta());
         context.receipt().accept(completion);
         var result = validate(context, completion.text());
         return new Result(result.output(), result.validation(), result.outcome());

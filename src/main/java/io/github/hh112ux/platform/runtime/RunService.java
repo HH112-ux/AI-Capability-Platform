@@ -90,7 +90,7 @@ public class RunService {
                 snapshot.release().capabilityId(), snapshot.release().version(), snapshot.binding().bindingRevision(),
                 snapshot.binding().contractHash(), snapshot.output(), snapshot.validation(), snapshot.usage(),
                 snapshot.effects(), snapshot.errorCode(), snapshot.errorMessage(), snapshot.progressMessage(),
-                snapshot.progressPercent(), snapshot.lastEventId(), snapshot.createdAt(), snapshot.completedAt());
+                snapshot.progressPercent(), snapshot.lastEventId(), snapshot.createdAt(), snapshot.completedAt(), snapshot.lastDeltaEventId());
     }
 
     public boolean execute(RunSnapshot snapshot, String workerId) {
@@ -108,19 +108,25 @@ public class RunService {
                     contract.scopes(), snapshot.expiresAt(), snapshot.issuedAt());
             repository.progress(snapshot, workerId, executor.prepareMessage(), 20);
             repository.progress(snapshot, workerId, executor.dispatchMessage(), 40);
+            var deltas = new DeltaBuffer(text -> repository.appendDelta(snapshot, workerId, step, attempt, text));
             var result = executor.execute(new CapabilityExecutor.Context(caller, snapshot.release(), snapshot.binding(),
-                    snapshot.input(), snapshot.deadlineAt(), firstCall -> {
+                    snapshot.input(), snapshot.deadlineAt(), snapshot.reservation(),
+                    () -> {
+                        repository.guardRead(snapshot, workerId);
+                        deltas.flush();
+                    }, deltas, dispatch -> {
                         if (!metered) {
                             repository.guardRead(snapshot, workerId);
-                        } else if (firstCall) {
-                            repository.markAttemptSubmitted(snapshot, workerId, step, attempt);
+                        } else if (dispatch.first()) {
+                            repository.markAttemptSubmitted(snapshot, workerId, step, attempt, dispatch.resource());
                         } else {
-                            repository.verifyAttemptRetry(snapshot, workerId, step, attempt);
+                            repository.verifyAttemptRetry(snapshot, workerId, step, attempt, dispatch.resource());
                         }
                     }, completion -> {
                         var usage = RunRepository.Usage.from(completion, snapshot.currency());
                         receipt.set(usage);
                         repository.recordReceipt(snapshot, step, attempt, usage);
+                        deltas.flush();
                         repository.progress(snapshot, workerId, "Validating model output against the published contract", 80);
                     }));
             var usage = metered ? java.util.Objects.requireNonNull(receipt.get())

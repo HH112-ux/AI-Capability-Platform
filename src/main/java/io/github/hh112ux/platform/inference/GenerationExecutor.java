@@ -16,7 +16,7 @@ final class GenerationExecutor extends ModelExecutor {
                     List.of("model.chat", "prompt.system"), CapabilityContract.Meter.MODEL),
             List.of("COMPLETE"), Set.of(), List.of("INVALID_INPUT", "OUTPUT_INVALID", "MODEL_UNAVAILABLE"));
 
-    GenerationExecutor(ModelGateway gateway, OutputValidationService validation) {
+    GenerationExecutor(PlatformModel gateway, OutputValidationService validation) {
         super(gateway, validation);
     }
 

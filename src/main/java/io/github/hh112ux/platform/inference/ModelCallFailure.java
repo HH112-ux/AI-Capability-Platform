@@ -121,6 +121,12 @@ final class ModelCallFailure extends RuntimeException {
             if (current instanceof ModelCallFailure modelFailure) {
                 return modelFailure;
             }
+            if (current instanceof com.openai.errors.OpenAIServiceException response) {
+                return http(response.statusCode(), response.headers().values("Retry-After").stream().findFirst().orElse(null));
+            }
+            if (current instanceof org.springframework.web.reactive.function.client.WebClientResponseException response) {
+                return http(response.getStatusCode().value(), response.getHeaders().getFirst("Retry-After"));
+            }
             if (current instanceof RestClientResponseException response) {
                 String retryAfter = response.getResponseHeaders() == null ? null
                         : response.getResponseHeaders().getFirst("Retry-After");

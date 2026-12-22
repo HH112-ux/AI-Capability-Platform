@@ -99,7 +99,7 @@
         "value": "enabled"
       }
     ],
-    "timestamp": "2026-12-22T05:57:24Z"
+    "timestamp": "2026-12-22T07:29:21Z"
   },
   "components": [
     {
@@ -10141,6 +10141,83 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:maven/org.springframework/spring-webflux@7.1.1?type=jar",
+      "publisher": "Spring IO",
+      "group": "org.springframework",
+      "name": "spring-webflux",
+      "version": "7.1.1",
+      "description": "Spring WebFlux",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "9fb955e319b6747c9a8cad37396c0b46"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "c03e9c99131ff20357ed1fa1cdf79e62c6a02d0b"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "9a1a302c5f82dfb913cf0315496d4e784431f6f6274f9a6db2a2cef725f34e36"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "d9113892432d8d6bfe568b3b4ad71a0e7e72b0be87ed45ae265f989c98731d8ee6097018026442cfc47ab31a6d622794a841967eead41faf73d036433151618d"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "a5c4b9e502bb81a5c42498f9dd173b77c1be8e1bbe6898c872b434390c81d67a1043513c47efeffdf95020043e19b0ab"
+        },
+        {
+          "alg": "SHA3-384",
+          "content": "43de46494bbbe5468c04bbc77fdf6d8ac9e2c11dff1b3c94a57cd628b0be5cc43a8ad6034616c5de0ba34fd074a37b2d"
+        },
+        {
+          "alg": "SHA3-256",
+          "content": "9d51ac65f0022718b982b18136fbd37a7a5514b68c476ebe7d31a6875dcca677"
+        },
+        {
+          "alg": "SHA3-512",
+          "content": "83c0f9d4e074723c9a56a821245bd9d17c4952efe091fc38a65110c52db75d50911373b6e02ff05f997d0bf39b0e68dd9624e1ed74db79761498abbae20e60b5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "url": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:maven/org.springframework/spring-webflux@7.1.1?type=jar",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-framework"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-framework/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-framework"
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform.maven.direct",
+          "value": "false"
+        },
+        {
+          "name": "platform.maven.scopes",
+          "value": "compile"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:maven/org.springframework/spring-webmvc@7.1.1?type=jar",
       "publisher": "Spring IO",
       "group": "org.springframework",
@@ -10364,6 +10441,79 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.ai/spring-ai-ollama@2.1.1?type=jar",
+      "publisher": "Broadcom Inc.",
+      "group": "org.springframework.ai",
+      "name": "spring-ai-ollama",
+      "version": "2.1.1",
+      "description": "Ollama models support",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "bf5d65212993d2f13ea1a20b77a1f222"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "fc23342682154018a2d985156022d4b1ddb14dd2"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "1ff24db33f95cbceb5e739d45909f77bad6949594be6d16639e7dc5020c7d0c0"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "1c178af9690a335f15c5346c92481376750def898cd06d4d90a4ce5bd7cca0364b5ff760a0e2c3fa1880aa4d2e473c55c87132c7d4caa301bcdbd6781bfdf01c"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "06f73aa86a789e9759f858dcd97e22e4cbeed1c3493cfa1a491fb34ce1469ceea81a56a486cec20a3eed210f3f3828f3"
+        },
+        {
+          "alg": "SHA3-384",
+          "content": "359e277fc6535f2c68e80253995f0f3cf825477a997ab526ee9ab7f830365b34a66f8c7e7340d5867f9b0aa9d983c6c7"
+        },
+        {
+          "alg": "SHA3-256",
+          "content": "724643bd38434ffda55507a39c386b102d4e81fbe551cee822490d0e4a191c8c"
+        },
+        {
+          "alg": "SHA3-512",
+          "content": "e1a56bee821c36de5036121712f041bbc20d5397f8160f21bf58c6a8561b3ae4362aaa6d0e4f74bb7331a0b87d0e89dba3aadbeb3bf5bdae8da8647c38729cf3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "url": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.ai/spring-ai-ollama@2.1.1?type=jar",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-ai"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-ai/models/spring-ai-ollama"
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform.maven.direct",
+          "value": "true"
+        },
+        {
+          "name": "platform.maven.scopes",
+          "value": "compile"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:maven/org.springframework.ai/spring-ai-openai@2.1.1?type=jar",
       "publisher": "Broadcom Inc.",
       "group": "org.springframework.ai",
@@ -10428,6 +10578,152 @@
         {
           "name": "platform.maven.direct",
           "value": "true"
+        },
+        {
+          "name": "platform.maven.scopes",
+          "value": "compile"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.ai/spring-ai-retry@2.1.1?type=jar",
+      "publisher": "Broadcom Inc.",
+      "group": "org.springframework.ai",
+      "name": "spring-ai-retry",
+      "version": "2.1.1",
+      "description": "Spring AI utility project helping with remote call retry",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "3d848e580e68306e1bceac44272775f9"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "ad2cff172b406195ce9792f64b7fcec162d687cd"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "7092200640023fdd06f3dec34ac9bd4ea3f74bbc100492d4ac3440ec712f682e"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "402aa8d90c1ab520bcce993e1f034be3c112b384e99fe4782c2a674e782c38a604dfebc5f76d69c496083180e1c14a13ae7716ef97b96466ef843dd2d91a7812"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "2fc7a920fe8fde6bb4aeacb30595dc2b08b2d9ff4ed13c72ed4b0e14f0c982d36ec9ae7111361b6b181485ac432231c0"
+        },
+        {
+          "alg": "SHA3-384",
+          "content": "c65a513d2413d1a5f2c42ee9f251c57e038cf200849b59763ed4730c4982cf5a2ff0942dab7f0e68cb7dbfc5ffc77764"
+        },
+        {
+          "alg": "SHA3-256",
+          "content": "3a2e33280d25fe458cddeb195d8f06f03a58e32b2d3c656ab75c4262fce82239"
+        },
+        {
+          "alg": "SHA3-512",
+          "content": "85cb1293cbb51b1335050bd7960b329b16f3a8cc6e47fe470e54ffd8ac74f2531827765f746661e1a4bd4adc5d007f1b64c87f9f8ce2d1a804602ac6c3df6dd2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "url": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.ai/spring-ai-retry@2.1.1?type=jar",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-ai"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-ai/spring-ai-retry"
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform.maven.direct",
+          "value": "false"
+        },
+        {
+          "name": "platform.maven.scopes",
+          "value": "compile"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.ai/spring-ai-systemone@2.1.1?type=jar",
+      "publisher": "Broadcom Inc.",
+      "group": "org.springframework.ai",
+      "name": "spring-ai-systemone",
+      "version": "2.1.1",
+      "description": "System One decision model support and the client of the /v1/systemone protocol",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "21c040068704dff0d2975ae688ce1bfa"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "2ad7c89113d01376cd982c58e118ea49fe67dd4a"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "36cd913045204b033512119f42e2da0bd5f2a31673b83c181f74aa1b077f0c9e"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "b80e075590411e88905c98a9d83131e28b4544225f685b69a539fcbc84afc0ea764d7a421e35c00378377e7af1e89eae2ec593bd2fd1a4e19d3afd2e582eaded"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "f69198277e83cd5f3356c2a9e02a4932bbc1da0b6abfc055b741fe706946e16f3886434217f7e86bc1871f05aeeeff6d"
+        },
+        {
+          "alg": "SHA3-384",
+          "content": "ce3a6fc4baa5c6f4fec14b5761babe247af77fe1696a579cea425349dbc075cf193d4de9514b2c581b84223aacdf03f1"
+        },
+        {
+          "alg": "SHA3-256",
+          "content": "d2053cc68077f5d81aa0adb05958ac7b9c59d9f4e9215feecbd185be65c0843f"
+        },
+        {
+          "alg": "SHA3-512",
+          "content": "33a3c2b27cebf090a268a4922d9f9fc16c64e147f7c9f4c05044042dc60de9cd2ecc98954da80140a81c2375fa133456a74e5e15e0a71e807fa7864dfbfd690e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "url": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.ai/spring-ai-systemone@2.1.1?type=jar",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-ai"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-ai"
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform.maven.direct",
+          "value": "false"
         },
         {
           "name": "platform.maven.scopes",
@@ -15111,6 +15407,7 @@
         "pkg:maven/org.flywaydb/flyway-database-postgresql@12.11.0?type=jar",
         "pkg:maven/org.postgresql/postgresql@42.7.15?type=jar",
         "pkg:maven/org.springdoc/springdoc-openapi-starter-webmvc-api@3.3.0?type=jar",
+        "pkg:maven/org.springframework.ai/spring-ai-ollama@2.1.1?type=jar",
         "pkg:maven/org.springframework.ai/spring-ai-openai@2.1.1?type=jar",
         "pkg:maven/org.springframework.boot/spring-boot-micrometer-tracing-opentelemetry@4.2.1?type=jar",
         "pkg:maven/org.springframework.boot/spring-boot-starter-actuator@4.2.1?type=jar",
@@ -15692,6 +15989,16 @@
       ]
     },
     {
+      "ref": "pkg:maven/org.springframework.ai/spring-ai-ollama@2.1.1?type=jar",
+      "dependsOn": [
+        "pkg:maven/org.springframework.ai/spring-ai-model@2.1.1?type=jar",
+        "pkg:maven/org.springframework.ai/spring-ai-retry@2.1.1?type=jar",
+        "pkg:maven/org.springframework.ai/spring-ai-systemone@2.1.1?type=jar",
+        "pkg:maven/org.springframework/spring-webflux@7.1.1?type=jar",
+        "pkg:maven/tools.jackson.core/jackson-databind@3.1.9?type=jar"
+      ]
+    },
+    {
       "ref": "pkg:maven/org.springframework.ai/spring-ai-openai@2.1.1?type=jar",
       "dependsOn": [
         "pkg:maven/com.openai/openai-java-core@4.101.0?type=jar",
@@ -15700,6 +16007,20 @@
         "pkg:maven/io.micrometer/micrometer-core@1.18.1?type=jar",
         "pkg:maven/org.springframework.ai/spring-ai-model@2.1.1?type=jar",
         "pkg:maven/org.springframework/spring-context-support@7.1.1?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/org.springframework.ai/spring-ai-retry@2.1.1?type=jar",
+      "dependsOn": [
+        "pkg:maven/org.springframework/spring-web@7.1.1?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/org.springframework.ai/spring-ai-systemone@2.1.1?type=jar",
+      "dependsOn": [
+        "pkg:maven/org.springframework.ai/spring-ai-model@2.1.1?type=jar",
+        "pkg:maven/org.springframework/spring-web@7.1.1?type=jar",
+        "pkg:maven/tools.jackson.core/jackson-databind@3.1.9?type=jar"
       ]
     },
     {
@@ -16178,6 +16499,15 @@
         "pkg:maven/io.micrometer/micrometer-observation@1.18.1?type=jar",
         "pkg:maven/org.springframework/spring-beans@7.1.1?type=jar",
         "pkg:maven/org.springframework/spring-core@7.1.1?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/org.springframework/spring-webflux@7.1.1?type=jar",
+      "dependsOn": [
+        "pkg:maven/io.projectreactor/reactor-core@3.9.1?type=jar",
+        "pkg:maven/org.springframework/spring-beans@7.1.1?type=jar",
+        "pkg:maven/org.springframework/spring-core@7.1.1?type=jar",
+        "pkg:maven/org.springframework/spring-web@7.1.1?type=jar"
       ]
     },
     {

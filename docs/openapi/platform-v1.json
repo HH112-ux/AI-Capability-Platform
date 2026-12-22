@@ -2040,6 +2040,14 @@
             "maximum" : 9223372036854775807,
             "minimum" : 0
           }
+        }, {
+          "name" : "cancelOnDisconnect",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -4066,6 +4074,10 @@
           "completedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "lastDeltaEventId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },

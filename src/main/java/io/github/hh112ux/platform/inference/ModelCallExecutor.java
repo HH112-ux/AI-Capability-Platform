@@ -1,5 +1,7 @@
 package io.github.hh112ux.platform.inference;
 
+import io.github.hh112ux.platform.kernel.CapabilityExecutor.Dispatch;
+
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -37,17 +39,19 @@ final class ModelCallExecutor {
         this.metrics = metrics;
         this.sleeper = sleeper;
         this.nanoClock = nanoClock;
-        Gauge.builder("platform.model.concurrency.available", slots, Semaphore::availablePermits)
-                .register(metrics);
-    }
-
-    Execution<ChatCompletionClient.Reply> direct(String requestedModel, Duration remaining,
-                                                 ModelGateway.DispatchGuard beforeProviderCall, DirectCall directCall) {
-        return execute(requestedModel, remaining, beforeProviderCall, directCall::call);
+        if (metrics.find("platform.model.concurrency.available").gauge() == null) {
+            Gauge.builder("platform.model.concurrency.available", slots, Semaphore::availablePermits)
+                    .register(metrics);
+        }
     }
 
     <T> Execution<T> execute(String requestedModel, Duration remaining, ModelGateway.DispatchGuard beforeProviderCall,
                              Attempt<T> attempt) {
+        return execute(requestedModel, remaining, dispatch -> beforeProviderCall.check(dispatch.first()), null, attempt);
+    }
+
+    <T> Execution<T> execute(String requestedModel, Duration remaining, java.util.function.Consumer<Dispatch> beforeProviderCall,
+                             Runnable checkpoint, Attempt<T> attempt) {
         properties.requireAllowed(requestedModel);
         if (remaining == null || remaining.isZero() || remaining.isNegative()) {
             ModelCallFailure failure = ModelCallFailure.timeout("RUN_TIMEOUT");
@@ -77,7 +81,12 @@ final class ModelCallExecutor {
             long waitNanos = Math.min(properties.requestTimeout().toNanos(), remainingNanos);
             boolean acquired;
             try {
-                acquired = slots.tryAcquire(Math.max(1, waitNanos), TimeUnit.NANOSECONDS);
+                do {
+                    long slice = checkpoint == null ? waitNanos : Math.min(waitNanos, 150_000_000L);
+                    acquired = slots.tryAcquire(Math.max(1, slice), TimeUnit.NANOSECONDS);
+                    waitNanos -= slice;
+                    if (!acquired && checkpoint != null) checkWaiting(checkpoint, failureCodes);
+                } while (!acquired && waitNanos > 0 && nanoClock.getAsLong() < deadline);
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
                 ModelCallFailure failure = ModelCallFailure.interrupted();
@@ -100,7 +109,7 @@ final class ModelCallExecutor {
                     // A revocation committed during backoff or slot contention must prevent dispatch.
                     // Do not classify an access/lease failure as a retryable provider failure.
                     try {
-                        beforeProviderCall.check(providerAttempts == 0);
+                        beforeProviderCall.accept(new Dispatch(target.model(), providerAttempts + 1));
                     } catch (RuntimeException blocked) {
                         recordCompletion(requestedModel, target.model(), "failure", fallbackUsed, false);
                         if (providerAttempts > 0 && blocked instanceof ApiException denial) {
@@ -132,6 +141,8 @@ final class ModelCallExecutor {
                         recordAttempt(target, sample,
                                 failure.retryable() ? "retryable_failure" : "permanent_failure",
                                 failure.category().label());
+                    } catch (ApiException denied) {
+                        throw denied;
                     } catch (RuntimeException unexpected) {
                         ModelCallFailure failure = ModelCallFailure.providerError();
                         failedProviderAttempts++;
@@ -167,6 +178,11 @@ final class ModelCallExecutor {
                     "reason", failure.category().label(),
                     "retry_after", Boolean.toString(failure.retryAfter() != null)).increment();
             try {
+                while (checkpoint != null && delay.toMillis() > 150) {
+                    sleeper.sleep(Duration.ofMillis(150));
+                    checkWaiting(checkpoint, failureCodes);
+                    delay = delay.minusMillis(150);
+                }
                 sleeper.sleep(delay);
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
@@ -181,6 +197,15 @@ final class ModelCallExecutor {
                 : attemptedModels.stream().reduce((first, second) -> second).orElse(requestedModel),
                 "failure", fallbackUsed, false);
         throw failure;
+    }
+
+    private void checkWaiting(Runnable checkpoint, List<String> failures) {
+        try {
+            checkpoint.run();
+        } catch (ApiException denial) {
+            if (!failures.isEmpty()) throw new ModelGateway.RetryBlocked(denial, failures);
+            throw denial;
+        }
     }
 
     void recordUsage(Execution<?> execution, long inputTokens, long outputTokens,
@@ -266,11 +291,6 @@ final class ModelCallExecutor {
     @FunctionalInterface
     interface Attempt<T> {
         T call(String model, Duration timeout) throws ModelCallFailure;
-    }
-
-    @FunctionalInterface
-    interface DirectCall {
-        ChatCompletionClient.Reply call(String model, Duration timeout) throws ModelCallFailure;
     }
 
     @FunctionalInterface

@@ -19,7 +19,7 @@ import io.github.hh112ux.platform.catalog.ApplicationCapability;
 import io.github.hh112ux.platform.catalog.CapabilityRelease;
 import io.github.hh112ux.platform.catalog.CapabilityRepository;
 import io.github.hh112ux.platform.common.ApiException;
-import io.github.hh112ux.platform.inference.ModelProperties;
+import io.github.hh112ux.platform.inference.ModelRoutes;
 import org.slf4j.MDC;
 import java.time.OffsetDateTime;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -42,12 +42,12 @@ public class RunRepository {
     private final RuntimeProperties properties;
     private final BillingProperties billing;
     private final ExecutorRegistry registry;
-    private final ModelProperties models;
+    private final ModelRoutes models;
 
     public RunRepository(JdbcClient jdbc, ObjectMapper mapper, CapabilityRepository capabilities,
                          TenantScope tenantScope, TransactionTemplate transactions,
                          JsonSchemaService schemas, RuntimeProperties properties, BillingProperties billing,
-                         ApplicationAccess access, SubjectAccessService subjectAccess, ModelProperties models, ExecutorRegistry registry) {
+                         ApplicationAccess access, SubjectAccessService subjectAccess, ModelRoutes models, ExecutorRegistry registry) {
         this.registry = registry;
         this.models = models;
         this.access = access;
@@ -129,7 +129,8 @@ public class RunRepository {
             }
             executor.validateInput(request.input(), properties.maximumInputCharacters());
             long reservation = plan.meter() == Meter.NONE ? 0
-                    : billing.reservationFor(binding, request.input(), models.retryAttempts(), models.fallbackModel());
+                    : models.reservation(caller.tenantId(), caller.applicationId(), executor.resourceId(binding),
+                            binding, request.input(), billing);
             if (reservation > binding.budgetLimit()) {
                 throw quotaExceeded("per-run budget");
             }
@@ -260,7 +261,7 @@ public class RunRepository {
                         "capability_id, capability_version, binding_revision, deadline_at, lease_epoch, lease_owner, " +
                         "output_json::text, validation_json::text, usage_json::text, effects_json::text, outcome, " +
                         "error_code, error_message, progress_message, progress_percent, event_seq, created_at, completed_at, " +
-                        "budget_reserved, budget_currency, subject_issued_at, subject_expires_at " +
+                        "budget_reserved, budget_currency, subject_issued_at, subject_expires_at, last_delta_seq " +
                         "from ai_runs where tenant_id = :tenantId and application_id = :applicationId and run_id = :runId " +
                         "and (retained_until is null or retained_until > clock_timestamp())")
                 .param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId()).param("runId", runId)
@@ -285,7 +286,8 @@ public class RunRepository {
                             row.getObject("created_at", OffsetDateTime.class).toInstant(), row.getTimestamp("completed_at") == null ? null : row.getTimestamp("completed_at").toInstant(),
                             row.getLong("budget_reserved"), row.getString("budget_currency"),
                             row.getTimestamp("subject_issued_at") == null ? null : row.getTimestamp("subject_issued_at").toInstant(),
-                            row.getTimestamp("subject_expires_at") == null ? null : row.getTimestamp("subject_expires_at").toInstant());
+                            row.getTimestamp("subject_expires_at") == null ? null : row.getTimestamp("subject_expires_at").toInstant(),
+                            row.getObject("last_delta_seq", Long.class));
                 })
                 .optional().orElseThrow(() -> ApiException.notFound("RUN_NOT_FOUND", "The run does not exist or has expired."));
     }
@@ -365,7 +367,8 @@ public class RunRepository {
 
     public int beginAttempt(RunSnapshot snapshot, String workerId, String stepKey) {
         if (!billing.currency().equals(snapshot.currency()) || snapshot.reservation() <
-                billing.reservationFor(snapshot.binding(), snapshot.input(), models.retryAttempts(), models.fallbackModel())) {
+                models.reservation(snapshot.tenantId(), snapshot.applicationId(),
+                        registry.resolve(snapshot.release()).resourceId(snapshot.binding()), snapshot.binding(), snapshot.input(), billing)) {
             throw ApiException.conflict("BILLING_CONFIGURATION_CHANGED", "The worker cannot honor the original budget.");
         }
         return transactions.execute(transaction -> {
@@ -398,13 +401,18 @@ public class RunRepository {
     }
 
     public void markAttemptSubmitted(RunSnapshot snapshot, String workerId, String stepKey, int attemptNumber) {
+        markAttemptSubmitted(snapshot, workerId, stepKey, attemptNumber, registry.resolve(snapshot.release()).resourceId(snapshot.binding()));
+    }
+
+    void markAttemptSubmitted(RunSnapshot snapshot, String workerId, String stepKey, int attemptNumber, String resource) {
         transactions.executeWithoutResult(transaction -> {
             tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
             verifyLease(snapshot, workerId, "PREPARE_CALL");
             requireSubmitterAccess(snapshot);
-            int submitted = jdbc.sql("update ai_run_attempts set status = 'SUBMITTED' where run_id = :runId " +
+            int submitted = jdbc.sql("update ai_run_attempts set status = 'SUBMITTED', model_id=:resource where run_id = :runId " +
                             "and tenant_id = :tenantId and application_id = :applicationId and step_key = :stepKey " +
                             "and attempt_number = :attempt and lease_epoch = :epoch and status = 'PREPARED'")
+                    .param("resource", resource)
                     .param("runId", snapshot.runId()).param("tenantId", snapshot.tenantId())
                     .param("applicationId", snapshot.applicationId()).param("stepKey", stepKey)
                     .param("attempt", attemptNumber).param("epoch", snapshot.leaseEpoch()).update();
@@ -414,22 +422,26 @@ public class RunRepository {
         });
     }
 
-    void verifyAttemptRetry(RunSnapshot snapshot, String workerId, String stepKey, int attemptNumber) {
+    void verifyAttemptRetry(RunSnapshot snapshot, String workerId, String stepKey, int attemptNumber, String resource) {
         transactions.executeWithoutResult(transaction -> {
             tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
             // Lock the run before reading its attempt, in the same order as late receipt handling.
             verifyLease(snapshot, workerId, "PREPARE_CALL");
-            boolean submitted = jdbc.sql("""
-                    select exists(select 1 from ai_run_attempts
+            if (jdbc.sql("select last_delta_seq is not null from ai_runs where run_id=:id")
+                    .param("id", snapshot.runId()).query(Boolean.class).single()) {
+                throw ApiException.conflict("STREAM_INTERRUPTED", "Cannot retry after visible output.");
+            }
+            int submitted = jdbc.sql("""
+                    update ai_run_attempts set model_id=:resource
                        where run_id = :runId and tenant_id = :tenantId and application_id = :applicationId
                          and step_key = :stepKey and attempt_number = :attempt and lease_epoch = :epoch
-                         and status = 'SUBMITTED')
-                    """)
+                         and status = 'SUBMITTED'
+                    """).param("resource", resource)
                     .param("runId", snapshot.runId()).param("tenantId", snapshot.tenantId())
                     .param("applicationId", snapshot.applicationId()).param("stepKey", stepKey)
                     .param("attempt", attemptNumber).param("epoch", snapshot.leaseEpoch())
-                    .query(Boolean.class).single();
-            if (!submitted) {
+                    .update();
+            if (submitted != 1) {
                 throw ApiException.unavailable("ATTEMPT_NOT_SUBMITTED", "The model attempt is no longer pending.");
             }
             requireSubmitterAccess(snapshot);
@@ -476,6 +488,25 @@ public class RunRepository {
                         .param("usage", write(completion.asMap())).param("id", snapshot.runId()).update();
                 reconcileReceipt(snapshot, completion);
             }
+        });
+    }
+
+    void appendDelta(RunSnapshot snapshot, String worker, String step, int attempt, String text) {
+        transactions.executeWithoutResult(tx -> {
+            tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
+            // Same row lock and sequence as progress, cancellation and terminal events.
+            verifyLease(snapshot, worker, "PREPARE_CALL");
+            requireSubmitterAccess(snapshot);
+            boolean owned = jdbc.sql("""
+                    select exists(select 1 from ai_run_attempts where run_id=:id and step_key=:step
+                        and attempt_number=:attempt and lease_epoch=:epoch and status in ('SUBMITTED','SUCCEEDED'))
+                    """).param("id", snapshot.runId()).param("step", step).param("attempt", attempt)
+                    .param("epoch", snapshot.leaseEpoch()).query(Boolean.class).single();
+            if (!owned) throw ApiException.conflict("LEASE_LOST", "The streaming attempt is no longer active.");
+            insertEvent(snapshot.runId(), snapshot.tenantId(), snapshot.applicationId(), "delta",
+                    mapper.createObjectNode().put("text", text));
+            jdbc.sql("update ai_runs set last_delta_seq=event_seq where run_id=:id")
+                    .param("id", snapshot.runId()).update();
         });
     }
 
@@ -610,6 +641,11 @@ public class RunRepository {
                 throw ApiException.badRequest("INVALID_EVENT_CURSOR", "Last-Event-ID must be non-negative.");
             }
             RunSnapshot current = require(caller, runId);
+            if (current.lastDeltaEventId() != null && current.completedAt() != null
+                    && Instant.now().isAfter(current.completedAt().plus(properties.eventRetention()))) {
+                throw new ApiException(org.springframework.http.HttpStatus.GONE, "EVENT_CURSOR_EXPIRED",
+                        "The stream has expired. Fetch the latest run snapshot.");
+            }
             if (lastEventId > current.lastEventId()) {
                 throw ApiException.badRequest("INVALID_EVENT_CURSOR", "The cursor exceeds the latest event sequence.");
             }
@@ -712,14 +748,25 @@ public class RunRepository {
             } else {
                 usage = reportedUsage == null ? recordedUsage(snapshot) : reportedUsage;
             }
-            String errorCode = pending ? "EXTERNAL_OUTCOME_UNKNOWN" : code;
-            RunStatus status = pending ? RunStatus.FAILED : finalStatus;
+            var cursor = jdbc.sql("select coalesce(last_delta_seq,0) as seq, deadline_at <= clock_timestamp() as expired from ai_runs where run_id=:id")
+                    .param("id", snapshot.runId()).query((row, n) -> Map.entry(row.getLong("seq"), row.getBoolean("expired"))).single();
+            long lastDelta = cursor.getKey();
+            boolean interrupted = lastDelta > 0;
+            String errorCode = interrupted ? "STREAM_INTERRUPTED" : pending ? "EXTERNAL_OUTCOME_UNKNOWN" : code;
+            RunStatus status = pending && !interrupted ? RunStatus.FAILED : finalStatus;
+            if (interrupted && finalStatus != RunStatus.CANCELLED && cursor.getValue()) {
+                status = RunStatus.TIMED_OUT;
+            }
+            if (interrupted) {
+                jdbc.sql("update ai_runs set outcome='INTERRUPTED' where run_id=:id")
+                        .param("id", snapshot.runId()).update();
+            }
             jdbc.sql("update ai_runs set status = :status, error_code = :code, error_message = :message, " +
                             "usage_json = cast(:usage as jsonb), actual_cost = :cost, estimated_cost = :estimated, " +
                             "lease_owner = null, lease_expires_at = null, completed_at = clock_timestamp(), " +
                             "updated_at = clock_timestamp() where run_id = :runId")
                     .param("status", status.name()).param("code", errorCode).param("message", clip(message, 2000))
-                    .param("usage", write(usage.asMap())).param("cost", usage.cost()).param("estimated", usage.estimated())
+                    .param("usage", write(failureUsage(usage, pending))).param("cost", usage.cost()).param("estimated", usage.estimated())
                     .param("runId", snapshot.runId()).update();
             jdbc.sql("update ai_work_items set status = 'DONE' where run_id = :runId").param("runId", snapshot.runId()).update();
             jdbc.sql("update ai_run_steps set status = :status where run_id = :runId and status in ('READY', 'RUNNING')")
@@ -737,8 +784,18 @@ public class RunRepository {
             }
             insertEvent(snapshot.runId(), snapshot.tenantId(), snapshot.applicationId(),
                     status.name().toLowerCase(java.util.Locale.ROOT),
-                    mapper.valueToTree(Map.of("status", status.name(), "errorCode", errorCode)));
+                    mapper.valueToTree(interrupted
+                            ? Map.of("status", status.name(), "outcome", "INTERRUPTED", "errorCode", errorCode,
+                                    "lastDeltaEventId", lastDelta, "stoppedBy", code)
+                            : Map.of("status", status.name(), "errorCode", errorCode)));
         });
+    }
+
+    private Map<String, Object> failureUsage(Usage usage, boolean pending) {
+        if (!pending) return usage.asMap();
+        var result = new java.util.LinkedHashMap<>(usage.asMap());
+        result.put("usageStatus", "UNKNOWN");
+        return result;
     }
 
     private Usage recordedUsage(RunSnapshot snapshot) {
@@ -823,6 +880,8 @@ public class RunRepository {
                         "values (:runId, :tenantId, :applicationId, :seq, :type, cast(:payload as jsonb))")
                 .param("runId", runId).param("tenantId", tenantId).param("applicationId", applicationId)
                 .param("seq", sequence).param("type", type).param("payload", payload.toString()).update();
+        // Generated content belongs only to the scoped Run event log.
+        if ("delta".equals(type)) return;
         jdbc.sql("insert into platform_outbox (tenant_id, application_id, aggregate_id, event_type, payload) " +
                         "values (:tenantId, :applicationId, :runId, :type, cast(:payload as jsonb))")
                 .param("tenantId", tenantId).param("applicationId", applicationId)

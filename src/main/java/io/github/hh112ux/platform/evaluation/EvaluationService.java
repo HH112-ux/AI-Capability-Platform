@@ -143,16 +143,18 @@ public class EvaluationService {
                 var executor = registry.resolve(execution.release());
                 var caller = new Caller(work.tenantId(), work.applicationId(), execution.createdBy(),
                         executor.contract().scopes(), execution.expiresAt(), execution.issuedAt());
+                Runnable checkpoint = () -> {
+                    if (!repository.renew(work, (int) runtime.leaseDuration().toSeconds())) {
+                        throw ApiException.unavailable("EVALUATION_TIMEOUT", "Evaluation lease or deadline expired.");
+                    }
+                    access.requireActive(work.tenantId(), work.applicationId());
+                    subjectAccess.requireAvailable(work.tenantId(), work.applicationId(),
+                            execution.createdBy(), execution.createdAt());
+                };
                 var output = executor.execute(new CapabilityExecutor.Context(caller, execution.release(),
                         execution.binding(), evaluationCase.input(), execution.deadlineAt(),
-                        firstCall -> {
-                            if (!repository.renew(work, (int) runtime.leaseDuration().toSeconds())) {
-                                throw ApiException.unavailable("EVALUATION_TIMEOUT", "Evaluation lease or deadline expired.");
-                            }
-                            access.requireActive(work.tenantId(), work.applicationId());
-                            subjectAccess.requireAvailable(work.tenantId(), work.applicationId(),
-                                    execution.createdBy(), execution.createdAt());
-                        }, ignored -> {}));
+                        execution.binding().budgetLimit(), checkpoint, null,
+                        dispatch -> checkpoint.run(), ignored -> {}));
                 boolean matches = executor.matches(evaluationCase.expectedOutcome(), evaluationCase.expectedOutput(), output);
                 BigDecimal score = matches ? BigDecimal.ONE : BigDecimal.ZERO;
                 if (matches) {

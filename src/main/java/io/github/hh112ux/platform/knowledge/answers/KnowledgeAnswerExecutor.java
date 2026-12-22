@@ -50,7 +50,7 @@ final class KnowledgeAnswerExecutor implements CapabilityExecutor {
         var input = context.input();
         String space = input.path("spaceKey").asString();
         var request = new KnowledgeAnswerRequest(input.path("question").asString(), input.path("topK").asInt(5), false);
-        context.beforeDispatch().accept(true);
+        context.beforeDispatch().accept(new Dispatch("knowledge.search", 1));
         var answer = answers.answer(context.caller(), space, request);
         var output = mapper.readTree(mapper.writeValueAsString(answer));
         if (!schemas.validate(context.release().outputSchema(), output).valid()) {

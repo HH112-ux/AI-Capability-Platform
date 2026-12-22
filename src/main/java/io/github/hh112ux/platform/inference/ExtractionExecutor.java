@@ -22,7 +22,7 @@ final class ExtractionExecutor extends ModelExecutor {
 
     private final ObjectMapper mapper;
 
-    ExtractionExecutor(ModelGateway gateway, OutputValidationService validation, ObjectMapper mapper) {
+    ExtractionExecutor(PlatformModel gateway, OutputValidationService validation, ObjectMapper mapper) {
         super(gateway, validation);
         this.mapper = mapper;
     }
