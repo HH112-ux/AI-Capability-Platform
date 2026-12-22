@@ -6,6 +6,7 @@ temporary override. It never reads .env or real credentials.
 """
 
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 import re
@@ -42,6 +43,10 @@ def main() -> int:
         "--clamav-base",
         help="Approved ClamAV base image digest used when --clamd-image is omitted",
     )
+    parser.add_argument(
+        "--expect-expired", action="store_true",
+        help="Negative drill only: require a genuinely expired database, 503 and no writes",
+    )
     args = parser.parse_args()
     if args.clamd_image is None and not args.clamav_base:
         parser.error("--clamav-base is required when --clamd-image is omitted")
@@ -63,7 +68,7 @@ def main() -> int:
     clamd_image = args.clamd_image or f"clamd-drill-{suffix}:local"
     env["CLAMD_CHECK_IMAGE"] = args.image
     env["CLAMD_CHECK_CLAMD_IMAGE"] = clamd_image
-    env["CLAMD_PLATFORM"] = "linux/amd64"
+    env["CLAMAV_PLATFORM"] = "linux/amd64"
 
     def redact(value: str) -> str:
         for secret in passwords.values():
@@ -143,7 +148,7 @@ services:
             )
 
         def cleanup() -> None:
-            compose("down", "--volumes", "--remove-orphans", "--timeout", "8", check=False)
+            compose("down", "--volumes", "--remove-orphans", "--timeout", "8")
             if built_clamd_image:
                 run(["docker", "image", "rm", "-f", clamd_image], check=False)
 
@@ -347,8 +352,16 @@ GRANT USAGE ON SCHEMA public TO platform_runtime;
             if not version_match:
                 raise CheckFailure(f"Could not read ClamAV signature version: {version_text!r}")
             signature_version = version_match.group(2)
+            try:
+                built_at = datetime.strptime(version_match.group(3), "%a %b %d %H:%M:%S %Y").replace(tzinfo=timezone.utc)
+            except ValueError as error:
+                raise CheckFailure("Could not parse the UTC daily database time") from error
+            age = (datetime.now(timezone.utc) - built_at).total_seconds()
+            print(f"Loaded daily database {signature_version}, built {built_at.isoformat()}, age {age:.0f}s.")
+            if age < 0 or (age > 72 * 3600) != args.expect_expired:
+                raise CheckFailure("Signature age does not match the requested 72-hour freshness drill")
             databases = compose(
-                "exec", "-T", "clamd", "sh", "-c", "ls -1 /var/lib/clamav/*.cvd"
+                "exec", "-T", "clamd", "find", "/var/lib/clamav", "-type", "f", "-name", "*.c[vl]d"
             ).stdout.decode().strip().splitlines()
             if not any("main" in name for name in databases) or not any("daily" in name for name in databases):
                 raise CheckFailure(f"Expected main and daily signature databases, found {databases!r}")
@@ -362,8 +375,19 @@ GRANT USAGE ON SCHEMA public TO platform_runtime;
                 "POST",
             )
 
-            print("Uploading clean and EICAR files through the API ...")
             clean = b"The refund window is fourteen days. Clamd clean marker.\n"
+            if args.expect_expired:
+                _, response = upload(base, "expired", "clean.md", clean, 503)
+                if response.get("code") != "FILE_SCAN_UNAVAILABLE" or database_counts() != "0|0|0":
+                    raise CheckFailure("Expired scanner must block all file writes")
+                _, _, raw_metrics = request(base, "/actuator/prometheus", 200)
+                if not re.search(rb'^knowledge_scan_signature_rejected_total\{[^}]*reason="expired"[^}]*\} 1(?:\.0)?$',
+                                 raw_metrics, re.MULTILINE):
+                    raise CheckFailure("No expiry-specific rejection metric for this upload")
+                print("PASS: negative drill only. Expired daily database blocked clean upload with HTTP 503 and no writes.")
+                return 0
+
+            print("Uploading clean and EICAR files through the API ...")
             upload(base, "clean-before", "clean.md", clean, 200)
             if database_counts() != "1|1|1":
                 raise CheckFailure("Clean upload did not commit one document, object and chunk")

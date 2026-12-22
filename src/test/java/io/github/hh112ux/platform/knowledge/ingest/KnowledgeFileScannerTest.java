@@ -6,9 +6,14 @@ import java.net.StandardProtocolFamily;
 import java.net.UnixDomainSocketAddress;
 import java.nio.channels.Channels;
 import java.nio.channels.ServerSocketChannel;
+import java.nio.channels.SocketChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -49,6 +54,22 @@ class KnowledgeFileScannerTest {
         return server;
     }
 
+    private static String timestamp(Instant instant) {
+        return DateTimeFormatter.ofPattern("EEE MMM d HH:mm:ss uuuu", Locale.US)
+                .withZone(ZoneOffset.UTC).format(instant);
+    }
+
+    private static DataInputStream version(SocketChannel peer, String response) throws Exception {
+        var input = new DataInputStream(Channels.newInputStream(peer));
+        assertEquals("zIDSESSION\0zVERSION\0", new String(input.readNBytes(20), StandardCharsets.US_ASCII));
+        Channels.newOutputStream(peer).write((response + "\0").getBytes(StandardCharsets.US_ASCII));
+        return input;
+    }
+
+    private static DataInputStream healthy(SocketChannel peer) throws Exception {
+        return version(peer, "1: ClamAV 1.5.5/123/" + timestamp(Instant.now().minusSeconds(3600)));
+    }
+
     private byte[] receive(DataInputStream input) throws Exception {
         assertEquals("zINSTREAM\0", new String(input.readNBytes(10), StandardCharsets.US_ASCII));
         var bytes = new ByteArrayOutputStream();
@@ -56,6 +77,7 @@ class KnowledgeFileScannerTest {
             assertTrue(size > 0 && size <= 65536);
             bytes.write(input.readNBytes(size));
         }
+        assertEquals("zEND\0", new String(input.readNBytes(5), StandardCharsets.US_ASCII));
         return bytes.toByteArray();
     }
 
@@ -70,8 +92,8 @@ class KnowledgeFileScannerTest {
                     "stream: unknown ERROR\0", "unexpected: OK\0", "x".repeat(1024) + "\0"}) {
                 var handler = executor.submit(() -> {
                     try (var peer = server.accept()) {
-                        var bytes = receive(new DataInputStream(Channels.newInputStream(peer)));
-                        Channels.newOutputStream(peer).write(reply.getBytes(StandardCharsets.US_ASCII));
+                        var bytes = receive(healthy(peer));
+                        Channels.newOutputStream(peer).write(("2: " + reply).getBytes(StandardCharsets.US_ASCII));
                         return bytes;
                     }
                 });
@@ -93,6 +115,51 @@ class KnowledgeFileScannerTest {
     }
 
     @Test
+    void rejectsBadSignatureMetadataBeforeSendingFileAndRecoversAfterUpdate() throws Exception {
+        var metrics = new SimpleMeterRegistry();
+        var scanner = scanner(Duration.ofSeconds(2), metrics);
+        var now = Instant.now();
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor(); var server = listen()) {
+            for (String response : new String[]{
+                    "1: ClamAV 1.5.5/42/" + timestamp(now.minus(Duration.ofHours(73))),
+                    "1: ClamAV 1.5.5/43/" + timestamp(now.plusSeconds(3600)),
+                    "1: ClamAV 1.5.5/44/Sun Feb 30 01:01:01 2026",
+                    "1: ClamAV 1.5.5/0/" + timestamp(now), "1: COMMAND UNAVAILABLE",
+                    "2: ClamAV 1.5.5/45/" + timestamp(now)}) {
+                var handler = executor.submit(() -> {
+                    try (var peer = server.accept()) {
+                        return version(peer, response).read();
+                    }
+                });
+                var failure = assertThrows(ApiException.class, () -> scanner.check(new byte[]{5}));
+                assertEquals("FILE_SCAN_UNAVAILABLE", failure.code());
+                assertEquals(-1, handler.get(2, TimeUnit.SECONDS));
+            }
+            var recovered = executor.submit(() -> {
+                try (var peer = server.accept()) {
+                    var body = receive(healthy(peer));
+                    Channels.newOutputStream(peer).write("2: stream: OK\0".getBytes(StandardCharsets.US_ASCII));
+                    return body;
+                }
+            });
+            scanner.check(new byte[]{6});
+            assertArrayEquals(new byte[]{6}, recovered.get(2, TimeUnit.SECONDS));
+        }
+        assertEquals(1, metrics.get("knowledge.scan.signature.rejected").tag("reason", "expired").counter().count());
+        assertEquals(1, metrics.get("knowledge.scan.signature.rejected").tag("reason", "future").counter().count());
+        assertEquals(4, metrics.get("knowledge.scan.signature.rejected").tag("reason", "invalid").counter().count());
+        assertEquals(1, metrics.get("knowledge.scan.available").gauge().value());
+    }
+
+    @Test
+    void rejectsInvalidSignatureAgePolicy() {
+        for (Duration age : new Duration[]{Duration.ZERO, Duration.ofDays(7).plusSeconds(1)}) {
+            assertThrows(IllegalArgumentException.class, () -> new FileScanProperties(
+                    FileScanProperties.Mode.CLAMD, "/run/clamd", Duration.ofSeconds(10), 4, age));
+        }
+    }
+
+    @Test
     void timeoutClosesSocketAndReleasesCapacity() throws Exception {
         var metrics = new SimpleMeterRegistry();
         var scanner = scanner(Duration.ofSeconds(1), metrics);
@@ -101,7 +168,7 @@ class KnowledgeFileScannerTest {
             var received = new CountDownLatch(1);
             var handler = executor.submit(() -> {
                 try (var peer = server.accept()) {
-                    var input = new DataInputStream(Channels.newInputStream(peer));
+                    var input = healthy(peer);
                     receive(input);
                     received.countDown();
                     return input.read();
