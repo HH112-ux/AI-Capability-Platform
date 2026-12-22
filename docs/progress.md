@@ -7,6 +7,13 @@
 - 在 JDK 25 与隔离 PostgreSQL 18.6 上执行 `./mvnw -B -ntp clean verify`，151 项全部通过，零失败、零错误、零跳过；其中属性测试 3 项、JWT/IdP 集成专项 18 项，定向合计 21 项。专项验证了有效、重复、冲突、乱序、上一轮密钥、错误签名、过期时间戳、超龄事件、未知应用、API 403、SSE 断流、Worker 阻断、恢复后旧令牌与旧任务失效以及新令牌可继续提交。完整契约与边界见 [IdP 撤权同步](production-readiness/idp-sync.md)。
 - 未验证范围：真实目标 IdP 的协议对接、密钥托管与轮换周期、时钟同步、真实传播时延和值班告警路由。本地模拟 IdP 结果不作为目标环境证据，P1 保持打开；未修改 `main`、未发布。
 
+## 2026-12-22 RC2 可观测性与分档长稳
+
+- `codex/v0.3-soak-ops` 从 `codex/v0.3-candidate` 建立，代码提交 `afa09ed5a1aa` 为 HTTP、模型调用、解析和扫描四个 Timer 启用低基数可配置直方图桶，桶边界由 `PLATFORM_HTTP_HISTOGRAM_BUCKETS`、`PLATFORM_MODEL_HISTOGRAM_BUCKETS`、`PLATFORM_PARSER_HISTOGRAM_BUCKETS`、`PLATFORM_SCAN_HISTOGRAM_BUCKETS` 控制，并经 `application.yml`、Compose API/Worker 与 `.env.example` 传播。`RuntimeOperationalMetricsIntegrationTest` 在真实 `/actuator/prometheus` 输出上核对桶序列与禁止的高基数标签。
+- Prometheus 规则扩充至 42 条（30 条告警、12 条记录规则），12 条记录规则按 5 分钟窗口计算 HTTP、模型、解析和扫描成功耗时的 P50/P95/P99，新增 6 条分位数告警并移除旧的 HTTP 平均延迟告警。Prometheus 2.55.1 `promtool check rules` 通过。
+- `dev/check-stability.py` 扩展为可配置多档负载（`--stages clients:seconds`，最多 12 档），输出顶层 `stages` 分档统计、`recovery` 六条恢复时间与 `prometheusSnapshots`；目标 Prometheus 采集仅允许 HTTPS 或 `127.0.0.1` 回环 HTTP、私有令牌文件、无重定向与白名单查询。新增 `dev/report-soak-slo.py` 与策略样例，对分类、干净提交、镜像摘要、UTC 时间、元数据、阶段分母、快照和阈值失败关闭，并固定声明不授予生产发布权。
+- 验证：Python 契约测试 30 项通过；JDK 25 与隔离 PostgreSQL 18.6 上 `./mvnw -B -ntp clean verify` 146 项通过，零失败、零错误、零跳过。
+- 未验证范围：目标规格容量、长稳与容量拐点、目标 Prometheus/Alertmanager 实际接入、真实值班触发、去重、静默和升级演练、SSE 时延与真实模型长尾。本地合成演练结果不作为目标环境证据，P3 与 P4 保持打开；未修改 `main`、未发布。
 ## RC1 统一验收
 
 `codex/v0.3-candidate` 已从 `aa0d9de` 完成五条 RC1 工作流集成与统一复验。最终被测提交为 `6ad0dda2cbac7818660fb604e23c6e4ca0552e02`，统一镜像为 `ai-capability-platform:0.3.0-rc1-6ad0dda`，本地镜像 ID 为 `sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809`。宿主全量验收 JAR SHA-256 为 `c25358bd6b63a8853eb128418ea347fc858ee4b1f94c195174c6bfc964b114d5`，镜像内 JAR SHA-256 为 `0d79dff810d898b813b3afd5a63933347c8f7c08bd5ead5c4eb8eba2835e07e5`，两者 513 个归档条目的内容与元数据一致。证据提交 `84b2f7a` 已推送，GitHub Actions `CI` run `50957404730` 在远端通过全量验证与许可证/SBOM 检查，耗时 1 分 29 秒，另有两项非阻塞的 actions Node.js 24/`setup-java` 弃用提示。

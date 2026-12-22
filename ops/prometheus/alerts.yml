@@ -1,4 +1,203 @@
 groups:
+  - name: ai-capability-platform.latency-recordings
+    rules:
+      - record: platform:http_server_requests_seconds:p50
+        expr: |
+          histogram_quantile(0.50,
+            sum by (job, le) (
+              rate(http_server_requests_seconds_bucket{
+                job="ai-capability-platform-api",
+                uri!~"/actuator/.*"
+              }[5m])
+            )
+          )
+
+      - record: platform:http_server_requests_seconds:p95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (job, le) (
+              rate(http_server_requests_seconds_bucket{
+                job="ai-capability-platform-api",
+                uri!~"/actuator/.*"
+              }[5m])
+            )
+          )
+
+      - record: platform:http_server_requests_seconds:p99
+        expr: |
+          histogram_quantile(0.99,
+            sum by (job, le) (
+              rate(http_server_requests_seconds_bucket{
+                job="ai-capability-platform-api",
+                uri!~"/actuator/.*"
+              }[5m])
+            )
+          )
+
+      - record: platform:model_latency_seconds:p50
+        expr: |
+          histogram_quantile(0.50,
+            sum by (job, le) (
+              rate(platform_model_latency_seconds_bucket{
+                job="ai-capability-platform-api"
+              }[5m])
+            )
+          )
+
+      - record: platform:model_latency_seconds:p95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (job, le) (
+              rate(platform_model_latency_seconds_bucket{
+                job="ai-capability-platform-api"
+              }[5m])
+            )
+          )
+
+      - record: platform:model_latency_seconds:p99
+        expr: |
+          histogram_quantile(0.99,
+            sum by (job, le) (
+              rate(platform_model_latency_seconds_bucket{
+                job="ai-capability-platform-api"
+              }[5m])
+            )
+          )
+
+      - record: platform:knowledge_parser_duration_seconds:p50
+        expr: |
+          histogram_quantile(0.50,
+            sum by (job, le) (
+              rate(knowledge_parser_duration_seconds_bucket{
+                job="ai-capability-platform-api",
+                result="success"
+              }[5m])
+            )
+          )
+
+      - record: platform:knowledge_parser_duration_seconds:p95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (job, le) (
+              rate(knowledge_parser_duration_seconds_bucket{
+                job="ai-capability-platform-api",
+                result="success"
+              }[5m])
+            )
+          )
+
+      - record: platform:knowledge_parser_duration_seconds:p99
+        expr: |
+          histogram_quantile(0.99,
+            sum by (job, le) (
+              rate(knowledge_parser_duration_seconds_bucket{
+                job="ai-capability-platform-api",
+                result="success"
+              }[5m])
+            )
+          )
+
+      - record: platform:knowledge_scan_duration_seconds:p50
+        expr: |
+          histogram_quantile(0.50,
+            sum by (job, le) (
+              rate(knowledge_scan_duration_seconds_bucket{
+                job="ai-capability-platform-api",
+                result="success"
+              }[5m])
+            )
+          )
+
+      - record: platform:knowledge_scan_duration_seconds:p95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (job, le) (
+              rate(knowledge_scan_duration_seconds_bucket{
+                job="ai-capability-platform-api",
+                result="success"
+              }[5m])
+            )
+          )
+
+      - record: platform:knowledge_scan_duration_seconds:p99
+        expr: |
+          histogram_quantile(0.99,
+            sum by (job, le) (
+              rate(knowledge_scan_duration_seconds_bucket{
+                job="ai-capability-platform-api",
+                result="success"
+              }[5m])
+            )
+          )
+
+  - name: ai-capability-platform.latency-alerts
+    rules:
+      - alert: AICapabilityPlatformApiP95LatencyHigh
+        expr: platform:http_server_requests_seconds:p95{job="ai-capability-platform-api"} > 1.0
+        for: 10m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform API P95 响应时间升高"
+          description: "业务接口 5 分钟窗口 P95 连续 10 分钟超过 1 秒。结合直方图桶、入口流量、数据库连接池和外部依赖定位长尾。"
+          runbook: "docs/operations/monitoring.md#http-5xx-与平均延迟"
+
+      - alert: AICapabilityPlatformApiP99LatencyHigh
+        expr: platform:http_server_requests_seconds:p99{job="ai-capability-platform-api"} > 2.5
+        for: 10m
+        labels:
+          severity: critical
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform API P99 长尾严重升高"
+          description: "业务接口 5 分钟窗口 P99 连续 10 分钟超过 2.5 秒。检查尾部桶溢出（最高桶计数）、连接池等待、解析拒绝与上游模型超时。"
+          runbook: "docs/operations/monitoring.md#http-5xx-与平均延迟"
+
+      - alert: AICapabilityPlatformModelP95LatencyHigh
+        expr: platform:model_latency_seconds:p95{job="ai-capability-platform-api"} > 30
+        for: 10m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 模型调用 P95 耗时升高"
+          description: "模型尝试 P95 连续 10 分钟超过 30 秒。检查供应商状态、请求超时、重试退避、fallback 与并发槽。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformModelP99LatencyHigh
+        expr: platform:model_latency_seconds:p99{job="ai-capability-platform-api"} > 75
+        for: 10m
+        labels:
+          severity: critical
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 模型调用 P99 接近请求超时"
+          description: "模型尝试 P99 连续 10 分钟超过 75 秒。确认默认 90 秒超时桶、上游限流、降级路径与预算截止时间。"
+          runbook: "docs/operations/monitoring.md#worker-与队列观测"
+
+      - alert: AICapabilityPlatformParserP95LatencyHigh
+        expr: platform:knowledge_parser_duration_seconds:p95{job="ai-capability-platform-api"} > 10
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 成功解析 P95 耗时升高"
+          description: "成功解析 P95 连续 5 分钟超过 10 秒，接近默认 15 秒超时。检查解析并发、文件复杂度与解析器 CPU/内存限制。"
+          runbook: "docs/operations/monitoring.md#文件解析"
+
+      - alert: AICapabilityPlatformScannerP95LatencyHigh
+        expr: platform:knowledge_scan_duration_seconds:p95{job="ai-capability-platform-api"} > 8
+        for: 5m
+        labels:
+          severity: warning
+          service: ai-capability-platform-api
+        annotations:
+          summary: "AI Capability Platform 成功扫描 P95 耗时升高"
+          description: "成功扫描 P95 连续 5 分钟超过 8 秒，接近默认 10 秒超时。检查 clamd 特征库加载、CPU/内存和扫描并发。"
+          runbook: "docs/operations/monitoring.md#文件扫描"
+
   - name: ai-capability-platform.availability
     rules:
       - alert: AICapabilityPlatformApiTargetDown
@@ -32,28 +231,6 @@ groups:
         annotations:
           summary: "AI Capability Platform API 5xx 比例持续升高"
           description: "业务接口 5xx 比例连续 10 分钟超过 5%，且每秒错误数超过 0.05。优先检查数据库连接池、解析服务和上游依赖。"
-          runbook: "docs/operations/monitoring.md#http-5xx-与平均延迟"
-
-      - alert: AICapabilityPlatformApiMeanLatencyHigh
-        expr: |
-          (
-            sum(rate(http_server_requests_seconds_sum{job="ai-capability-platform-api",uri!~"/actuator/.*"}[5m]))
-            /
-            sum(rate(http_server_requests_seconds_count{job="ai-capability-platform-api",uri!~"/actuator/.*"}[5m]))
-            > 1.5
-          )
-          and on()
-          (
-            sum(rate(http_server_requests_seconds_count{job="ai-capability-platform-api",uri!~"/actuator/.*"}[5m]))
-            > 0.05
-          )
-        for: 10m
-        labels:
-          severity: warning
-          service: ai-capability-platform-api
-        annotations:
-          summary: "AI Capability Platform API 平均响应时间升高"
-          description: "业务接口平均响应时间连续 10 分钟超过 1.5 秒。当前端点未导出直方图桶，此规则监测均值，目标环境压测后应结合 SLO 调整阈值。"
           runbook: "docs/operations/monitoring.md#http-5xx-与平均延迟"
 
   - name: ai-capability-platform.database

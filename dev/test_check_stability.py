@@ -85,6 +85,66 @@ class StabilityTest(unittest.TestCase):
             self.assertFalse(report["slo"]["streaming"]["measured"])
             self.assertNotIn(drill.SAMPLE, (Path(tmp) / "stability.md").read_text())
 
+    def test_stage_plan_is_bounded_and_defaults_to_single_stage(self):
+        self.assertEqual([(4, 60)], drill.parse_stages(None, 4, 60))
+        self.assertEqual([(1, 10), (2, 20), (4, 30)],
+                         drill.parse_stages("1:10,2:20,4:30", 4, 60))
+        for invalid in ("", "0:10", "17:10", "1:4",
+                        "1:86400,2:86400,3:86400,4:86400,5:86400,6:86400,7:86400,8:86400",
+                        "one:ten", "1:10,2:20,3:30,4:40,5:50,6:60,7:70,8:80,9:90,"
+                        "10:100,11:110,12:120,13:130"):
+            with self.assertRaises((ValueError, AssertionError)):
+                result = drill.parse_stages(invalid, 4, 60)
+                if result:
+                    raise AssertionError(invalid)
+
+    def test_prometheus_url_and_token_file_fail_closed(self):
+        self.assertEqual("https://prom.example.com", drill.safe_prometheus_base(
+            "https://prom.example.com/"))
+        self.assertEqual("http://127.0.0.1:9090", drill.safe_prometheus_base(
+            "http://127.0.0.1:9090"))
+        for invalid in ("http://prom.example.com", "https://user:pass@prom.example.com",
+                        "https://prom.example.com/api", "https://prom.example.com?token=x",
+                        "https://prom.example.com#fragment"):
+            with self.assertRaises(ValueError):
+                drill.safe_prometheus_base(invalid)
+        with tempfile.TemporaryDirectory() as folder:
+            token = Path(folder) / "token"
+            token.write_text("not-a-real-token\n", encoding="utf-8")
+            token.chmod(0o600)
+            self.assertEqual("not-a-real-token", drill.read_token_file(token))
+            token.chmod(0o644)
+            with self.assertRaises(ValueError):
+                drill.read_token_file(token)
+
+    def test_prometheus_query_parsing_and_snapshot_has_no_token(self):
+        payload = {"status": "success", "data": {"resultType": "vector",
+                                                 "result": [{"value": [1, "2.5"]}]}}
+        self.assertEqual(2.5, drill.parse_prometheus_query(payload))
+        self.assertIsNone(drill.parse_prometheus_query(
+            {"status": "success", "data": {"resultType": "vector", "result": []}}))
+        with self.assertRaises(ValueError):
+            drill.parse_prometheus_query({"status": "error"})
+        collector = drill.PrometheusCollector(
+            "http://127.0.0.1:9090", "{{SECRET_zk9q0n7m}}", "ai-capability-platform-api", 15)
+        collector._query = lambda query: 1.0
+        collector.collect_once()
+        summary = collector.summary()
+        self.assertEqual(1, summary["samples"])
+        self.assertEqual(len(collector.queries), len(summary["values"][0]["values"]))
+        self.assertNotIn("{{SECRET_zk9q0n7m}}", json.dumps(summary))
+
+    def test_recovery_times_are_normalized_without_input_content(self):
+        result = {
+            "parser": {"restartToSearchMs": 12.5},
+            "pool": {"unlockObservedToSuccessMs": 2.0},
+            "database": {"restartToReadMs": 100.0, "restartToRunMs": 130.0},
+            "takeover": {"expiryToSecondStartMs": 20.0, "killToSuccessMs": 40.0},
+        }
+        recovery = drill.recovery_times(result)
+        self.assertEqual(20.0, recovery["takeoverExpiryToStartMs"])
+        self.assertEqual(6, len(recovery))
+
 
 if __name__ == "__main__":
     unittest.main()

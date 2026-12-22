@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "classification": "target_environment",
+  "allowLocalSynthetic": false,
+  "requirePrometheusSnapshots": true,
+  "minimumStages": 3,
+  "requiredMetadata": [
+    "revision",
+    "imageId",
+    "environmentLabel",
+    "configVersion"
+  ],
+  "thresholds": {
+    "load.errorRate": {"operator": "lte", "value": 0.001},
+    "load.accept.successLatencyMs.p95": {"operator": "lte", "value": 150},
+    "load.completion.successLatencyMs.p95": {"operator": "lte", "value": 5000},
+    "load.dispatchMs.p95": {"operator": "lte", "value": 100},
+    "load.upload.successLatencyMs.p95": {"operator": "lte", "value": 2000},
+    "recovery.takeoverExpiryToStartMs": {"operator": "lte", "value": 10000}
+  },
+  "denominators": [
+    {"path": "load.accept.requests", "operator": "gte", "value": 100},
+    {"path": "load.completion.successes", "operator": "gte", "value": 100},
+    {"path": "load.upload.requests", "operator": "gte", "value": 10},
+    {"path": "load.search.requests", "operator": "gte", "value": 10},
+    {"path": "load.answer.requests", "operator": "gte", "value": 10},
+    {"path": "prometheusSnapshots.samples", "operator": "gte", "value": 10}
+  ]
+}

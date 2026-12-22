@@ -13,11 +13,15 @@ import os
 from pathlib import Path
 import re
 import secrets
+import stat
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +30,7 @@ CAP = "capabilities/text-generation/versions/1/"
 MODEL = "stability-model"
 BACKUP = "stability-fallback"
 SAMPLE = "Refund policy allows returns for fourteen days."
+PROMETHEUS_JOB_PATTERN = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
 OVERLAY = """
 x-role: &role
   PLATFORM_MODEL_MODE: ollama
@@ -155,6 +160,176 @@ def memory_mib(value):
     match = re.fullmatch(r"([\d.]+)\s*(B|KiB|MiB|GiB|TiB)", value.partition("/")[0].strip())
     require(match, "docker_memory_unit")
     return float(match[1]) * 1024 ** (["B", "KiB", "MiB", "GiB", "TiB"].index(match[2]) - 2)
+
+
+def parse_stages(spec, default_clients, default_seconds):
+    if not spec:
+        return [(default_clients, default_seconds)]
+    stages = []
+    total = 0
+    for entry in spec.split(","):
+        match = re.fullmatch(r"([0-9]{1,2}):([0-9]{1,5})", entry.strip())
+        if not match:
+            raise ValueError("invalid_stage")
+        clients, seconds = int(match[1]), int(match[2])
+        if not (1 <= clients <= 16 and 5 <= seconds <= 86400):
+            raise ValueError("stage_out_of_range")
+        total += seconds
+        if len(stages) >= 12 or total > 7 * 86400:
+            raise ValueError("stage_plan_too_large")
+        stages.append((clients, seconds))
+    if not stages:
+        raise ValueError("empty_stage_plan")
+    return stages
+
+
+def safe_prometheus_base(url):
+    if not isinstance(url, str) or not url or url != url.strip():
+        raise ValueError("invalid_prometheus_url")
+    parsed = urllib.parse.urlsplit(url)
+    if (parsed.username is not None or parsed.password is not None
+            or parsed.query or parsed.fragment or parsed.path not in ("", "/")):
+        raise ValueError("invalid_prometheus_url")
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme == "https" and host:
+        return urllib.parse.urlunsplit(("https", parsed.netloc, "", "", "")).rstrip("/")
+    if parsed.scheme == "http" and host == "127.0.0.1":
+        return urllib.parse.urlunsplit(("http", parsed.netloc, "", "", "")).rstrip("/")
+    raise ValueError("unsafe_prometheus_url")
+
+
+def read_token_file(path):
+    candidate = Path(path)
+    try:
+        metadata = candidate.lstat()
+    except OSError as error:
+        raise ValueError("token_file_unreadable") from error
+    if (not stat.S_ISREG(metadata.st_mode) or candidate.is_symlink()
+            or metadata.st_mode & 0o077 or metadata.st_size > 16384):
+        raise ValueError("token_file_insecure")
+    try:
+        value = candidate.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeError) as error:
+        raise ValueError("token_file_unreadable") from error
+    if not value or any(character.isspace() for character in value):
+        raise ValueError("token_file_invalid")
+    return value
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, file_pointer, code, message, headers, new_url):
+        return None
+
+
+def parse_prometheus_query(payload):
+    if not isinstance(payload, dict) or payload.get("status") != "success":
+        raise ValueError("prometheus_query_failed")
+    data = payload.get("data")
+    if not isinstance(data, dict) or data.get("resultType") != "vector":
+        raise ValueError("prometheus_query_shape")
+    result = data.get("result")
+    if not isinstance(result, list):
+        raise ValueError("prometheus_query_shape")
+    values = []
+    for sample in result:
+        try:
+            raw = sample["value"][1]
+            number = float(raw)
+        except (KeyError, IndexError, TypeError, ValueError) as error:
+            raise ValueError("prometheus_query_value") from error
+        if math.isnan(number):
+            continue
+        if not math.isfinite(number):
+            raise ValueError("prometheus_query_value")
+        values.append(number)
+    return sum(values) if values else None
+
+
+def prometheus_snapshot_queries(job):
+    if not PROMETHEUS_JOB_PATTERN.fullmatch(job):
+        raise ValueError("invalid_prometheus_job")
+    selector = f'job="{job}"'
+    return {
+        "httpRequestRatePerSecond": f'sum(rate(http_server_requests_seconds_count{{{selector},uri!~"/actuator/.*"}}[5m]))',
+        "http5xxRatePerSecond": f'sum(rate(http_server_requests_seconds_count{{{selector},uri!~"/actuator/.*",status=~"5.."}}[5m]))',
+        "httpP95Seconds": f'platform:http_server_requests_seconds:p95{{{selector}}}',
+        "modelP95Seconds": f'platform:model_latency_seconds:p95{{{selector}}}',
+        "parserP95Seconds": f'platform:knowledge_parser_duration_seconds:p95{{{selector}}}',
+        "scannerP95Seconds": f'platform:knowledge_scan_duration_seconds:p95{{{selector}}}',
+        "hikariActive": f"max(hikaricp_connections_active{{{selector}}})",
+        "hikariPending": f"max(hikaricp_connections_pending{{{selector}}})",
+        "runBacklog": f'max(platform_work_backlog{{{selector},kind="run",state="QUEUED"}})',
+        "oldestWorkSeconds": f"max(platform_work_oldest_age_seconds{{{selector}}})",
+        "activeRunWorkers": f'max(platform_worker_active{{{selector},kind="run"}})',
+        "parserAvailable": f"max(knowledge_parser_available{{{selector}}})",
+    }
+
+
+class PrometheusCollector:
+    def __init__(self, base, token, job, interval):
+        self.base = safe_prometheus_base(base)
+        self.token = token or ""
+        self.job = job
+        self.interval = interval
+        self.queries = prometheus_snapshot_queries(job)
+        self.stop_event = threading.Event()
+        self.lock = threading.Lock()
+        self.samples = []
+        self.errors = 0
+        self.thread = None
+        self.client = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+
+    def start(self):
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def stop(self):
+        self.stop_event.set()
+        if self.thread:
+            self.thread.join(timeout=15)
+
+    def _run(self):
+        while not self.stop_event.is_set():
+            self.collect_once()
+            self.stop_event.wait(self.interval)
+
+    def collect_once(self):
+        values = {}
+        with self.lock:
+            if len(self.samples) >= 20000:
+                return
+        failure = False
+        for name, query in self.queries.items():
+            try:
+                values[name] = self._query(query)
+            except (OSError, ValueError, urllib.error.URLError):
+                values[name] = None
+                failure = True
+        snapshot = {"observedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                    "values": values}
+        with self.lock:
+            self.errors += int(failure)
+            self.samples.append(snapshot)
+
+    def _query(self, query):
+        endpoint = self.base + "/api/v1/query?" + urllib.parse.urlencode({"query": query})
+        headers = {"Accept": "application/json"}
+        if self.token:
+            headers["Authorization"] = "Bearer " + self.token
+        request = urllib.request.Request(endpoint, headers=headers)
+        with self.client.open(request, timeout=10) as response:
+            if response.status != 200:
+                raise ValueError("prometheus_query_failed")
+            raw = response.read(1_048_577)
+            if len(raw) > 1_048_576:
+                raise ValueError("prometheus_query_too_large")
+        return parse_prometheus_query(json.loads(raw.decode("utf-8")))
+
+    def summary(self):
+        with self.lock:
+            return {"source": self.base, "job": self.job, "intervalSeconds": self.interval,
+                    "samples": len(self.samples), "queryErrorBatches": self.errors,
+                    "queries": list(self.queries), "values": list(self.samples)}
 
 
 class Stack:
@@ -332,7 +507,9 @@ def summarize(samples, duration):
             "successLatencyMs": distribution(values)}
 
 
-def mixed_load(stack, seconds, clients):
+def mixed_load(stack, stages, metric_interval=1.0, resource_interval=5.0):
+    if isinstance(stages, tuple):
+        stages = [stages]
     def read():
         require(stack.api("capabilities"), "catalog_empty")
 
@@ -345,7 +522,7 @@ def mixed_load(stack, seconds, clients):
         hits = stack.api("knowledge/ref/search", {"query": "refund policy"})
         require(hits and hits[0]["text"] == SAMPLE, "bad_search")
 
-    for space in ("ref", "lane0", "lane1", "fault"):
+    for space in ("ref", "fault"):
         stack.api("admin/knowledge/spaces", {"spaceKey": space}, 201)
     stack.upload("ref", "policy", SAMPLE)
     read()
@@ -358,11 +535,17 @@ def mixed_load(stack, seconds, clients):
     gauges = collections.defaultdict(list)
     stop = threading.Event()
     lock = threading.Lock()
+    monitor_errors = []
 
     def sample(callback, interval):
         while not stop.is_set():
-            for k, v in callback(stack).items():
-                gauges[k].append(v)
+            try:
+                for k, v in callback(stack).items():
+                    with lock:
+                        gauges[k].append(v)
+            except Exception as error:
+                with lock:
+                    monitor_errors.append(type(error).__name__)
             stop.wait(interval)
 
     def measure(key, callback, *args):
@@ -378,44 +561,70 @@ def mixed_load(stack, seconds, clients):
             with lock:
                 samples[key].append((ms(start), error))
 
-    def load(kind, lane):
-        gate.wait(timeout=10)
-        count = 0
-        while time.monotonic() < end:
-            count += 1
-            if kind == "run":
-                start = time.monotonic()
-                run = measure("accept", stack.submit, "normal", f"traffic-{lane}-{count}")
-                if run:
-                    success = measure("completion", stack.finish, run)
-                    with lock:
-                        samples["endToEnd"].append((ms(start), "" if success else "completion_failed"))
-                else:
-                    with lock:
-                        samples["endToEnd"].append((ms(start), "accept_failed"))
-            elif kind == "upload":
-                measure("upload", stack.upload, "lane" + str(lane), "policy", f"New version {count}.")
-            else:
-                measure(kind, {"catalog": read, "search": search, "answer": answer}[kind])
-                time.sleep(0.1)
+    monitor_threads = [threading.Thread(target=sample, args=(callback, interval), daemon=True)
+                       for callback, interval in ((sample_api, metric_interval),
+                                                  (sample_docker, resource_interval))]
+    for thread in monitor_threads:
+        thread.start()
+    stage_reports = []
+    start_total = time.monotonic()
+    for stage_index, (clients, seconds) in enumerate(stages):
+        for upload in range(2):
+            stack.api("admin/knowledge/spaces", {"spaceKey": f"up{stage_index}-{upload}"}, 201)
+        lanes = [("run", n) for n in range(clients)] + [("upload", 0), ("upload", 1),
+                                                        ("catalog", 0), ("search", 0), ("answer", 0)]
+        gate = threading.Barrier(len(lanes) + 1)
+        sample_marks = {key: len(rows) for key, rows in samples.items()}
+        gauge_marks = {key: len(rows) for key, rows in gauges.items()}
+        stage_start = time.monotonic()
+        end = stage_start + seconds
 
-    lanes = [("run", n) for n in range(clients)] + [("upload", 0), ("upload", 1),
-                                                    ("catalog", 0), ("search", 0), ("answer", 0)]
-    gate = threading.Barrier(len(lanes) + 1)
-    with futures.ThreadPoolExecutor(max_workers=len(lanes) + 2) as executor:
-        traffic = [executor.submit(load, *lane) for lane in lanes]
-        monitors = [executor.submit(sample, sample_api, .5), executor.submit(sample, sample_docker, .5)]
-        start = time.monotonic()
-        end = start + seconds
-        gate.wait(timeout=10)
-        try:
+        def stage_load(kind, lane, stage_index=stage_index, gate=gate, end=end):
+            gate.wait(timeout=10)
+            count = 0
+            while time.monotonic() < end:
+                count += 1
+                if kind == "run":
+                    started = time.monotonic()
+                    run = measure("accept", stack.submit, "normal",
+                                  f"traffic-s{stage_index}-{lane}-{count}")
+                    if run:
+                        success = measure("completion", stack.finish, run)
+                        with lock:
+                            samples["endToEnd"].append(
+                                (ms(started), "" if success else "completion_failed"))
+                    else:
+                        with lock:
+                            samples["endToEnd"].append((ms(started), "accept_failed"))
+                elif kind == "upload":
+                    measure("upload", stack.upload, f"up{stage_index}-{lane}", "policy",
+                            f"Stage {stage_index} version {count}.")
+                else:
+                    measure(kind, {"catalog": read, "search": search, "answer": answer}[kind])
+                    time.sleep(0.1)
+
+        with futures.ThreadPoolExecutor(max_workers=len(lanes) + 2) as executor:
+            traffic = [executor.submit(stage_load, *lane) for lane in lanes]
+            gate.wait(timeout=10)
             for future in traffic:
                 future.result()
-        finally:
-            elapsed = time.monotonic() - start
-            stop.set()
-        for future in monitors:
-            future.result()
+        stage_elapsed = time.monotonic() - stage_start
+        stage_keys = ("catalog", "accept", "completion", "endToEnd", "upload", "search", "answer")
+        stage_load_report = {key: summarize(samples[key][sample_marks.get(key, 0):], stage_elapsed)
+                             for key in stage_keys}
+        stage_resources = {key: distribution(rows[gauge_marks.get(key, 0):])
+                           for key, rows in sorted(gauges.items())}
+        if stage_load_report["accept"]["requests"] == 0:
+            raise Failure("empty_stage")
+        for key, row in stage_load_report.items():
+            require(row["errorRate"] == 0, "stage_traffic_" + key)
+        stage_reports.append({"stage": stage_index + 1, "clients": clients, "seconds": seconds,
+                              "load": stage_load_report, "resources": stage_resources})
+    elapsed = time.monotonic() - start_total
+    stop.set()
+    for thread in monitor_threads:
+        thread.join(timeout=15)
+    require(not monitor_errors, "monitor_" + (monitor_errors[0] if monitor_errors else "unknown"))
     result = {key: summarize(rows, elapsed) for key, rows in samples.items()}
     dispatch = stack.sql("SELECT extract(epoch FROM r.started_at-w.available_at)*1000 FROM ai_runs r "
                          "JOIN ai_work_items w USING (run_id) WHERE r.idempotency_key LIKE 'traffic-%' "
@@ -427,6 +636,7 @@ def mixed_load(stack, seconds, clients):
     result["workersCompletingRuns"] = int(worker_count)
     result["elapsedSecondsWithDrain"] = round(elapsed, 3)
     result["resources"] = {key: distribution(data) for key, data in sorted(gauges.items())}
+    result["stages"] = stage_reports
     return result
 
 
@@ -597,6 +807,17 @@ def slo(load, recovery):
             "streaming": {"measured": False}}
 
 
+def recovery_times(result):
+    return {
+        "parserRestartToSearchMs": result["parser"]["restartToSearchMs"],
+        "poolUnlockToSuccessMs": result["pool"]["unlockObservedToSuccessMs"],
+        "databaseRestartToReadMs": result["database"]["restartToReadMs"],
+        "databaseRestartToRunMs": result["database"]["restartToRunMs"],
+        "takeoverExpiryToStartMs": result["takeover"]["expiryToSecondStartMs"],
+        "takeoverKillToSuccessMs": result["takeover"]["killToSuccessMs"],
+    }
+
+
 def write_reports(folder, result):
     path = folder / "stability.json"
     path.write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
@@ -608,6 +829,17 @@ def write_reports(folder, result):
     if "failure" in result:
         lines += [f"失败阶段 `{result['phase']}`，错误分类 `{result['failure']}`。", ""]
     if "load" in result:
+        if result.get("stages"):
+            lines += ["## 多档负载阶段", "",
+                      "| 阶段 | Run 客户端 | 秒 | accept 次数 | accept P95 ms | completion P95 ms | upload P95 ms |",
+                      "|---|---:|---:|---:|---:|---:|---:|"]
+            for stage in result["stages"]:
+                load = stage["load"]
+                lines += [f"| {stage['stage']} | {stage['clients']} | {stage['seconds']} | "
+                          f"{load['accept']['requests']} | {load['accept']['successLatencyMs'].get('p95','—')} | "
+                          f"{load['completion']['successLatencyMs'].get('p95','—')} | "
+                          f"{load['upload']['successLatencyMs'].get('p95','—')} |"]
+            lines += [""]
         lines += ["| 请求 | 次数 | 错误率 | 成功数/秒 | P50 ms | P95 ms | P99 ms |",
                   "|---|---:|---:|---:|---:|---:|---:|"]
         for key in ("catalog", "accept", "completion", "endToEnd", "search", "answer", "upload"):
@@ -619,6 +851,16 @@ def write_reports(folder, result):
         lines += ["", "## 持续负载资源采样", "", "| 指标 | 样本数 | P50 | 最大值 |", "|---|---:|---:|---:|"]
         for key, row in result["load"]["resources"].items():
             lines += [f"| {key} | {row['samples']} | {row['p50']} | {row['max']} |"]
+        if "recovery" in result:
+            lines += ["", "## 恢复时间", "", "| 路径 | 毫秒 |", "|---|---:|"]
+            for key, value in result["recovery"].items():
+                lines += [f"| {key} | {value} |"]
+        snapshots = result.get("prometheusSnapshots")
+        if snapshots:
+            lines += ["", "## Prometheus 快照", "",
+                      f"来源 `{snapshots['source']}`，job `{snapshots['job']}`，"
+                      f"共 {snapshots['samples']} 个快照，失败批次 {snapshots['queryErrorBatches']}。",
+                      "原始快照序列保存在 stability.json 的 `prometheusSnapshots.values`。"]
     if "slo" in result:
         lines += ["", "## 本地 SLO 参考", "",
                   "异步受理含回环网络，调度从数据库就绪到首次领取。接管只测一次，流式转发未测。",
@@ -635,37 +877,86 @@ def main():
     parser.add_argument("--image", required=True, help="Already built local image with full OCI revision label")
     parser.add_argument("--seconds", type=int, default=60, help="Mixed load window before draining")
     parser.add_argument("--clients", type=int, default=4, help="Concurrent Run clients (1 to 16)")
+    parser.add_argument("--stages", help="Optional clients:seconds comma-separated stages, e.g. 1:15,2:30,4:60")
+    parser.add_argument("--metric-interval", type=float, default=1.0, help="API metric sample interval seconds")
+    parser.add_argument("--resource-interval", type=float, default=5.0, help="Docker stats sample interval seconds")
+    parser.add_argument("--prometheus-url", help="Optional target Prometheus HTTPS or loopback HTTP base URL")
+    parser.add_argument("--prometheus-token-file", type=Path, help="Private file containing a bearer token")
+    parser.add_argument("--prometheus-job", default="ai-capability-platform-api")
+    parser.add_argument("--prometheus-interval", type=float, default=15.0)
+    parser.add_argument("--environment-label", default="", help="Optional non-secret report label")
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
     if not (5 <= args.seconds <= 86400 and 1 <= args.clients <= 16):
         parser.error("--seconds must be 5..86400 and --clients must be 1..16")
+    if not (0.2 <= args.metric_interval <= 300 and 1 <= args.resource_interval <= 3600
+            and 1 <= args.prometheus_interval <= 3600):
+        parser.error("sampling intervals are outside the supported ranges")
+    if args.environment_label and not re.fullmatch(r"[A-Za-z0-9_.:-]{1,64}", args.environment_label):
+        parser.error("--environment-label must be a short non-secret identifier")
+    try:
+        stages = parse_stages(args.stages, args.clients, args.seconds)
+    except ValueError as error:
+        parser.error(str(error))
+    planned_seconds = sum(seconds for _, seconds in stages)
+    planned_clients = max(clients for clients, _ in stages)
+    prometheus_base = None
+    prometheus_token = None
+    if args.prometheus_url:
+        try:
+            prometheus_base = safe_prometheus_base(args.prometheus_url)
+            if args.prometheus_token_file:
+                prometheus_token = read_token_file(args.prometheus_token_file)
+        except ValueError as error:
+            parser.error(str(error))
+    elif args.prometheus_token_file:
+        parser.error("--prometheus-token-file requires --prometheus-url")
+    try:
+        prometheus_snapshot_queries(args.prometheus_job)
+    except ValueError as error:
+        parser.error(str(error))
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9./_:@-]*", args.image):
         parser.error("provide a local image tag or immutable reference")
     args.output_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     if any((args.output_dir / name).exists() for name in ("stability.json", "stability.md")):
         parser.error("use a fresh report directory")
-    result = {"schemaVersion": 1, "classification": "local_synthetic", "productionReleaseAuthorized": False,
-              "result": "FAIL", "phase": "startup", "clients": args.clients, "seconds": args.seconds,
+    result = {"schemaVersion": 2, "classification": "local_synthetic", "productionReleaseAuthorized": False,
+              "result": "FAIL", "phase": "startup", "clients": planned_clients, "seconds": planned_seconds,
+              "stagePlan": [{"clients": clients, "seconds": seconds} for clients, seconds in stages],
               "startedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
               "driverSha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    if args.environment_label:
+        result["environmentLabel"] = args.environment_label
+    collector = (PrometheusCollector(prometheus_base, prometheus_token,
+                                     args.prometheus_job, args.prometheus_interval)
+                 if prometheus_base else None)
     with tempfile.TemporaryDirectory() as tmp:
         stack = Stack(args.image, Path(tmp) / "inject.yaml")
         try:
             stack.start(result)
-            for key, drill in (("race", race), ("load", lambda s: mixed_load(s, args.seconds, args.clients)),
+            if collector:
+                collector.start()
+            for key, drill in (("race", race),
+                               ("load", lambda s: mixed_load(s, stages, args.metric_interval,
+                                                             args.resource_interval)),
                                ("model", model_fault), ("parser", parser_fault), ("pool", pool_fault),
                                ("database", database_fault), ("takeover", takeover)):
                 result["phase"] = key
                 print("Running", key, flush=True)
                 result[key] = drill(stack)
                 if key == "load":
+                    result["stages"] = result[key].pop("stages", [])
                     check_load(result[key])
             result["slo"] = slo(result["load"], result["takeover"])
+            result["recovery"] = recovery_times(result)
             result.update(result="PASS", phase="complete")
         except Exception as error:
             # Docker stderr and stack traces can include environment values.
             result["failure"] = str(error) if isinstance(error, Failure) else type(error).__name__
         finally:
+            if collector:
+                collector.stop()
+                result["prometheusSnapshots"] = collector.summary()
             try:
                 stack.cleanup()
                 result["cleanedUp"] = True
