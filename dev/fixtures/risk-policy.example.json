@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "classification": "target_production",
+  "blockSeverities": ["CRITICAL", "HIGH"],
+  "acceptedSeverities": ["MEDIUM", "LOW"],
+  "requireWrittenAcceptance": true,
+  "requireCompensatingControls": true,
+  "maximumAcceptanceDays": 180,
+  "maximumScanDatabaseAgeHours": 24,
+  "maximumScanAgeHours": 72,
+  "requiredApprovers": ["owner", "reviewer"]
+}

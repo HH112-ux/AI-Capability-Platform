@@ -23,6 +23,13 @@
 - 验证：Python 契约测试 24 项全部通过；模板默认分类为 `example_template`，未经替换直接运行会被拒绝。详细字段与边界见 [目标环境预检与参考部署清单](production-readiness/target-preflight.md)。
 - 未验证范围：工具仅做离线清单参数与生产配置校验，不执行目标网络主动探测，不替代 P1 至 P8 目标实测和具名负责人结论；目标 IdP、模型账单、容量长稳、告警值班、异地灾备与正式签名仍待目标输入。未修改 `main`、未发布。
 
+## 2026-12-22 RC2 统一证据门禁与正式签名策略
+
+- `codex/v0.3-rc2-release-gate` 从 `codex/v0.3-candidate` 建立，新增 `dev/check-rc2-release-gate.py`、五个示例夹具与 `dev/test_check_rc2_release_gate.py`。
+- `gate` 子命令校验 P1 至 P8 恰好齐全且报告哈希匹配，八份报告绑定同一 40 位提交、OCI 摘要、JAR SHA-256 与配置版本，核对 UTC 时间、具名负责人/复核人、非负向结论、检查项全部通过与风险状态；交叉核对报告风险接受引用与残留风险批准。SBOM、许可证、漏洞扫描、风险策略/接受、签名策略/签名引用均校验相对路径边界与文件哈希，缺失或冲突失败关闭。
+- `risks` 子命令要求扫描绑定统一候选、数据库与扫描足够新鲜、计数与发现一致、无 CRITICAL/HIGH 或未知严重级别，每个 MEDIUM/LOW 发现必须有书面接受：负责人与复核人不同、理由、补偿控制、批准引用、接受窗口与到期时间、范围包含镜像摘要与提交、扫描哈希一致。`signing` 子命令要求不可变摘要注册表引用、硬件 KMS/HSM 提供方与强算法、Rekor 或经批准离线透明度策略、载荷摘要匹配、正向验签成功且负向错误密钥验签失败、签名年龄与批准角色人数满足策略。
+- 验证：分支 Python 契约测试 46 项全部通过（含新增 26 项）；所有输出固定 `productionReleaseAuthorized: false`，不合并、不创建标签、不发布。详细结构与失败条件见 [RC2 统一证据门禁](production-readiness/rc2-release-gate.md)。
+- 未验证范围：尚无真实 RC2 目标证据、最终镜像新鲜扫描、生产注册表不可变摘要、正式 KMS/HSM 签名与透明日志条目；P1 至 P8 目标验收保持打开，生产发布仍为 NO-GO。未修改 `main`、未发布。
 ## RC1 统一验收
 
 `codex/v0.3-candidate` 已从 `aa0d9de` 完成五条 RC1 工作流集成与统一复验。最终被测提交为 `6ad0dda2cbac7818660fb604e23c6e4ca0552e02`，统一镜像为 `ai-capability-platform:0.3.0-rc1-6ad0dda`，本地镜像 ID 为 `sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809`。宿主全量验收 JAR SHA-256 为 `c25358bd6b63a8853eb128418ea347fc858ee4b1f94c195174c6bfc964b114d5`，镜像内 JAR SHA-256 为 `0d79dff810d898b813b3afd5a63933347c8f7c08bd5ead5c4eb8eba2835e07e5`，两者 513 个归档条目的内容与元数据一致。证据提交 `84b2f7a` 已推送，GitHub Actions `CI` run `50957404730` 在远端通过全量验证与许可证/SBOM 检查，耗时 1 分 29 秒，另有两项非阻塞的 actions Node.js 24/`setup-java` 弃用提示。
