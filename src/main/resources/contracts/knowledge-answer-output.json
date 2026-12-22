@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["outcome", "citations"],
+  "properties": {
+    "outcome": {"enum": ["COMPLETE", "INSUFFICIENT_EVIDENCE"]},
+    "answer": {"type": "string", "minLength": 1},
+    "citations": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["number", "chunkId", "documentId", "sourceKey", "title", "documentRevision",
+                     "indexRevision", "startOffset", "endOffset", "quote"],
+        "properties": {
+          "number": {"type": "integer", "minimum": 1},
+          "chunkId": {"type": "string", "format": "uuid"},
+          "documentId": {"type": "string", "format": "uuid"},
+          "sourceKey": {"type": "string"},
+          "title": {"type": "string"},
+          "documentRevision": {"type": "integer", "minimum": 1},
+          "indexRevision": {"type": "integer", "minimum": 1},
+          "startOffset": {"type": "integer", "minimum": 0},
+          "endOffset": {"type": "integer", "minimum": 1},
+          "quote": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  },
+  "if": {"properties": {"outcome": {"const": "COMPLETE"}}},
+  "then": {"required": ["answer"], "properties": {"citations": {"minItems": 1}}},
+  "else": {"properties": {"answer": false, "citations": {"maxItems": 0}}}
+}
