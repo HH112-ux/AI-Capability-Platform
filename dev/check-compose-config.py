@@ -16,7 +16,9 @@ expected = dict(PLATFORM_MODEL_RETRY_ATTEMPTS="1", PLATFORM_MODEL_RETRY_BACKOFF=
                 PLATFORM_MODEL_REQUEST_TIMEOUT="17s", PLATFORM_BILLING_MODEL_RATES="primary=1/2;backup=3/4",
                 PLATFORM_RUNTIME_MAXIMUM_PARALLEL_RUNS="3", PLATFORM_ENVIRONMENT="production",
                 PLATFORM_SECURITY_ALLOWED_ORIGINS="")
+scan_expected = dict(PLATFORM_KNOWLEDGE_SCAN_MAXIMUM_SIGNATURE_AGE="36h")
 env.update(expected)
+env.update(scan_expected)
 for overlays in ([], ["parser"], ["parser","parser-apparmor"], ["parser","clamd"], ["parser","clamd-container"]):
     cmd = ["docker", "compose", "--env-file", os.devnull, "-f", "compose.yaml"]
     for name in overlays:
@@ -31,4 +33,10 @@ for overlays in ([], ["parser"], ["parser","parser-apparmor"], ["parser","clamd"
             raise SystemExit(f"Missing parser on {role}")
         if any(name.startswith("clamd") for name in overlays) and settings.get("PLATFORM_KNOWLEDGE_SCAN_MODE") != "clamd":
             raise SystemExit(f"Missing scanner on {role}")
+        if any(name.startswith("clamd") for name in overlays):
+            for key, value in scan_expected.items():
+                if settings.get(key) != value:
+                    raise SystemExit(f"Incorrect signature age limit on {role}")
+            if "PLATFORM_KNOWLEDGE_SCAN_MAXIMUMSIGNATUREAGE" in settings:
+                raise SystemExit(f"Invalid signature age key on {role}")
     print("PASS", "base", *overlays)

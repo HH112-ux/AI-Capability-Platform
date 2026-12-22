@@ -70,6 +70,7 @@ platform:
       socket: ${PLATFORM_KNOWLEDGE_SCAN_SOCKET:/run/clamav/clamd.ctl}
       timeout: ${PLATFORM_KNOWLEDGE_SCAN_TIMEOUT:10s}
       concurrency: ${PLATFORM_KNOWLEDGE_SCAN_CONCURRENCY:4}
+      maximum-signature-age: ${PLATFORM_KNOWLEDGE_SCAN_MAXIMUM_SIGNATURE_AGE:72h}
     parser:
       socket: ${PLATFORM_KNOWLEDGE_PARSER_SOCKET:}
       timeout: ${PLATFORM_KNOWLEDGE_PARSER_TIMEOUT:15s}

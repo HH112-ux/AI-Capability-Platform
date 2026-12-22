@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -29,6 +30,10 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
 import org.springframework.mock.web.MockMultipartFile;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -157,6 +162,20 @@ class KnowledgeFileScannerTest {
             assertThrows(IllegalArgumentException.class, () -> new FileScanProperties(
                     FileScanProperties.Mode.CLAMD, "/run/clamd", Duration.ofSeconds(10), 4, age));
         }
+    }
+
+    @Test
+    void springBindsSignatureAgeFromEnvironmentName() {
+        var source = new SystemEnvironmentPropertySource("test-environment", Map.of(
+                "PLATFORM_KNOWLEDGE_SCAN_MAXIMUM_SIGNATURE_AGE", "36h",
+                "PLATFORM_KNOWLEDGE_SCAN_MODE", "clamd",
+                "PLATFORM_KNOWLEDGE_SCAN_SOCKET", "/run/clamav/clamd.ctl"));
+
+        var properties = new Binder(ConfigurationPropertySources.from(source))
+                .bind("platform.knowledge.scan", Bindable.of(FileScanProperties.class))
+                .orElseThrow(() -> new AssertionError("FileScanProperties did not bind"));
+
+        assertEquals(Duration.ofHours(36), properties.maximumSignatureAge());
     }
 
     @Test
