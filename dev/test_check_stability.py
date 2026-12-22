@@ -134,6 +134,13 @@ class StabilityTest(unittest.TestCase):
         self.assertEqual(len(collector.queries), len(summary["values"][0]["values"]))
         self.assertNotIn("{{SECRET_zk9q0n7m}}", json.dumps(summary))
 
+    def test_migration_version_tracks_flyway_files(self):
+        versions = sorted(int(path.name[1:].split("__", 1)[0])
+                          for path in drill.ROOT.glob("src/main/resources/db/migration/V*__*.sql"))
+        self.assertEqual(versions, list(range(1, len(versions) + 1)))
+        self.assertEqual(str(versions[-1]), drill.latest_migration_version())
+        self.assertGreaterEqual(versions[-1], 16)
+
     def test_recovery_times_are_normalized_without_input_content(self):
         result = {
             "parser": {"restartToSearchMs": 12.5},

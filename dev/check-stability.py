@@ -123,6 +123,18 @@ def require(condition, label):
         raise Failure(label)
 
 
+def latest_migration_version():
+    versions = []
+    for path in (ROOT / "src" / "main" / "resources" / "db" / "migration").glob("V*__*.sql"):
+        prefix = path.name[1:].split("__", 1)[0]
+        if not prefix.isdigit():
+            raise Failure("unexpected_migration_name")
+        versions.append(int(prefix))
+    if not versions or sorted(versions) != list(range(1, max(versions) + 1)):
+        raise Failure("migration_sequence")
+    return str(max(versions))
+
+
 def wait(label, check, timeout=30):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
@@ -398,7 +410,7 @@ class Stack:
             "textModel": MODEL, "extractionModel": MODEL, "expectedRevision": 1, "maximumOutputTokens": 128,
             "systemPrompt": "Respond concisely.", "budgetLimit": 100000000, "dailyBudgetLimit": 100000000,
             "timeoutSeconds": 60})
-        require(self.sql("SELECT max(version::int) FROM flyway_schema_history WHERE success") == "15", "flyway")
+        require(self.sql("SELECT max(version::int) FROM flyway_schema_history WHERE success") == latest_migration_version(), "flyway")
         report["postgresVersion"] = self.sql("SHOW server_version").split()[0]
 
     def cleanup(self):
@@ -821,7 +833,7 @@ def recovery_times(result):
 def write_reports(folder, result):
     path = folder / "stability.json"
     path.write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
-    lines = ["# RC1 隔离稳定性测量", "",
+    lines = ["# 候选镜像隔离稳定性测量", "",
              f"本地演练结果 **{result['result']}**。仅使用合成负载，生产准入保持 **NO-GO**。", "",
              f"候选提交 `{result.get('revision', 'unknown')}`，镜像 ID `{result.get('imageId', 'unknown')}`。",
              f"测试持续负载计划 {result['seconds']} 秒，Run 客户端 {result['clients']} 个。",
