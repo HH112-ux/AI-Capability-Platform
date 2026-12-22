@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 1,
+  "classification": "local_candidate_engineering",
+  "productionReleaseAuthorized": false,
+  "candidate": {
+    "branch": "codex/v0.3-rc2-integration",
+    "testedApplicationCommit": "e69e052df24dd71ab69b1772ff5bf20c92c6031a",
+    "drillDriverCommit": "d883e75",
+    "applicationVersion": "0.3.0",
+    "imageReference": "ai-capability-platform:0.3.0-rc2-e69e052",
+    "imageDigest": "sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708",
+    "architecture": "arm64",
+    "hostJarSha256": "37a747855c415d7dec91fc4182a3e4b8e6131b0fba640022ee09736586511c09",
+    "imageJarSha256": "ee6bc2bcbda5d8764ad737216493ccc40840f338cc66d3e3f5cacca001399b09",
+    "archiveEntriesCompared": 521
+  },
+  "verification": {
+    "mavenTests": {
+      "passed": 152,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "durationSeconds": 45.656
+    },
+    "pythonContractTests": {
+      "passed": 81
+    },
+    "prometheusRules": {
+      "total": 42,
+      "alerts": 30,
+      "recording": 12,
+      "promtoolVersion": "2.55.1"
+    },
+    "composeRenders": {
+      "passed": 5
+    },
+    "containerSmoke": {
+      "uid": 10001,
+      "gid": 10001,
+      "appJarReadable": true,
+      "appWritable": false
+    },
+    "alertmanagerRouting": {
+      "version": "0.27.0",
+      "criticalRule": "AICapabilityPlatformDatabaseConnectionTimeouts",
+      "warningRule": "AICapabilityPlatformParserRejections",
+      "passed": true
+    }
+  },
+  "compliance": {
+    "imageSbom": {
+      "path": "docs/compliance/rc2/sbom.cdx.json",
+      "sha256": "fd6e293c70cf30bcb8a4b46eb9f228f03fa879c6e777ac9f2c0839d59c2377ac",
+      "components": 247,
+      "declared": 246,
+      "unknown": 0,
+      "notApplicable": 1,
+      "timestamp": "2026-12-22T03:55:55Z",
+      "reproducible": true
+    },
+    "imageLicenses": {
+      "path": "docs/compliance/rc2/image-licenses.json",
+      "sha256": "a5e4d88b260e1229fefefe011930c08d09b46fa38403eb3316a568903fad6e20",
+      "matchedMavenArtifacts": 135,
+      "runtimeBootJarEntries": 136
+    },
+    "vulnerabilities": {
+      "path": "docs/compliance/rc2/vulnerabilities.json",
+      "sha256": "3901069eeda49c88802183ba654b541b6645353d2896803b14c9e0029d53c3bc",
+      "trivyVersion": "0.76.2",
+      "scannedAt": "2026-12-22T04:00:02Z",
+      "databaseUpdatedAt": "2026-12-22T01:12:17Z",
+      "total": 48,
+      "unique": 25,
+      "critical": 0,
+      "high": 0,
+      "medium": 43,
+      "low": 5,
+      "fixable": 0,
+      "unfixed": 48,
+      "gate": "PASS"
+    }
+  },
+  "signature": {
+    "validationOnly": true,
+    "cosignVersion": "v3.1.7",
+    "verifiedAt": "2026-12-22T04:19:54.039503+00:00",
+    "imageDigest": "sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708",
+    "signatureManifestDigest": "sha256:683432d5055610e29c9a4035a9d32d14e1ddc718100966a110d63ccd5db4a99b",
+    "bundleDigest": "sha256:0783de2867501e7dbb9bf7b245aa35da79cc04b4014c4b30f95e11ad0f07f411",
+    "publicKeyDigest": "sha256:0f0cdf0ea01d6a104ace970c877a1d8b8ecb030687b9ca6cb6c06b43349b20b1",
+    "positiveExit": 0,
+    "wrongKeyExit": 1,
+    "rekorThreshold": 0,
+    "timestampThreshold": 0,
+    "evidence": "docs/production-readiness/evidence/rc2/signature/signature.json"
+  },
+  "drills": {
+    "parserIsolation": {
+      "result": "PASS"
+    },
+    "fileHardening": {
+      "result": "PASS",
+      "appArmorProfileUnloaded": true,
+      "seccompDeniedAfInet": true,
+      "appArmorDeniedUnlistedExec": true
+    },
+    "clamdFresh": {
+      "result": "PASS",
+      "clamavVersion": "1.5.5",
+      "signatureVersion": "28218",
+      "signatureBuiltAt": "2026-12-21T06:25:47Z",
+      "ageSeconds": 78456,
+      "eicarRejected": true,
+      "availableSlots": 2
+    },
+    "clamdExpiredNegative": {
+      "result": "PASS",
+      "signatureVersion": "28210",
+      "signatureBuiltAt": "2026-12-13T06:26:32Z",
+      "ageSeconds": 769703,
+      "cleanUploadStatus": 503,
+      "writes": 0
+    },
+    "gracefulShutdown": {
+      "result": "PASS",
+      "drainSeconds": 15.3,
+      "exitCode": 143,
+      "leaseRenewed": true,
+      "queuedRunUnclaimed": true
+    },
+    "backupRestore": {
+      "result": "PASS",
+      "archiveBytes": 223843,
+      "embeddings": 3,
+      "flywayRange": "V1-V16",
+      "restoredRevocationStatus": 403,
+      "sourceRevocationStatus": 200
+    },
+    "backupAutomation": {
+      "result": "PASS"
+    },
+    "pitr": {
+      "result": "PASS",
+      "flywayRange": "V1-V16",
+      "baseBackupKiB": 50316,
+      "baseBackupSeconds": 0.45,
+      "promoteSeconds": 0.66,
+      "walFiles": 7,
+      "walKiB": 98312,
+      "lastWal": "000000010000000000000006"
+    },
+    "stability": {
+      "result": "PASS",
+      "clients": 4,
+      "seconds": 60,
+      "startedAt": "2026-12-22T04:22:15.216312+00:00",
+      "finishedAt": "2026-12-22T04:24:09.851871+00:00",
+      "driverSha256": "e2f7f7b3d2809e03211e073f65b84b225ce3e46c06caf6ec4e595916741edd3b",
+      "acceptRequests": 1108,
+      "acceptErrors": 0,
+      "acceptP95Ms": 22.866,
+      "dispatchP95Ms": 58.947,
+      "recoveryMs": {
+        "parserRestartToSearchMs": 3356.516,
+        "poolUnlockToSuccessMs": 15.903,
+        "databaseRestartToReadMs": 8017.983,
+        "databaseRestartToRunMs": 8269.93,
+        "takeoverExpiryToStartMs": 40.409,
+        "takeoverKillToSuccessMs": 6176.832
+      },
+      "cleanedUp": true,
+      "reportJson": {
+        "path": "docs/production-readiness/evidence/rc2/stability/stability.json",
+        "sha256": "e457425f30b239bbf6f00e8640939eef744ed5ab7e22f265f8d4bd52c5b8937c"
+      },
+      "reportMarkdown": {
+        "path": "docs/production-readiness/evidence/rc2/stability/stability.md",
+        "sha256": "2072d0d38e54ec2d2e60faf54a06b6ec76cc3fcff8d384112c91e8e5a740c9c2"
+      }
+    },
+    "stabilityStaged": {
+      "result": "PASS",
+      "stagePlan": [
+        {
+          "clients": 2,
+          "seconds": 15
+        },
+        {
+          "clients": 4,
+          "seconds": 15
+        },
+        {
+          "clients": 6,
+          "seconds": 15
+        }
+      ],
+      "startedAt": "2026-12-22T04:24:11.150588+00:00",
+      "finishedAt": "2026-12-22T04:25:39.326036+00:00",
+      "driverSha256": "e2f7f7b3d2809e03211e073f65b84b225ce3e46c06caf6ec4e595916741edd3b",
+      "acceptRequests": 792,
+      "acceptErrors": 0,
+      "acceptP95Ms": 25.412,
+      "dispatchP95Ms": 89.689,
+      "cleanedUp": true,
+      "reportJson": {
+        "path": "docs/production-readiness/evidence/rc2/stability-staged/stability.json",
+        "sha256": "b3c02480d1730c8b5fbc8bbd32d3df92f236408c2181b61a3c6ac33ce459865b"
+      },
+      "reportMarkdown": {
+        "path": "docs/production-readiness/evidence/rc2/stability-staged/stability.md",
+        "sha256": "b3f1510c7ef1e1474bc8597a4eddfabe5c8bfd20c45ae6560b62a319a7ffdbaa"
+      }
+    }
+  },
+  "remoteCi": [
+    {
+      "runId": 50968356848,
+      "headSha": "26e3d1c698e85631ae76f2bb4a82fa09dc23bcd6",
+      "conclusion": "success"
+    },
+    {
+      "runId": 50968826010,
+      "headSha": "6fc38562e52b909dce93a9113d6610621a49450d",
+      "conclusion": "success"
+    }
+  ]
+}

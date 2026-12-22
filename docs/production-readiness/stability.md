@@ -88,3 +88,16 @@ API 连接池、排队、租约、解析槽位和 Worker 心跳来自实际 Prom
 ## RC2 工具增量与本地验证边界
 
 `codex/v0.3-soak-ops` 在 RC1 稳定性驱动基础上补充多档阶段、Prometheus 快照采集、六条恢复时间汇总、四类延迟直方图与 SLO 报告生成器。分支上 Python 契约测试 30 项通过，JDK 25 与隔离 PostgreSQL 18.6 执行 `./mvnw -B -ntp clean verify` 共 146 项通过、零失败、零错误、零跳过，Prometheus 2.55.1 `promtool check rules` 识别 42 条规则成功。这些结果仅证明仓库内驱动、契约和规则语法，目标 Prometheus、目标容量、长稳、真实值班触发、Alertmanager 去重/静默/升级演练及 P3/P4 结论仍待目标环境验收。本地短时演练不能标记为生产能力证据，也不构成发布授权。
+
+### RC2 统一候选本地实测
+
+2026-12-22 UTC 在 RC2 统一候选镜像 `ai-capability-platform:0.3.0-rc2-e69e052`（提交 `e69e052df24dd71ab69b1772ff5bf20c92c6031a`，镜像 ID `sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708`）上重跑演练，驱动脚本为 `d883e75` 的 `dev/check-stability.py`（SHA-256 `e2f7f7b3d2809e03211e073f65b84b225ce3e46c06caf6ec4e595916741edd3b`），全部 PASS、零错误、资源已清理。
+
+| 演练 | 结果 | 报告 |
+|---|---|---|
+| 60 秒、4 客户端 | catalog 550、accept 1108、completion 1108、endToEnd 1108、search 539、answer 539、upload 409 全部零错误；accept P95 22.866 ms、P99 43.933 ms，completion P95 233.234 ms，upload P95 385.474 ms，dispatch P95 58.947 ms；接管 expiryToStart 40.409 ms；全部故障注入通过 | [stability.json](evidence/rc2/stability/stability.json)（SHA-256 `e457425f30b239bbf6f00e8640939eef744ed5ab7e22f265f8d4bd52c5b8937c`）、[stability.md](evidence/rc2/stability/stability.md) |
+| 2/4/6 客户端各 15 秒 | 总体 accept 792 次零错误、P95 25.412 ms，dispatch P95 89.689 ms；各档 accept P95 分别为 34.946、21.631、24.708 ms，队列采样最大 2、1、4；全部故障注入通过 | [stability.json](evidence/rc2/stability-staged/stability.json)（SHA-256 `b3c02480d1730c8b5fbc8bbd32d3df92f236408c2181b61a3c6ac33ce459865b`）、[stability.md](evidence/rc2/stability-staged/stability.md) |
+
+六条恢复时间（60 秒演练）：parserRestartToSearch 3356.516 ms、poolUnlockToSuccess 15.903 ms、databaseRestartToRead 8017.983 ms、databaseRestartToRun 8269.93 ms、takeoverExpiryToStart 40.409 ms、takeoverKillToSuccess 6176.832 ms。SLO 参考仅本地：accept 22.866/150 ms、dispatch 58.947/100 ms、takeover 40.409/10000 ms，流式转发未测。
+
+集成复验发现驱动脚本原硬编码 Flyway 最高版本为 15，与 RC2 新增 V16 冲突；已在 `d883e75` 改为按 `src/main/resources/db/migration/V*__*.sql` 动态校验连续版本并断言数据库已应用到最高版本，新增契约测试。详细记录见 [RC2 隔离演练摘要](evidence/rc2/drills.md)。这些结果仍仅代表本地 2 CPU 合成环境，不改变 P3/P4 的目标环境阻断结论。

@@ -1,0 +1,32 @@
+{
+  "validationOnly": true,
+  "productionReleaseAuthorized": false,
+  "revision": "e69e052df24dd71ab69b1772ff5bf20c92c6031a",
+  "verifiedAt": "2026-12-22T04:19:54.039503+00:00",
+  "reference": "127.0.0.1:5000/platform@sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708",
+  "imageDigest": "sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708",
+  "signatureManifestDigest": "sha256:683432d5055610e29c9a4035a9d32d14e1ddc718100966a110d63ccd5db4a99b",
+  "cosignVersion": "v3.1.7",
+  "cosignImage": "sha256:14c59b6bf8c81a92558aef3628978860e0ca4997797cff8d1bb363d61266134d",
+  "registryImage": "sha256:5899cc96578f6bebce9d7cf8a910ced5f15b42ca5914544d2552ba8e89cfb92a",
+  "publicKeyDigest": "sha256:0f0cdf0ea01d6a104ace970c877a1d8b8ecb030687b9ca6cb6c06b43349b20b1",
+  "bundleDigest": "sha256:0783de2867501e7dbb9bf7b245aa35da79cc04b4014c4b30f95e11ad0f07f411",
+  "positiveExit": 0,
+  "wrongKeyExit": 1,
+  "rekorThreshold": 0,
+  "timestampThreshold": 0,
+  "verifiedClaims": [
+    {
+      "critical": {
+        "identity": {
+          "docker-reference": "127.0.0.1:5000/platform@sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708"
+        },
+        "image": {
+          "docker-manifest-digest": "sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708"
+        },
+        "type": "https://sigstore.dev/cosign/sign/v1"
+      },
+      "optional": {}
+    }
+  ]
+}
