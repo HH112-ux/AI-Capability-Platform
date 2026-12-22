@@ -1,5 +1,12 @@
 # 工程进度与下一步
 
+## 2026-12-22 定位修订：开源通用 AI 能力平台
+
+- 用户明确并确认项目定位为**开源通用 AI 能力平台**。平台侧负责通用代码、安全默认配置、部署模板、预检工具、自动化测试、供应链清单、本地隔离演练与清晰的部署文档。
+- P1 至 P8 中依赖具体部署环境的项目（目标 IdP、授权标注语料与真实账单、目标规格容量与长稳、目标 Prometheus/Alertmanager 与值班渠道、异地对象存储/KMS/HSM/对象锁与 RPO/RTO、目标内核与恶意样本/特征库刷新、目标部署清单与秘密管理、生产注册表与正式生产签名）属于**部署方自验责任**，不再作为开源平台发布候选的阻塞项；平台不虚构目标环境证据，也不把本地合成演练标记为部署方生产验收。
+- 平台侧结论：RC2 集成候选工程就绪，详见下方记录与 [RC2 开源发布候选与部署自验说明](production-readiness/rc2-candidate.md)。正式公开发布动作（合并 `main`、创建 `v0.3.0` 标签、推送镜像或 GitHub Release）仍需明确授权；`main` 保持 `7a07d78d9867adc56189fed0e76a6a8e49823225`，未合并、未打标签、未发布。
+- 开源发布正式签名可由维护者选择适用方式（例如 GitHub Actions OIDC + Sigstore keyless/Rekor，或维护者管理的离线密钥）；当前仓库内 Cosign 记录仅为一次性本地验签演练。部署方如需正式生产准入，可按自身制度使用 `dev/check-rc2-release-gate.py`、`target-verification.md` 与目标签名策略完成自验。
+
 ## 2026-12-22 RC2 统一集成候选
 
 - `codex/v0.3-rc2-integration` 从 `codex/v0.3-candidate`（`37878e4ef2be34b92ac26e1a5919664c7d39f0fc`）建立，按顺序 `--no-ff` 合并 `codex/v0.3-idp-sync`（`ed630e85d133`）、`codex/v0.3-soak-ops`（`462ba82457bd`）、`codex/v0.3-target-preflight`（`e5aa8ebf56a5`）与 `codex/v0.3-rc2-release-gate`（`b91ec80827c0`），统一集成 HEAD 为 `e69e052df24dd71ab69b1772ff5bf20c92c6031a`，唯一冲突为 `docs/progress.md` 章节顺序并已保留全部记录。相对 RC1 基线涉及 38 个文件、新增 6573 行、删除 82 行。
@@ -12,7 +19,7 @@
 - 集成复验发现 `dev/check-stability.py` 仍硬编码 Flyway 最高版本 15，与合并后的 V16 冲突，首次复跑在 `startup/flyway` 失败并清理资源。已在 `d883e75` 改为按迁移目录动态校验连续版本并断言数据库应用到最高版本，新增契约测试；同时修正报告标题中的 RC1 字样。该修复不改变应用代码、镜像摘要或既有报告；修复后全部 Python 契约测试 81 项通过。
 - 补强恢复演练覆盖 V16：`dev/check-backup-restore.py` 与 `dev/check-pitr.py` 新增 IDP 事件行（`event_id`、`source_sequence`、`event_fingerprint`）、唯一索引 `platform_subject_access_idp_event`、有效决定索引 `platform_subject_access_effective` 与 3 条事件约束的恢复前后核对。重跑通过：逻辑归档 223913 字节，PITR 基础备份 50356 KiB（0.36 秒）、提升 0.69 秒、WAL 推进至 `000000010000000000000007`（8 个文件，114696 KiB），恢复点前 V15 撤权与 V16 事件元数据保留、恢复点后写入排除。
 - 隔离演练仍仅代表本地 2 CPU 合成环境，恢复点后的身份决定对账尚未在目标环境验证；本地 Cosign 使用一次性密钥且透明日志与时间戳阈值为零。上述结果不替代 P1 至 P8 目标环境实测、正式签名或发布授权。
-- 结论与下一步：RC2 工程候选内部联调 **GO**，正式生产发布 **NO-GO**，`productionReleaseAuthorized: false`。P1 至 P8 均无目标环境实测报告与具名负责人结论：目标 IdP、授权语料与真实账单、目标容量长稳、目标 Prometheus 与值班渠道、异地存储与 KMS/HSM、目标内核与恶意样本、目标部署清单与秘密管理、正式签名信任根与残留风险书面接受均待外部输入；`codex/v0.3-rc2-release-gate` 的统一门禁仅完成示例夹具自测。后续按 [RC2 统一候选报告](production-readiness/rc2-candidate.md) 的放行条件取得输入、执行目标实测并冻结最终提交重跑全量验证。未修改 `main`（保持 `7a07d78`）、未创建标签、未发布；未读取或写入真实凭据。
+- 结论与下一步（按开源通用平台定位）：RC2 平台侧开源发布候选 **GO**；目标 IdP、授权语料与真实账单、目标容量长稳、目标监控值班、异地存储/KMS、目标内核与部署配置等 P1 至 P8 环境项转为部署方自验责任，不阻断开源平台候选发布，平台不将其标记为已完成的生产证据。正式发布动作（合并 `main`、`v0.3.0` 标签、推送镜像/Release）待用户明确授权，`productionReleaseAuthorized: false`。后续由维护者在授权后冻结最终提交、复跑全量验证并执行开源签名与发布流程；部署方按 [RC2 开源发布候选与部署自验说明](production-readiness/rc2-candidate.md) 与 `target-verification.md` 在自身环境验收。未修改 `main`（保持 `7a07d78`）、未创建标签、未发布；未读取或写入真实凭据。
 
 ## 2026-12-22 RC2 IdP 撤权同步
 
