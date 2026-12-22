@@ -6,6 +6,7 @@
   "branch": "codex/v0.3-candidate",
   "baseMainCommit": "7a07d78d9867adc56189fed0e76a6a8e49823225",
   "testedCodeCommit": "6ad0dda2cbac7818660fb604e23c6e4ca0552e02",
+  "firstEvidenceCommit": "84b2f7aa4ab8a3e9c8337bdbd8ebcc8895d47a24",
   "environment": {
     "hostJdk": "25.0.2",
     "python": "3.15.0",
@@ -42,6 +43,23 @@
     }
   },
   "automatedVerification": {
+    "remoteCi": {
+      "repository": "HH112-ux/AI-Capability-Platform",
+      "workflow": "CI",
+      "runId": 50957404730,
+      "headSha": "84b2f7aa4ab8a3e9c8337bdbd8ebcc8895d47a24",
+      "result": "PASS",
+      "duration": "1m29s",
+      "url": "https://github.com/HH112-ux/AI-Capability-Platform/actions/runs/50957404730",
+      "checks": [
+        "Run full verification",
+        "Check license inventory and SBOM"
+      ],
+      "nonBlockingAnnotations": [
+        "actions/checkout@v4 and actions/setup-java@v4 run under forced Node.js 24 with Node.js 20 deprecation warning",
+        "setup-java v4 deprecation notice"
+      ]
+    },
     "mavenCleanVerify": {
       "command": "JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-25.jdk/Contents/Home TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock ./mvnw -B -ntp clean verify",
       "tests": 145,

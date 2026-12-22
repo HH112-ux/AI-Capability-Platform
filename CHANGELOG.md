@@ -46,3 +46,4 @@
 - 开发分支按风险执行专项回归。v0.2 发布候选在 `0f3f319` 完成 78 项测试全量验证，交付提交 `a4b9db0` 已合入 `main`。v0.3 各功能分支完成后，统一候选 `codex/v0.3-candidate` 在被测提交 `6ad0dda2cbac7818660fb604e23c6e4ca0552e02` 上通过 145 项 `clean verify`，零失败、零错误、零跳过，Python 契约测试 20 项通过。
 - 统一候选镜像 `ai-capability-platform:0.3.0-rc1-6ad0dda` 的本地镜像 ID 为 `sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809`。统一镜像完成解析隔离、seccomp/AppArmor、真实 clamd 1.5.5/28218 与 EICAR、SIGTERM 排空、逻辑备份恢复、加密定时备份、WAL/PITR、pgvector、60 秒负载与故障注入、25 条告警规则和隔离 Alertmanager 路由复验。
 - 统一候选供应链证据重新绑定至 `6ad0dda`。Maven 清单覆盖 190 个组件，镜像 SBOM 覆盖 247 个组件且 0 个未知许可证。新鲜漏洞扫描为 0 CRITICAL、0 HIGH、43 MEDIUM、5 LOW，门禁通过。回环注册表摘要推送、Cosign v3.1.7 正反向验签与 OCI subject 校验通过，正式注册表、生产签名信任根、残留风险接受与发布授权仍待完成。完整矩阵见[RC1 统一候选报告](docs/production-readiness/rc1-candidate.md)。
+- 证据提交 `84b2f7a` 推送后，GitHub Actions `CI` 在远端完成全量 `clean verify` 与许可证/SBOM 一致性检查并通过。远端仅保留 actions Node.js 24 迁移与 `setup-java v4` 弃用提示，不影响本次验收。

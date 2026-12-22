@@ -17,6 +17,7 @@
 | 镜像内应用 JAR SHA-256 | `0d79dff810d898b813b3afd5a63933347c8f7c08bd5ead5c4eb8eba2835e07e5` |
 | 架构与系统 | Linux `arm64`，Ubuntu 24.04，Eclipse Temurin JRE 25 |
 | 数据库版本 | PostgreSQL 18.6，Flyway V1 至 V15 |
+| 远端 CI | GitHub Actions `CI` run `50957404730` 在证据提交 `84b2f7a` 上通过，耗时 1 分 29 秒，包含全量 `clean verify` 与许可证/SBOM 一致性检查 |
 | 统一机器可读摘要 | [verification-summary.json](evidence/rc1/verification-summary.json) |
 | 演练摘要 | [drills.md](evidence/rc1/drills.md) |
 
@@ -34,6 +35,7 @@
 | 停机演练租约配置绑定 | 修正为标准 `PLATFORM_RUNTIME_LEASE_DURATION` 与 `PLATFORM_RUNTIME_LEASE_RENEW_INTERVAL`，真实 SIGTERM 演练确认 Worker 采用 6 秒短租约并持续续期 | 已关闭 |
 
 在 `6ad0dda` 上执行 `./mvnw -B -ntp clean verify`，共 145 项测试通过，0 失败、0 错误、0 跳过。Python 契约测试 20 项通过。全量测试包含 V1 至 V15 迁移、权限隔离、撤权与恢复、模型重试与计费、生产配置失败保护、Worker 心跳与聚合指标、文件扫描、解析隔离、备份与 PITR 等路径。
+证据提交 `84b2f7a` 推送后，GitHub Actions `CI` 在远端 Ubuntu 环境完成全量 `clean verify` 与许可证/SBOM 检查并通过。远端运行存在两项非阻塞工具链维护提示，`actions/checkout@v4` 与 `actions/setup-java@v4` 正在 Node.js 24 强制运行并提示 Node.js 20 弃用，`setup-java v4` 另有弃用提示，不影响本次验收结果。
 
 ## 第二阶段：容量、稳定性与告警
 
