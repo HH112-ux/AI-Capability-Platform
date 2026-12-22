@@ -7,7 +7,7 @@
     "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.3.0?type=jar",
     "license": "MIT"
   },
-  "snapshotTimestamp": "2026-12-21T06:26:23Z",
+  "snapshotTimestamp": "2026-12-22T05:52:31Z",
   "generator": {
     "sbom": "org.cyclonedx:cyclonedx-maven-plugin:2.9.3",
     "dependencyTree": "org.apache.maven.plugins:maven-dependency-plugin:3.11.0",
@@ -2826,11 +2826,11 @@
       ]
     },
     {
-      "coordinate": "org.apache.pdfbox:fontbox:3.0.7",
+      "coordinate": "org.apache.pdfbox:fontbox:3.0.8",
       "group": "org.apache.pdfbox",
       "artifact": "fontbox",
-      "version": "3.0.7",
-      "purl": "pkg:maven/org.apache.pdfbox/fontbox@3.0.7?type=jar",
+      "version": "3.0.8",
+      "purl": "pkg:maven/org.apache.pdfbox/fontbox@3.0.8?type=jar",
       "maven": {
         "direct": false,
         "scopes": [
@@ -2858,7 +2858,7 @@
         },
         {
           "type": "vcs",
-          "url": "https://svn.apache.org/viewvc/pdfbox/tags/3.0.7/fontbox"
+          "url": "https://svn.apache.org/viewvc/pdfbox/tags/3.0.8/fontbox"
         },
         {
           "type": "website",
@@ -2867,11 +2867,11 @@
       ]
     },
     {
-      "coordinate": "org.apache.pdfbox:pdfbox-io:3.0.7",
+      "coordinate": "org.apache.pdfbox:pdfbox-io:3.0.8",
       "group": "org.apache.pdfbox",
       "artifact": "pdfbox-io",
-      "version": "3.0.7",
-      "purl": "pkg:maven/org.apache.pdfbox/pdfbox-io@3.0.7?type=jar",
+      "version": "3.0.8",
+      "purl": "pkg:maven/org.apache.pdfbox/pdfbox-io@3.0.8?type=jar",
       "maven": {
         "direct": false,
         "scopes": [
@@ -2899,7 +2899,7 @@
         },
         {
           "type": "vcs",
-          "url": "https://svn.apache.org/viewvc/pdfbox/tags/3.0.7/io"
+          "url": "https://svn.apache.org/viewvc/pdfbox/tags/3.0.8/io"
         },
         {
           "type": "website",
@@ -2908,11 +2908,11 @@
       ]
     },
     {
-      "coordinate": "org.apache.pdfbox:pdfbox:3.0.7",
+      "coordinate": "org.apache.pdfbox:pdfbox:3.0.8",
       "group": "org.apache.pdfbox",
       "artifact": "pdfbox",
-      "version": "3.0.7",
-      "purl": "pkg:maven/org.apache.pdfbox/pdfbox@3.0.7?type=jar",
+      "version": "3.0.8",
+      "purl": "pkg:maven/org.apache.pdfbox/pdfbox@3.0.8?type=jar",
       "maven": {
         "direct": true,
         "scopes": [
@@ -2940,7 +2940,7 @@
         },
         {
           "type": "vcs",
-          "url": "https://svn.apache.org/viewvc/pdfbox/tags/3.0.7/pdfbox"
+          "url": "https://svn.apache.org/viewvc/pdfbox/tags/3.0.8/pdfbox"
         },
         {
           "type": "website",
