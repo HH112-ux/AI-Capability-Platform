@@ -99,7 +99,7 @@
         "value": "enabled"
       }
     ],
-    "timestamp": "2026-12-22T05:52:31Z"
+    "timestamp": "2026-12-22T05:54:56Z"
   },
   "components": [
     {
@@ -2420,45 +2420,45 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:maven/commons-io/commons-io@2.21.0?type=jar",
+      "bom-ref": "pkg:maven/commons-io/commons-io@2.22.0?type=jar",
       "publisher": "The Apache Software Foundation",
       "group": "commons-io",
       "name": "commons-io",
-      "version": "2.21.0",
+      "version": "2.22.0",
       "description": "The Apache Commons IO library contains utility classes, stream implementations, file filters, file comparators, endian transformation classes, and much more.",
       "scope": "required",
       "hashes": [
         {
           "alg": "MD5",
-          "content": "bc7e020873f086ede85f97bd9f013215"
+          "content": "f91d54bd47c42456b4a5ae62eed85565"
         },
         {
           "alg": "SHA-1",
-          "content": "52a6f68fe5afe335cde95461dd5c3412f04996f7"
+          "content": "5b1e18bc0ad651ed878029d83f88d9c8189fd51e"
         },
         {
           "alg": "SHA-256",
-          "content": "7d643a2afea8b058b762aa6fb90e5b256f6c729739f8b3784c3370ddc609e88d"
+          "content": "2b9a7b1f726fb86216dbd2c8321eabe0221dbd5b1be81c18e1cb53811b104758"
         },
         {
           "alg": "SHA-512",
-          "content": "7ac1aa4d834cd7cdecaee223a64c63d481810c73dfdb5109f402234a05cadf754e414cead99072f5140d4f7042ee084161935fb28129a631d908d989c5bbac5d"
+          "content": "fca0b4ae70e531bee74413e0b865981aa8b60a9390f789b63997203dae67be65362e95a0c35b9d4b072fbb0810114783415dd22b92fb42e5594b10992f632bc5"
         },
         {
           "alg": "SHA-384",
-          "content": "97c07e5c4f62484c98b6777f63ab032ee09eeb1c9ddae8332890126df9c665afb9cd554db02495171738720d23c53732"
+          "content": "e1fbf3729c4d2d77b036d90234d9e2ed3fe0c2f5379d333a695c1cb0037f63d288c8b62de05022da0f612da65835fee0"
         },
         {
           "alg": "SHA3-384",
-          "content": "e3e44c9f4a5f4075fb62a438a84015fe2abf878e9793835a7816dc3c35141bb79fe96dfdc6bb5aef96b7c5bbbcf453c1"
+          "content": "02acc6e7f614d8684e7104a52123573152a2e1b651bc6a5be12d4b58861c757d6c56f51105bb97c92309d126059232ea"
         },
         {
           "alg": "SHA3-256",
-          "content": "1f8f4ce25b7169452dabb10ce843b3246378ea55c1971acd2300e417747b3a68"
+          "content": "134157813629f4d9b97044602e1fa2f61c14c3be1f641490b3e06ac941ff3315"
         },
         {
           "alg": "SHA3-512",
-          "content": "175630adf10305aeb31d737f833021a25582ffe2ef66fda6e7f694598af9c68cebbd205ade469eca4faaf6b9d349244289e62179d9cf48d93427090e2c008cf8"
+          "content": "47832f3b7abe375f3b0ed169996d9776b2a0007b073ab3f06438dce67be9bda45e8aac84737cc639ada4424b13c7614d8c9fcb23779868f7421414777cc0946a"
         }
       ],
       "licenses": [
@@ -2469,7 +2469,7 @@
           }
         }
       ],
-      "purl": "pkg:maven/commons-io/commons-io@2.21.0?type=jar",
+      "purl": "pkg:maven/commons-io/commons-io@2.22.0?type=jar",
       "externalReferences": [
         {
           "type": "website",
@@ -2493,7 +2493,7 @@
         },
         {
           "type": "vcs",
-          "url": "https://gitbox.apache.org/repos/asf?p=commons-io.git"
+          "url": "https://gitbox.apache.org/repos/asf?p=commons-io.git/commons-io"
         }
       ],
       "properties": [
@@ -5267,45 +5267,45 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:maven/org.apache.commons/commons-collections4@4.5.0?type=jar",
+      "bom-ref": "pkg:maven/org.apache.commons/commons-collections4@4.6.0?type=jar",
       "publisher": "The Apache Software Foundation",
       "group": "org.apache.commons",
       "name": "commons-collections4",
-      "version": "4.5.0",
+      "version": "4.6.0",
       "description": "The Apache Commons Collections package contains types that extend and augment the Java Collections Framework.",
       "scope": "required",
       "hashes": [
         {
           "alg": "MD5",
-          "content": "d564105594035b363b193d8ce3c18b98"
+          "content": "a5eb5df0e00b5bd4141ae277a4a79335"
         },
         {
           "alg": "SHA-1",
-          "content": "e5cf89f0c6e132fc970bd9a465fdcb8dbe94f75a"
+          "content": "e3f46a0753e01b8397363ba0edbfb6ec38dedf0a"
         },
         {
           "alg": "SHA-256",
-          "content": "00f93263c267be201b8ae521b44a7137271b16688435340bf629db1bac0a5845"
+          "content": "4e0d0896bac5356cead277bac0283f09813e14417e3e84e0c86b573b54d218a3"
         },
         {
           "alg": "SHA-512",
-          "content": "ee43c513ac9dcbd7dd23b5cbb4ea5f65a2e10cdfbb403d080b87e778b3b45062315522297c41eca514a9a946228ad7650f0a572d5b78effb8260dd8084131988"
+          "content": "76fc3fe1e6926d25f73493595bca77441cf725843c394ed0783c117c4cb9d6d843ca48c60ca1298fcc70c3f0561ea8c2a190749b75ed6b56b286c33f7b2e68a2"
         },
         {
           "alg": "SHA-384",
-          "content": "73db8eb3e79569b3fa62aefdce413e6ea250b9853953cb75b9d5ce0f2f35b59b6e86ef708326a608ff20d95bdade8522"
+          "content": "86410414852843ecc833d5c9621465934275a07de2d655531915db6fda60324570f93e693d805bd9253b91455dc4559b"
         },
         {
           "alg": "SHA3-384",
-          "content": "7a9c035fa846cdcebd4331eb86ed31a67595518299a8bee54597c1eb663aee63214553a561a510b929035266c2a4800b"
+          "content": "73567085cbd5b9358bbfd945ea53496a83db008d6591dcf62afa9b958b2c6f49d3df65910ec034566f6ac9f85203e708"
         },
         {
           "alg": "SHA3-256",
-          "content": "614c41bfd8f9c6c1c1e5667c5be45587c3021b780937ad62f54d17051f425086"
+          "content": "06b33d314b2939264a6d315af71c916e00f17bde6412c533cccb7ccf6e5cb94e"
         },
         {
           "alg": "SHA3-512",
-          "content": "3cfd12ec2d03ed29b682123cedae422a4c6dc459034a7e0ab5f00ccd422cb9a2ec423a08b953119c426569b888157a6d80aa0e0c63debea50c5c54c481e2eff5"
+          "content": "8b3d996784c2978bfc9e5b61340ca0505817514abe54676b22ebd7e36b191ff96ec6978108b8757395fc5d348d36bec45ad24f2e6a9d35ad725299b606dbe24e"
         }
       ],
       "licenses": [
@@ -5316,7 +5316,7 @@
           }
         }
       ],
-      "purl": "pkg:maven/org.apache.commons/commons-collections4@4.5.0?type=jar",
+      "purl": "pkg:maven/org.apache.commons/commons-collections4@4.6.0?type=jar",
       "externalReferences": [
         {
           "type": "website",
@@ -5324,7 +5324,7 @@
         },
         {
           "type": "build-system",
-          "url": "https://github.com/apache/commons-parent/actions"
+          "url": "https://github.com/apache/commons-collections/actions"
         },
         {
           "type": "distribution-intake",
@@ -6048,45 +6048,45 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:maven/org.apache.poi/poi@5.5.1?type=jar",
+      "bom-ref": "pkg:maven/org.apache.poi/poi@6.0.1?type=jar",
       "publisher": "Apache Software Foundation",
       "group": "org.apache.poi",
       "name": "poi",
-      "version": "5.5.1",
+      "version": "6.0.1",
       "description": "Apache POI - Java API To Access Microsoft Format Files",
       "scope": "required",
       "hashes": [
         {
           "alg": "MD5",
-          "content": "fdac1ddef941df501e3bc138c6eb2fea"
+          "content": "f3797f4a191aad8f35b7215917391331"
         },
         {
           "alg": "SHA-1",
-          "content": "613d253b6f5f0849dd68fed043a7fb4b005e63a0"
+          "content": "a3ea1be8541c1ed1426d57e996cd3086ae417267"
         },
         {
           "alg": "SHA-256",
-          "content": "6c52e876ca75775a11b56e4b36a7541f682827f56406725fcd87560b792ee3d8"
+          "content": "fbe7a04ba7e060b12422ac23186ca004f99055d9fcfb3a895be42c887a4fa54d"
         },
         {
           "alg": "SHA-512",
-          "content": "d16215002fa5de484feea8772bd9e2d282b735cc73604c74250e85d86c9f04bd843944e2000bae6d3391c4eca5cf13c8550c17fc172ff9a0a5eb903adf19254a"
+          "content": "d1b691dd38dddee47e06b024448583a23101d25bdc4bd83121deef51d27bf62af3a3ba1a0d967e490d85cf68c37e33ac7a19b87c68297c6ab24254096c8618b7"
         },
         {
           "alg": "SHA-384",
-          "content": "878db371bbdb02f4e705fd359ee9154534b051369df872fdf7d7577ad897e37e4c0bdfb493d51030138dcaec954fada1"
+          "content": "9465655086b91f042e2cc8aeaeba4f9d23492d3211a5b55684ddc51bc88027f297dc3d63ac7a25fd59d919fe96d534cb"
         },
         {
           "alg": "SHA3-384",
-          "content": "3c2d069e2136d0b367a41e73bf498bfd1f986394dc0f783fbbde77c35bd1ed4f1dd74a515aa78e018091301cb5c401cd"
+          "content": "35be98e45b0339981c9c74aa88778bd49ccc9e8db88638fa5a0fcc25c151b98c5bb09725c24fef91abe04c7f5dbcb933"
         },
         {
           "alg": "SHA3-256",
-          "content": "6dde6574e39e347a730922c08e0da32d6ceaa74d5e7037bf10624b6ba0740a9d"
+          "content": "75f3329f01511b9baed74a95c7a9073cecfb76bb4a33410a9e1ab14f8ad3f691"
         },
         {
           "alg": "SHA3-512",
-          "content": "9829667dec8228af72000b7bb6364be0c0a1db9c874d4e98caecf8e6fde62d4bffc6cbe8c4f1b1eb298629bf6828339cbff5f3152f58da20f3d8fdb6ecfe2e02"
+          "content": "c500183ed9d5e5032f2ff3fbdbb1cd3f1bd9dd6285918f77a7eacc6f0d56a223f21df3652616090e13d16c6e835c86c17244853fc257245486b1aa8209f9abf7"
         }
       ],
       "licenses": [
@@ -6097,7 +6097,7 @@
           }
         }
       ],
-      "purl": "pkg:maven/org.apache.poi/poi@5.5.1?type=jar",
+      "purl": "pkg:maven/org.apache.poi/poi@6.0.1?type=jar",
       "externalReferences": [
         {
           "type": "website",
@@ -6121,45 +6121,45 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:maven/org.apache.poi/poi-scratchpad@5.5.1?type=jar",
+      "bom-ref": "pkg:maven/org.apache.poi/poi-scratchpad@6.0.1?type=jar",
       "publisher": "Apache Software Foundation",
       "group": "org.apache.poi",
       "name": "poi-scratchpad",
-      "version": "5.5.1",
+      "version": "6.0.1",
       "description": "Apache POI - Java API To Access Microsoft Format Files (Scratchpad)",
       "scope": "required",
       "hashes": [
         {
           "alg": "MD5",
-          "content": "7b03a18dccbe38f32a429cbb5cf4c00e"
+          "content": "6fc700bc767ff94aba7183e6f64c1764"
         },
         {
           "alg": "SHA-1",
-          "content": "3b5d92ccc2ddb9e17946b22b0ea504c5a33126b5"
+          "content": "b8b97c31aecacdba7eb41fba5f85a4dd2098c2d9"
         },
         {
           "alg": "SHA-256",
-          "content": "24c3f407eff517432d5cfd5628b6b8a091f94c1dbb7481384599b5a0fbeedeb9"
+          "content": "6a534d1c71c5d1f3ecb3403816c109f3e7cdd0cba3d190e369bcba11a4f9014a"
         },
         {
           "alg": "SHA-512",
-          "content": "06ed6be184b813d6b3bc52ad64283c393b2ea91cb81b6737f38db64c18e4c9063b77c9bdbe6c185266907f3c0d437a9d8737dfb8e8a3f01be05e3c6eb3208dcd"
+          "content": "3282dd8aae0c7f829628e5cf58e8d492e7f94e3f0085c1d31c98e49f97c9d74cc1b68e16aa61dd058ed2f3b009753b8898566ff462330576d32bf2c9805b3afa"
         },
         {
           "alg": "SHA-384",
-          "content": "199cc7950c17dd99725bf50155e0d4cb3818f19a159fecb09686e9de0f7dc9dbeb99e712659856f221b7ff58ac9a2c6e"
+          "content": "58a61659ace9bb9ad16ab41c2a6edb9d0fdbdfbd408b8e452f5e55b381846e68b084402fd20d3e2fe1f40df943b833c4"
         },
         {
           "alg": "SHA3-384",
-          "content": "2e34541c18a6c68f80abd2e509c176686ecc726b1f5910e5b049e75e61e9a2c95197fdde340b9130eadc838ce1c5cb2d"
+          "content": "2d65368161a202c44c909ed0b7e84a08363ac1df48d7d5505d3e0cb523835ea3e19d5f2211e2a3148da7c5657b813c51"
         },
         {
           "alg": "SHA3-256",
-          "content": "743810fe327419ed04d3a6e5b0320cc16dbe7eab1208921ce60acfee8e506fd1"
+          "content": "40e2d01c385d1e20259d611107122ad5ab888c6d4660a42ae3483b14a38bbaa8"
         },
         {
           "alg": "SHA3-512",
-          "content": "b754bde831780f8b13f11e4af76bb4509327374b87400e73e987f086b1940f2c400ed2d4a055bfa6a41b7e786728a7e7aa15beb68a10461cb0fce7616c4ec494"
+          "content": "93183476ebbed2a207e6522993845a25ad37b5e73c37b1fd9c5326afd4d16c73eec55cca12ea1647875903704488344f140066d967cedcccece079882f17c8d4"
         }
       ],
       "licenses": [
@@ -6170,7 +6170,7 @@
           }
         }
       ],
-      "purl": "pkg:maven/org.apache.poi/poi-scratchpad@5.5.1?type=jar",
+      "purl": "pkg:maven/org.apache.poi/poi-scratchpad@6.0.1?type=jar",
       "externalReferences": [
         {
           "type": "website",
@@ -14797,7 +14797,7 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:maven/commons-io/commons-io@2.21.0?type=jar",
+      "ref": "pkg:maven/commons-io/commons-io@2.22.0?type=jar",
       "dependsOn": []
     },
     {
@@ -14811,7 +14811,7 @@
         "pkg:maven/com.tngtech.archunit/archunit@1.5.1?type=jar",
         "pkg:maven/io.micrometer/micrometer-registry-prometheus@1.18.1?type=jar",
         "pkg:maven/org.apache.pdfbox/pdfbox@3.0.8?type=jar",
-        "pkg:maven/org.apache.poi/poi-scratchpad@5.5.1?type=jar",
+        "pkg:maven/org.apache.poi/poi-scratchpad@6.0.1?type=jar",
         "pkg:maven/org.flywaydb/flyway-database-postgresql@12.11.0?type=jar",
         "pkg:maven/org.postgresql/postgresql@42.7.15?type=jar",
         "pkg:maven/org.springframework.ai/spring-ai-openai@2.1.1?type=jar",
@@ -15041,14 +15041,14 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:maven/org.apache.commons/commons-collections4@4.5.0?type=jar",
+      "ref": "pkg:maven/org.apache.commons/commons-collections4@4.6.0?type=jar",
       "dependsOn": []
     },
     {
       "ref": "pkg:maven/org.apache.commons/commons-compress@1.28.0?type=jar",
       "dependsOn": [
         "pkg:maven/commons-codec/commons-codec@1.22.1?type=jar",
-        "pkg:maven/commons-io/commons-io@2.21.0?type=jar",
+        "pkg:maven/commons-io/commons-io@2.22.0?type=jar",
         "pkg:maven/org.apache.commons/commons-lang3@3.21.0?type=jar"
       ]
     },
@@ -15093,22 +15093,22 @@
       ]
     },
     {
-      "ref": "pkg:maven/org.apache.poi/poi-scratchpad@5.5.1?type=jar",
+      "ref": "pkg:maven/org.apache.poi/poi-scratchpad@6.0.1?type=jar",
       "dependsOn": [
         "pkg:maven/commons-codec/commons-codec@1.22.1?type=jar",
-        "pkg:maven/commons-io/commons-io@2.21.0?type=jar",
+        "pkg:maven/commons-io/commons-io@2.22.0?type=jar",
         "pkg:maven/org.apache.commons/commons-math3@3.6.1?type=jar",
         "pkg:maven/org.apache.logging.log4j/log4j-api@2.26.1?type=jar",
-        "pkg:maven/org.apache.poi/poi@5.5.1?type=jar"
+        "pkg:maven/org.apache.poi/poi@6.0.1?type=jar"
       ]
     },
     {
-      "ref": "pkg:maven/org.apache.poi/poi@5.5.1?type=jar",
+      "ref": "pkg:maven/org.apache.poi/poi@6.0.1?type=jar",
       "dependsOn": [
         "pkg:maven/com.zaxxer/SparseBitSet@1.3?type=jar",
         "pkg:maven/commons-codec/commons-codec@1.22.1?type=jar",
-        "pkg:maven/commons-io/commons-io@2.21.0?type=jar",
-        "pkg:maven/org.apache.commons/commons-collections4@4.5.0?type=jar",
+        "pkg:maven/commons-io/commons-io@2.22.0?type=jar",
+        "pkg:maven/org.apache.commons/commons-collections4@4.6.0?type=jar",
         "pkg:maven/org.apache.commons/commons-math3@3.6.1?type=jar",
         "pkg:maven/org.apache.logging.log4j/log4j-api@2.26.1?type=jar"
       ]
