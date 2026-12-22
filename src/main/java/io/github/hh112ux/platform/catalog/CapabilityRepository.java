@@ -1,5 +1,6 @@
 package io.github.hh112ux.platform.catalog;
 
+import io.github.hh112ux.platform.kernel.ExecutorRegistry;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -21,10 +22,10 @@ public class CapabilityRepository {
 
     private static final RowMapper<CapabilityRelease> RELEASE_MAPPER = (row, index) -> new CapabilityRelease(
             row.getString("capability_id"), row.getInt("version"), row.getString("name"),
-            CapabilityKind.valueOf(row.getString("kind")), row.getString("input_schema"),
+            row.getString("kind"), row.getString("input_schema"),
             row.getString("output_schema"), row.getString("execution_plan"),
             row.getString("content_hash"), row.getString("release_description"),
-            row.getObject("released_at", OffsetDateTime.class).toInstant());
+            row.getObject("released_at", OffsetDateTime.class).toInstant(), row.getInt("contract_version"));
     private static final RowMapper<ApplicationCapability> BINDING_MAPPER = (row, index) ->
             new ApplicationCapability(row.getString("application_id"), row.getString("capability_id"),
                     row.getInt("version"), row.getLong("binding_revision"), row.getString("status"),
@@ -35,11 +36,13 @@ public class CapabilityRepository {
                     row.getInt("timeout_seconds"), row.getInt("revision"),
                     row.getObject("activated_at", OffsetDateTime.class).toInstant(), row.getString("activated_by"));
 
+    private final ExecutorRegistry registry;
     private final JdbcClient jdbc;
     private final ObjectMapper objectMapper;
     private final TenantScope tenantScope;
 
-    public CapabilityRepository(JdbcClient jdbc, ObjectMapper objectMapper, TenantScope tenantScope) {
+    public CapabilityRepository(JdbcClient jdbc, ObjectMapper objectMapper, TenantScope tenantScope, ExecutorRegistry registry) {
+        this.registry = registry;
         this.jdbc = jdbc;
         this.objectMapper = objectMapper;
         this.tenantScope = tenantScope;
@@ -117,40 +120,17 @@ public class CapabilityRepository {
     }
 
     @Transactional
-    public CapabilityRelease publish(String tenantId, String actor, CapabilityKind kind,
+    public CapabilityRelease publish(String tenantId, String actor, String kind,
                                      String inputSchema, String outputSchema,
                                      Map<String, Object> executionPlan, String description) {
-        String name = kind == CapabilityKind.TEXT_GENERATION ? "Text generation" : "Structured extraction";
-        String id = kind == CapabilityKind.TEXT_GENERATION ? "text-generation" : "structured-extraction";
+        var definition = registry.compile(kind, inputSchema, outputSchema, executionPlan);
+        String name = definition.name();
+        String id = definition.id();
         jdbc.sql("select pg_advisory_xact_lock(hashtextextended(:lockKey, 0))")
                 .param("lockKey", tenantId + "\u001f" + id).query().singleRow();
-        String errors;
-        try {
-            tools.jackson.databind.ObjectMapper jackson3 = tools.jackson.databind.json.JsonMapper.builder().build();
-            var inputNode = jackson3.readTree(inputSchema);
-            var outputNode = jackson3.readTree(outputSchema);
-            String inputDialect = inputNode.has("$schema") ? inputNode.get("$schema").asString("") : "";
-            String outputDialect = outputNode.has("$schema") ? outputNode.get("$schema").asString("") : "";
-            errors = inputDialect.endsWith("2020-12/schema") && outputDialect.endsWith("2020-12/schema")
-                    ? "" : "unsupported dialect";
-        } catch (Exception exception) {
-            throw ApiException.badRequest("INVALID_SCHEMA", "A capability schema must be valid JSON.");
-        }
-        var schemaRegistry = com.networknt.schema.SchemaRegistry.withDefaultDialect(
-                com.networknt.schema.SpecificationVersion.DRAFT_2020_12);
-        try {
-            schemaRegistry.getSchema(inputSchema);
-            schemaRegistry.getSchema(outputSchema);
-        } catch (Exception exception) {
-            throw ApiException.badRequest("INVALID_SCHEMA", "The input or output schema is invalid: " + exception.getMessage());
-        }
-        if (!errors.isEmpty()) {
-            throw ApiException.badRequest("INVALID_SCHEMA", "Published capability schemas must use JSON Schema 2020-12.");
-        }
-
-        String plan = serialize(executionPlan);
+        String plan = serialize(definition.plan());
         String contract = serialize(Map.of("capabilityId", id, "name", name, "kind", kind,
-                "inputSchema", inputSchema, "outputSchema", outputSchema, "executionPlan", executionPlan));
+                "inputSchema", inputSchema, "outputSchema", outputSchema, "executionPlan", definition.plan()));
         String contentHash = sha256(contract);
         try {
             int version = jdbc.sql("select coalesce(max(version), 0) + 1 from capability_releases " +
@@ -161,7 +141,7 @@ public class CapabilityRepository {
                             "values (:tenantId, :capabilityId, :version, :name, :kind, cast(:inputSchema as jsonb), " +
                             "cast(:outputSchema as jsonb), cast(:executionPlan as jsonb), :contentHash, :description, :actor)")
                     .param("tenantId", tenantId).param("capabilityId", id).param("version", version)
-                    .param("name", name).param("kind", kind.name()).param("inputSchema", inputSchema)
+                    .param("name", name).param("kind", kind).param("inputSchema", inputSchema)
                     .param("outputSchema", outputSchema).param("executionPlan", plan).param("contentHash", contentHash)
                     .param("description", description).param("actor", actor).update();
             return release(tenantId, id, version).orElseThrow();
@@ -194,6 +174,7 @@ public class CapabilityRepository {
         tenantScope.activateTenantWide(tenantId);
         CapabilityRelease release = release(tenantId, capabilityId, version).orElseThrow(() ->
                 ApiException.notFound("VERSION_NOT_FOUND", "The capability version is not published."));
+        registry.resolve(release);
         long revision = jdbc.sql("select coalesce(max(binding_revision), 0) + 1 " +
                         "from application_capability_bindings where tenant_id = :tenantId " +
                         "and application_id = :applicationId and capability_id = :capabilityId and version = :version")

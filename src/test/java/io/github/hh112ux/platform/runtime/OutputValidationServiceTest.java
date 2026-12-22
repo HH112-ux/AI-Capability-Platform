@@ -27,7 +27,7 @@ class OutputValidationServiceTest {
                 """,
                 "{}", "hash", "", Instant.now());
 
-        var result = service.validate(release, "A plain provider response with {braces}.", mapper.createObjectNode());
+        var result = service.generation(release, "A plain provider response with {braces}.");
 
         assertEquals("A plain provider response with {braces}.", result.output().path("text").asString());
     }
@@ -50,6 +50,6 @@ class OutputValidationServiceTest {
                 """;
 
         assertThrows(io.github.hh112ux.platform.common.ApiException.class,
-                () -> service.validate(release, output, input));
+                () -> service.extraction(release, output, input));
     }
 }

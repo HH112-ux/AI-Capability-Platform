@@ -1,0 +1,39 @@
+package io.github.hh112ux.platform.kernel;
+
+import java.time.Instant;
+import java.util.function.Consumer;
+
+import io.github.hh112ux.platform.access.Caller;
+import io.github.hh112ux.platform.catalog.ApplicationCapability;
+import io.github.hh112ux.platform.catalog.CapabilityRelease;
+import tools.jackson.databind.JsonNode;
+
+public interface CapabilityExecutor {
+    CapabilityContract contract();
+
+    default boolean supportsLegacy() { return false; }
+
+    default String prepareMessage() { return "Preparing published input"; }
+
+    default String dispatchMessage() { return "Executing published step"; }
+
+    default void validateSize(JsonNode input, int maximumCharacters) {}
+
+    default void validateInput(JsonNode input, int maximumCharacters) {}
+
+    default void authorizeRead(Caller caller, JsonNode input, JsonNode output) {
+        contract().authorize(caller);
+    }
+
+    record Context(Caller caller, CapabilityRelease release, ApplicationCapability binding,
+                   JsonNode input, Instant deadline,
+                   Consumer<Boolean> beforeDispatch, Consumer<UsageReceipt> receipt) {}
+
+    record Result(JsonNode output, JsonNode validation, String outcome) {}
+
+    Result execute(Context context);
+
+    default boolean matches(String expectedOutcome, JsonNode expectedOutput, Result actual) {
+        return expectedOutcome.equals(actual.outcome()) && expectedOutput.equals(actual.output());
+    }
+}

@@ -1,5 +1,11 @@
 # 工程进度与下一步
 
+## R1 通用能力内核（进行中）
+
+- R0 验证记录对应未提交工作区，已在本地 codex/r0-snapshot 固化为 575eacd。codex/r1-kernel 从该提交建立，main 和原集成分支不动。
+- 第三项验收使用已有抽取式知识问答。先迁移生成与提取，复用既有租约、计量与恢复，再接入问答并回归权限。首次复跑因 Ryuk 异常跳过集成测试，关闭 Ryuk 后使用隔离 PostgreSQL 18.6 重跑，575eacd 的 clean verify 通过 160 项，零跳过。
+- 存量迁移阶段工作区已通过 46 项针对性测试（KernelIntegrationTest、PlatformRuntimeIntegrationTests、ProviderRevocationIntegrationTest 和 OpenAPI），包含从 V18 写入历史结果、过期租约后升级至 V19，接管旧 Run 与执行两个新发布版本。下一步接入知识问答并全量复验。
+
 ## 2026-12-22 R0 最小开源范围收口（已验证，待提交与发布授权）
 
 - 范围与状态：当前分支 `codex/v0.4-integration`，基线提交 `dea48c0`。按已确认的 R0 边界保留同步上传默认 PostgreSQL 对象路径、数据库租约异步入库、解析器 SPI 和 OpenAPI 3.1；通知投递、保留期清理、对象生命周期、S3/本机文件存储、模型/嵌入/IdP 事件源 SPI、Helm/Kustomize、发行签名流水线与官方多架构镜像均不进入最小版本，完整延后资产保存在 `codex/v0.4-deferred-assets` 提交 `8cc2d1f`。当前全部改动仍在未提交工作区，未合并 `main`、未打标签、未发布。

@@ -15,5 +15,5 @@ public record RunSnapshot(UUID runId, String tenantId, String applicationId, Str
                           JsonNode output, JsonNode validation, Map<String, Object> usage, Map<String, Object> effects,
                           String outcome, String errorCode, String errorMessage, String progressMessage,
                           int progressPercent, long lastEventId, Instant createdAt, Instant completedAt,
-                          long reservation, String currency) {
+                          long reservation, String currency, Instant issuedAt, Instant expiresAt) {
 }

@@ -225,10 +225,10 @@ class RuntimeOperationalMetricsIntegrationTest {
                     insert into capability_releases
                         (tenant_id, capability_id, version, name, kind, status, input_schema,
                          output_schema, execution_plan, content_hash, release_description,
-                         published_by, released_at)
+                         published_by, released_at, contract_version)
                     select 'metrics-tenant', capability_id, version, name, kind, status, input_schema,
                            output_schema, execution_plan, content_hash, release_description,
-                           published_by, released_at
+                           published_by, released_at, contract_version
                       from capability_releases
                      where tenant_id = 'local-development-tenant'
                        and capability_id = 'text-generation' and version = 1

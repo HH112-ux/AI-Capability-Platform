@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import io.github.hh112ux.platform.catalog.CapabilityKind;
 import io.github.hh112ux.platform.catalog.CapabilityRelease;
 import io.github.hh112ux.platform.common.ApiException;
 import io.github.hh112ux.platform.common.SourceNumbers;
@@ -24,14 +23,24 @@ public class OutputValidationService {
         this.schemas = schemas;
     }
 
-    public ValidatedOutput validate(CapabilityRelease release, String modelText, JsonNode sourceInput) {
+    public ValidatedOutput generation(CapabilityRelease release, String modelText) {
+        requireText(modelText);
+        var details = mapper.createObjectNode().put("valid", true);
+        details.putArray("errors");
+        return checked(release, parseText(modelText), details, "COMPLETE", mapper.createArrayNode());
+    }
+
+    private void requireText(String modelText) {
         if (modelText == null || modelText.isBlank()) {
             throw new ApiException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
                     "OUTPUT_INVALID", "The model did not return an output value.");
         }
-        JsonNode output = parseOutput(release.kind(), modelText);
-        JsonNode evidence = release.kind() == CapabilityKind.STRUCTURED_EXTRACTION
-                ? validateExtractionEvidence(output, sourceInput) : mapper.createArrayNode();
+    }
+
+    public ValidatedOutput extraction(CapabilityRelease release, String modelText, JsonNode sourceInput) {
+        requireText(modelText);
+        JsonNode output = parseJson(modelText);
+        JsonNode evidence = validateExtractionEvidence(output, sourceInput);
         var errors = mapper.createArrayNode();
         boolean optionalEvidencePresent = true;
         for (JsonNode item : evidence) {
@@ -48,11 +57,15 @@ public class OutputValidationService {
                 : "INSUFFICIENT_EVIDENCE";
         var validationDetails = mapper.createObjectNode().put("valid", errors.isEmpty());
         validationDetails.set("errors", errors);
-        if (release.kind() == CapabilityKind.STRUCTURED_EXTRACTION) {
-            ((tools.jackson.databind.node.ObjectNode) output).set("validation", validationDetails.deepCopy());
-            validationDetails.set("fieldEvidence", evidence);
-            validationDetails.put("evidenceRequired", true);
-        }
+        ((tools.jackson.databind.node.ObjectNode) output).set("validation", validationDetails.deepCopy());
+        validationDetails.set("fieldEvidence", evidence);
+        validationDetails.put("evidenceRequired", true);
+        return checked(release, output, validationDetails, outcome, evidence);
+    }
+
+    private ValidatedOutput checked(CapabilityRelease release, JsonNode output,
+                                    tools.jackson.databind.node.ObjectNode validationDetails,
+                                    String outcome, JsonNode evidence) {
         validationDetails.put("schemaDialect", "2020-12");
         if (!schemas.validate(release.outputSchema(), output).valid()) {
             throw new ApiException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
@@ -61,24 +74,25 @@ public class OutputValidationService {
         return new ValidatedOutput(output, validationDetails, outcome, evidence);
     }
 
-    private JsonNode parseOutput(CapabilityKind kind, String text) {
-        if (kind == CapabilityKind.TEXT_GENERATION) {
-            String candidate = text.strip();
-            if (candidate.startsWith("```") && candidate.endsWith("```") && candidate.length() >= 6) {
-                candidate = candidate.substring(3, candidate.length() - 3).replaceFirst("^json\\s+", "").strip();
-            }
-            if (candidate.startsWith("{") && candidate.endsWith("}")) {
-                try {
-                    JsonNode envelope = mapper.readTree(candidate);
-                    if (envelope.has("text")) {
-                        return envelope;
-                    }
-                } catch (JacksonException ignored) {
-                    // Prose or code containing braces can still be a valid text response.
-                }
-            }
-            return mapper.createObjectNode().put("text", text);
+    private JsonNode parseText(String text) {
+        String candidate = text.strip();
+        if (candidate.startsWith("```") && candidate.endsWith("```") && candidate.length() >= 6) {
+            candidate = candidate.substring(3, candidate.length() - 3).replaceFirst("^json\\s+", "").strip();
         }
+        if (candidate.startsWith("{") && candidate.endsWith("}")) {
+            try {
+                JsonNode envelope = mapper.readTree(candidate);
+                if (envelope.has("text")) {
+                    return envelope;
+                }
+            } catch (JacksonException ignored) {
+                // Prose or code containing braces can still be a valid text response.
+            }
+        }
+        return mapper.createObjectNode().put("text", text);
+    }
+
+    private JsonNode parseJson(String text) {
         try {
             return mapper.readTree(text);
         } catch (JacksonException exception) {

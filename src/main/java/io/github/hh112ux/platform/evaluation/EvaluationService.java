@@ -11,19 +11,15 @@ import io.github.hh112ux.platform.access.ApplicationAccess;
 import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.access.SubjectAccessService;
 import io.github.hh112ux.platform.access.TenantScope;
-import io.github.hh112ux.platform.catalog.ApplicationCapability;
-import io.github.hh112ux.platform.catalog.CapabilityKind;
 import io.github.hh112ux.platform.catalog.CapabilityRelease;
 import io.github.hh112ux.platform.catalog.CapabilityRepository;
 import io.github.hh112ux.platform.common.ApiException;
-import io.github.hh112ux.platform.inference.ModelGateway;
-import io.github.hh112ux.platform.runtime.OutputValidationService;
 import io.github.hh112ux.platform.runtime.JsonSchemaService;
 import io.github.hh112ux.platform.runtime.RuntimeProperties;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
+import io.github.hh112ux.platform.kernel.CapabilityExecutor;
+import io.github.hh112ux.platform.kernel.ExecutorRegistry;
 
 @Service
 public class EvaluationService {
@@ -32,16 +28,14 @@ public class EvaluationService {
 
     private final EvaluationRepository repository;
     private final CapabilityRepository capabilities;
-    private final ModelGateway gateway;
-    private final OutputValidationService validation;
-    private final ObjectMapper mapper;
+    private final ExecutorRegistry registry;
     private final TenantScope tenantScope;
     private final RuntimeProperties runtime;
     private final TransactionTemplate transactions;
     private final JsonSchemaService schemas;
 
     public EvaluationService(EvaluationRepository repository, CapabilityRepository capabilities,
-                             ModelGateway gateway, OutputValidationService validation, ObjectMapper mapper,
+                             ExecutorRegistry registry,
                              TenantScope tenantScope, RuntimeProperties runtime, TransactionTemplate transactions,
                              JsonSchemaService schemas,
                          ApplicationAccess access, SubjectAccessService subjectAccess) {
@@ -49,9 +43,7 @@ public class EvaluationService {
         this.subjectAccess = subjectAccess;
         this.repository = repository;
         this.capabilities = capabilities;
-        this.gateway = gateway;
-        this.validation = validation;
-        this.mapper = mapper;
+        this.registry = registry;
         this.tenantScope = tenantScope;
         this.runtime = runtime;
         this.transactions = transactions;
@@ -83,10 +75,17 @@ public class EvaluationService {
                     .orElseThrow(() -> ApiException.notFound("EVALUATION_DATASET_NOT_FOUND", "The evaluation dataset is unavailable."));
             CapabilityRelease release = capabilities.release(caller.tenantId(), request.capabilityId(), request.version())
                     .orElseThrow(() -> ApiException.notFound("VERSION_NOT_FOUND", "The capability version is unavailable."));
+            var executor = registry.resolve(release);
+            executor.contract().authorize(caller);
             for (EvaluationRepository.EvaluationCase evaluationCase : dataset.cases()) {
+                executor.validateSize(evaluationCase.input(), runtime.maximumInputCharacters());
+                if (!executor.contract().outcomes().contains(evaluationCase.expectedOutcome())) {
+                    throw ApiException.badRequest("INVALID_EVALUATION", "The expected outcome is not published.");
+                }
                 if (!schemas.validate(release.inputSchema(), evaluationCase.input()).valid()) {
                     throw ApiException.badRequest("INVALID_EVALUATION", "An evaluation input does not match the published input schema.");
                 }
+                executor.validateInput(evaluationCase.input(), runtime.maximumInputCharacters());
                 if (!schemas.validate(release.outputSchema(), evaluationCase.expectedOutput()).valid()) {
                     throw ApiException.badRequest("INVALID_EVALUATION", "An expected output does not match the published output schema.");
                 }
@@ -103,8 +102,21 @@ public class EvaluationService {
 
     public List<EvaluationCaseResult> results(Caller caller, UUID evaluationRunId) {
         caller.require("platform.catalog.manage");
-        repository.requireRun(caller, evaluationRunId);
-        return repository.results(caller, evaluationRunId);
+        return transactions.execute(status -> {
+            tenantScope.activate(caller);
+            var run = repository.requireRun(caller, evaluationRunId);
+            var executor = registry.resolve(capabilities.release(caller.tenantId(), run.capabilityId(), run.version()).orElseThrow());
+            executor.contract().authorize(caller);
+            var results = repository.results(caller, evaluationRunId);
+            if (!executor.contract().scopes().isEmpty()) {
+                var cases = repository.dataset(caller, run.datasetKey(), run.datasetRevision()).orElseThrow().cases();
+                for (var result : results) {
+                    var sample = cases.stream().filter(c -> c.caseId().equals(result.caseId())).findFirst().orElseThrow();
+                    executor.authorizeRead(caller, sample.input(), result.output());
+                }
+            }
+            return results;
+        });
     }
 
     public void execute(EvaluationRepository.EvaluationWork claimed, String workerId) {
@@ -128,13 +140,11 @@ public class EvaluationService {
             }
             Instant started = Instant.now();
             try {
-                String modelInput = execution.release().kind() == CapabilityKind.TEXT_GENERATION
-                        ? evaluationCase.input().path("text").asString("") : evaluationCase.input().toString();
-                String schema = execution.release().kind() == CapabilityKind.STRUCTURED_EXTRACTION
-                        ? schemaForModel(evaluationCase.input()) : null;
-                ModelGateway.Completion completion = gateway.complete(execution.release(), execution.binding(),
-                        execution.binding().systemPrompt(), modelInput, schema,
-                        Duration.between(Instant.now(), execution.deadlineAt()),
+                var executor = registry.resolve(execution.release());
+                var caller = new Caller(work.tenantId(), work.applicationId(), execution.createdBy(),
+                        executor.contract().scopes(), execution.expiresAt(), execution.issuedAt());
+                var output = executor.execute(new CapabilityExecutor.Context(caller, execution.release(),
+                        execution.binding(), evaluationCase.input(), execution.deadlineAt(),
                         firstCall -> {
                             if (!repository.renew(work, (int) runtime.leaseDuration().toSeconds())) {
                                 throw ApiException.unavailable("EVALUATION_TIMEOUT", "Evaluation lease or deadline expired.");
@@ -142,10 +152,8 @@ public class EvaluationService {
                             access.requireActive(work.tenantId(), work.applicationId());
                             subjectAccess.requireAvailable(work.tenantId(), work.applicationId(),
                                     execution.createdBy(), execution.createdAt());
-                        });
-                OutputValidationService.ValidatedOutput output = validation.validate(execution.release(), completion.text(), evaluationCase.input());
-                boolean matches = evaluationCase.expectedOutcome().equals(output.outcome())
-                        && evaluationCase.expectedOutput().equals(output.output());
+                        }, ignored -> {}));
+                boolean matches = executor.matches(evaluationCase.expectedOutcome(), evaluationCase.expectedOutput(), output);
                 BigDecimal score = matches ? BigDecimal.ONE : BigDecimal.ZERO;
                 if (matches) {
                     passed++;
@@ -180,42 +188,10 @@ public class EvaluationService {
             if (evaluationCase.input() == null || evaluationCase.expectedOutput() == null) {
                 throw ApiException.badRequest("INVALID_EVALUATION", "Evaluation cases require input and expectedOutput.");
             }
-            if (!List.of("COMPLETE", "PARTIAL", "INSUFFICIENT_EVIDENCE").contains(evaluationCase.expectedOutcome())) {
+            if (!registry.supportsOutcome(evaluationCase.expectedOutcome())) {
                 throw ApiException.badRequest("INVALID_EVALUATION", "The expected outcome is not supported.");
             }
         }
-    }
-
-    private String schemaForModel(JsonNode input) {
-        var root = mapper.createObjectNode().put("type", "object").put("additionalProperties", false);
-        var properties = mapper.createObjectNode();
-        var fields = mapper.createObjectNode().put("type", "object").put("additionalProperties", false);
-        var fieldProperties = mapper.createObjectNode();
-        var required = mapper.createArrayNode();
-        for (JsonNode field : input.path("fields")) {
-            String name = field.path("name").asString("");
-            var schema = mapper.createObjectNode();
-            schema.set("type", mapper.createArrayNode().add(field.path("type").asString("string")).add("null"));
-            if (field.has("enum")) {
-                var choices = (tools.jackson.databind.node.ArrayNode) field.path("enum").deepCopy();
-                choices.addNull();
-                schema.set("enum", choices);
-            }
-            fieldProperties.set(name, schema);
-            required.add(name);
-        }
-        fields.set("properties", fieldProperties);
-        fields.set("required", required);
-        properties.set("fields", fields);
-        var contractValidation = mapper.createObjectNode().put("type", "object").put("additionalProperties", false);
-        contractValidation.withArray("required").add("valid").add("errors");
-        contractValidation.withObject("properties").set("valid", mapper.createObjectNode().put("type", "boolean"));
-        contractValidation.withObject("properties").set("errors", mapper.createObjectNode().put("type", "array")
-                .set("items", mapper.createObjectNode().put("type", "string")));
-        properties.set("validation", contractValidation);
-        root.set("properties", properties);
-        root.withArray("required").add("fields").add("validation");
-        return root.toString();
     }
 
     private long elapsedMillis(Instant started) {

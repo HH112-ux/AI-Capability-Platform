@@ -13,5 +13,5 @@ public record BindingUpdate(
         @Min(1) @Max(100_000_000) long budgetLimit,
         @Min(1) @Max(100_000_000) long dailyBudgetLimit,
         @Min(5) @Max(300) int timeoutSeconds,
-        @Min(1) int expectedRevision) {
+        @Min(0) int expectedRevision) {
 }

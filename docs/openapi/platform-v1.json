@@ -3715,8 +3715,7 @@
         "type" : "object",
         "properties" : {
           "kind" : {
-            "type" : "string",
-            "enum" : [ "TEXT_GENERATION", "STRUCTURED_EXTRACTION" ]
+            "type" : "string"
           },
           "inputSchema" : {
             "type" : "string",
@@ -3754,8 +3753,7 @@
             "type" : "string"
           },
           "kind" : {
-            "type" : "string",
-            "enum" : [ "TEXT_GENERATION", "STRUCTURED_EXTRACTION" ]
+            "type" : "string"
           },
           "inputSchema" : {
             "type" : "string"
@@ -3955,7 +3953,7 @@
           "expectedRevision" : {
             "type" : "integer",
             "format" : "int32",
-            "minimum" : 1
+            "minimum" : 0
           }
         },
         "required" : [ "extractionModel", "systemPrompt", "textModel" ]
@@ -4085,8 +4083,7 @@
             "type" : "string"
           },
           "kind" : {
-            "type" : "string",
-            "enum" : [ "TEXT_GENERATION", "STRUCTURED_EXTRACTION" ]
+            "type" : "string"
           },
           "contractHash" : {
             "type" : "string"

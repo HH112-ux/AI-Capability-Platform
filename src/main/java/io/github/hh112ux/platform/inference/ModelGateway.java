@@ -6,7 +6,6 @@ import java.util.Map;
 import java.time.Duration;
 
 import io.github.hh112ux.platform.catalog.ApplicationCapability;
-import io.github.hh112ux.platform.catalog.CapabilityKind;
 import io.github.hh112ux.platform.catalog.CapabilityRelease;
 import io.github.hh112ux.platform.common.ApiException;
 import io.github.hh112ux.platform.runtime.BillingProperties;
@@ -58,29 +57,26 @@ public class ModelGateway {
     }
 
     /** A later dispatch was denied. Keep the safe error codes from the calls already sent. */
-    public static final class RetryBlocked extends ApiException {
-        private final List<String> failureCodes;
-
+    public static final class RetryBlocked extends io.github.hh112ux.platform.kernel.DispatchDenied {
         RetryBlocked(ApiException denial, List<String> failureCodes) {
-            super(denial.status(), denial.code(), denial.getMessage());
-            this.failureCodes = List.copyOf(failureCodes);
-        }
-
-        public List<String> failureCodes() {
-            return failureCodes;
+            super(denial, failureCodes);
         }
     }
 
     public Completion complete(CapabilityRelease release, ApplicationCapability binding,
                                String systemPrompt, String userPrompt, String schema,
                                Duration remaining, DispatchGuard beforeProviderCall) {
-        String requestedModel = release.kind() == CapabilityKind.STRUCTURED_EXTRACTION
-                ? binding.extractionModel() : binding.textModel();
+        return complete(schema == null ? binding.textModel() : binding.extractionModel(), binding,
+                systemPrompt, userPrompt, schema, remaining, beforeProviderCall);
+    }
+
+    public Completion complete(String requestedModel, ApplicationCapability binding,
+                               String systemPrompt, String userPrompt, String schema,
+                               Duration remaining, DispatchGuard beforeProviderCall) {
         properties.requireAllowed(requestedModel);
         if (properties.stub()) {
             beforeProviderCall.check(true);
-            String sourceText = release.kind() == CapabilityKind.STRUCTURED_EXTRACTION ? userPrompt : "";
-            return new Completion(requestedModel, deterministic(release.kind(), userPrompt, sourceText, schema),
+            return new Completion(requestedModel, deterministic(userPrompt, schema),
                     Math.max(1, Math.ceilDiv(userPrompt.length(), 4)),
                     Math.max(1, Math.ceilDiv(userPrompt.length(), 8)), 0, true, false, requestedModel);
         }
@@ -173,8 +169,8 @@ public class ModelGateway {
                 .maxRetries(0).timeout(timeout).build();
     }
 
-    private String deterministic(CapabilityKind kind, String prompt, String source, String schema) {
-        if (kind == CapabilityKind.TEXT_GENERATION) {
+    private String deterministic(String prompt, String schema) {
+        if (schema == null) {
             String cleaned = prompt == null ? "" : prompt.strip();
             return tools.jackson.databind.json.JsonMapper.builder().build().createObjectNode()
                     .put("text", "离线模型桩已收到请求：" + cleaned).toString();
@@ -294,7 +290,7 @@ public class ModelGateway {
                              long costMicrounits, boolean usageEstimated, boolean pricingConfigured,
                              String providerRequestId, String requestedModel, int providerAttempts,
                              int failedProviderAttempts, boolean fallbackUsed, boolean degraded,
-                             List<String> failureCodes) {
+                             List<String> failureCodes) implements io.github.hh112ux.platform.kernel.UsageReceipt {
         public Completion(String model, String text, long inputTokens, long outputTokens,
                           long costMicrounits, boolean usageEstimated, boolean pricingConfigured,
                           String providerRequestId) {

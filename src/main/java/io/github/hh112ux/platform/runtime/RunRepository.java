@@ -1,6 +1,9 @@
 package io.github.hh112ux.platform.runtime;
 
 import java.time.Instant;
+import io.github.hh112ux.platform.kernel.CapabilityContract.Meter;
+import io.github.hh112ux.platform.kernel.ExecutorRegistry;
+import io.github.hh112ux.platform.kernel.DispatchDenied;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -38,12 +41,14 @@ public class RunRepository {
     private final JsonSchemaService schemas;
     private final RuntimeProperties properties;
     private final BillingProperties billing;
+    private final ExecutorRegistry registry;
     private final ModelProperties models;
 
     public RunRepository(JdbcClient jdbc, ObjectMapper mapper, CapabilityRepository capabilities,
                          TenantScope tenantScope, TransactionTemplate transactions,
                          JsonSchemaService schemas, RuntimeProperties properties, BillingProperties billing,
-                         ApplicationAccess access, SubjectAccessService subjectAccess, ModelProperties models) {
+                         ApplicationAccess access, SubjectAccessService subjectAccess, ModelProperties models, ExecutorRegistry registry) {
+        this.registry = registry;
         this.models = models;
         this.access = access;
         this.subjectAccess = subjectAccess;
@@ -110,13 +115,20 @@ public class RunRepository {
             }
             CapabilityRelease release = capabilities.release(caller.tenantId(), capabilityId, version)
                     .orElseThrow(() -> ApiException.notFound("VERSION_NOT_FOUND", "The capability version is unavailable."));
+            var executor = registry.resolve(release);
+            executor.contract().authorize(caller);
+            var plan = executor.contract().plan();
+            if (!plan.modes().contains(request.mode())) {
+                throw ApiException.badRequest("INVALID_MODE", "Unsupported run mode.");
+            }
+            executor.validateSize(request.input(), properties.maximumInputCharacters());
             JsonSchemaService.ValidationResult inputValidation = schemas.validate(release.inputSchema(), request.input());
             if (!inputValidation.valid()) {
                 throw new ApiException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
                         "INVALID_INPUT", String.join(" ", inputValidation.errors()));
             }
-            validateFields(release, request.input());
-            long reservation = billing.reservationFor(binding, request.input(), models.retryAttempts(), models.fallbackModel());
+            executor.validateInput(request.input(), properties.maximumInputCharacters());
+            long reservation = plan.meter() == Meter.NONE ? 0 : billing.reservationFor(binding, request.input(), models.retryAttempts(), models.fallbackModel());
             if (reservation > binding.budgetLimit()) {
                 throw quotaExceeded("per-run budget");
             }
@@ -158,10 +170,12 @@ public class RunRepository {
             int timeout = binding.timeoutSeconds();
             jdbc.sql("insert into ai_runs (run_id, tenant_id, application_id, capability_id, capability_version, " +
                             "binding_revision, contract_hash, submitted_by, idempotency_key, request_hash, input_json, " +
-                            "mode, status, deadline_at, trace_id, budget_reserved, budget_currency, usage_json, effects_json) " +
+                            "mode, status, deadline_at, trace_id, budget_reserved, budget_currency, usage_json, effects_json, subject_issued_at, subject_expires_at) " +
                             "values (:runId, :tenantId, :applicationId, :capabilityId, :version, :bindingRevision, " +
                             ":contractHash, :submittedBy, :idempotencyKey, :requestHash, cast(:inputJson as jsonb), " +
-                            ":mode, 'QUEUED', clock_timestamp() + make_interval(secs => :timeout), :traceId, :reservation, :currency, '{}'::jsonb, '{}'::jsonb)")
+                            ":mode, 'QUEUED', clock_timestamp() + make_interval(secs => :timeout), :traceId, :reservation, :currency, '{}'::jsonb, '{}'::jsonb, :issued, :expires)")
+                    .param("issued", caller.issuedAt() == null ? null : java.sql.Timestamp.from(caller.issuedAt()))
+                    .param("expires", caller.expiresAt() == null ? null : java.sql.Timestamp.from(caller.expiresAt()))
                     .param("runId", runId).param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId())
                     .param("capabilityId", capabilityId).param("version", version)
                     .param("bindingRevision", binding.bindingRevision()).param("contractHash", binding.contractHash())
@@ -174,7 +188,7 @@ public class RunRepository {
             jdbc.sql("insert into ai_run_steps (run_id, tenant_id, application_id, step_key, status, attempt_number) " +
                             "values (:runId, :tenantId, :applicationId, :stepKey, 'READY', 0)")
                     .param("runId", runId).param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId())
-                    .param("stepKey", release.kind() == io.github.hh112ux.platform.catalog.CapabilityKind.STRUCTURED_EXTRACTION ? "extract" : "generate").update();
+                    .param("stepKey", plan.step()).update();
             insertLedger(runId, caller.tenantId(), caller.applicationId(), "RESERVATION", reservation, true,
                     Map.of("capabilityId", capabilityId, "version", version, "bindingRevision", binding.bindingRevision()));
             jdbc.sql("insert into platform_audit_events (tenant_id, application_id, actor, action, resource_type, resource_id, detail) " +
@@ -234,12 +248,18 @@ public class RunRepository {
     }
 
     public RunSnapshot require(Caller caller, UUID runId) {
+        RunSnapshot snapshot = load(caller, runId);
+        registry.resolve(snapshot.release()).authorizeRead(caller, snapshot.input(), snapshot.output());
+        return snapshot;
+    }
+
+    private RunSnapshot load(Caller caller, UUID runId) {
         tenantScope.activate(caller);
         return jdbc.sql("select run_id, tenant_id, application_id, submitted_by, trace_id, input_json::text, mode, status, " +
                         "capability_id, capability_version, binding_revision, deadline_at, lease_epoch, lease_owner, " +
                         "output_json::text, validation_json::text, usage_json::text, effects_json::text, outcome, " +
                         "error_code, error_message, progress_message, progress_percent, event_seq, created_at, completed_at, " +
-                        "budget_reserved, budget_currency " +
+                        "budget_reserved, budget_currency, subject_issued_at, subject_expires_at " +
                         "from ai_runs where tenant_id = :tenantId and application_id = :applicationId and run_id = :runId " +
                         "and (retained_until is null or retained_until > clock_timestamp())")
                 .param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId()).param("runId", runId)
@@ -262,7 +282,9 @@ public class RunRepository {
                             row.getString("outcome"), row.getString("error_code"), row.getString("error_message"),
                             row.getString("progress_message"), row.getInt("progress_percent"), row.getLong("event_seq"),
                             row.getObject("created_at", OffsetDateTime.class).toInstant(), row.getTimestamp("completed_at") == null ? null : row.getTimestamp("completed_at").toInstant(),
-                            row.getLong("budget_reserved"), row.getString("budget_currency"));
+                            row.getLong("budget_reserved"), row.getString("budget_currency"),
+                            row.getTimestamp("subject_issued_at") == null ? null : row.getTimestamp("subject_issued_at").toInstant(),
+                            row.getTimestamp("subject_expires_at") == null ? null : row.getTimestamp("subject_expires_at").toInstant());
                 })
                 .optional().orElseThrow(() -> ApiException.notFound("RUN_NOT_FOUND", "The run does not exist or has expired."));
     }
@@ -309,7 +331,7 @@ public class RunRepository {
             jdbc.sql("update ai_run_steps set status = 'RUNNING', " +
                             "updated_at = clock_timestamp() where run_id = :runId and status in ('READY', 'RETRY_WAIT', 'RUNNING')")
                     .param("runId", runId).update();
-            RunSnapshot snapshot = require(new Caller(tenantId, applicationId, "run-worker:" + workerId,
+            RunSnapshot snapshot = load(new Caller(tenantId, applicationId, "run-worker:" + workerId,
                     Set.of("runs.read.all", "runs.create")), runId);
             insertEvent(runId, tenantId, applicationId, "started",
                     mapper.valueToTree(Map.of("status", "RUNNING", "message", "Capability execution started")));
@@ -368,8 +390,7 @@ public class RunRepository {
                             ":model, 'PREPARED', :epoch)")
                     .param("runId", snapshot.runId()).param("tenantId", snapshot.tenantId())
                     .param("applicationId", snapshot.applicationId()).param("stepKey", stepKey)
-                    .param("attempt", nextAttempt).param("epoch", snapshot.leaseEpoch()).param("model", snapshot.release().kind() == io.github.hh112ux.platform.catalog.CapabilityKind.STRUCTURED_EXTRACTION
-                            ? snapshot.binding().extractionModel() : snapshot.binding().textModel()).update();
+                    .param("attempt", nextAttempt).param("epoch", snapshot.leaseEpoch()).param("model", registry.resolve(snapshot.release()).contract().plan().meter().model(snapshot.binding())).update();
             return nextAttempt;
         });
     }
@@ -413,6 +434,14 @@ public class RunRepository {
         });
     }
 
+    void guardRead(RunSnapshot snapshot, String workerId) {
+        transactions.executeWithoutResult(transaction -> {
+            tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
+            verifyLease(snapshot, workerId, "PREPARE_CALL");
+            requireSubmitterAccess(snapshot);
+        });
+    }
+
     private void requireSubmitterAccess(RunSnapshot snapshot) {
         access.requireActive(snapshot.tenantId(), snapshot.applicationId());
         subjectAccess.requireAvailable(snapshot.tenantId(), snapshot.applicationId(),
@@ -420,7 +449,11 @@ public class RunRepository {
     }
 
     public void updateAttemptResponse(RunSnapshot snapshot, String workerId, String stepKey,
-                                      int attemptNumber, io.github.hh112ux.platform.inference.ModelGateway.Completion completion) {
+                                      int attemptNumber, io.github.hh112ux.platform.kernel.UsageReceipt completion) {
+        recordReceipt(snapshot, stepKey, attemptNumber, Usage.from(completion, snapshot.currency()));
+    }
+
+    void recordReceipt(RunSnapshot snapshot, String stepKey, int attemptNumber, Usage completion) {
         transactions.executeWithoutResult(transaction -> {
             tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
             jdbc.sql("select run_id from ai_runs where run_id = :runId for update")
@@ -431,14 +464,14 @@ public class RunRepository {
                             "where run_id = :runId and tenant_id = :tenantId and application_id = :applicationId " +
                             "and step_key = :stepKey and attempt_number = :attempt and lease_epoch = :epoch and status = 'SUBMITTED'")
                     .param("actualModel", completion.model()).param("inputTokens", completion.inputTokens()).param("outputTokens", completion.outputTokens())
-                    .param("cost", completion.costMicrounits()).param("estimated", completion.usageEstimated())
+                    .param("cost", completion.cost()).param("estimated", completion.estimated())
                     .param("providerId", completion.providerRequestId()).param("runId", snapshot.runId())
                     .param("tenantId", snapshot.tenantId()).param("applicationId", snapshot.applicationId())
                     .param("stepKey", stepKey).param("attempt", attemptNumber).param("epoch", snapshot.leaseEpoch()).update();
             if (recorded == 1) {
                 // Persist the receipt in the same transaction as the attempt for recovery after worker loss.
                 jdbc.sql("update ai_runs set usage_json = cast(:usage as jsonb) where run_id = :id and status = 'RUNNING'")
-                        .param("usage", write(completion.usage(snapshot.currency()))).param("id", snapshot.runId()).update();
+                        .param("usage", write(completion.asMap())).param("id", snapshot.runId()).update();
                 reconcileReceipt(snapshot, completion);
             }
         });
@@ -500,7 +533,7 @@ public class RunRepository {
     }
 
     void failAfterDispatch(RunSnapshot snapshot, String workerId,
-                           io.github.hh112ux.platform.inference.ModelGateway.RetryBlocked blocked) {
+                           DispatchDenied blocked) {
         finishFailure(snapshot, workerId, RunStatus.FAILED, blocked.code(), blocked.getMessage(),
                 null, false, blocked.failureCodes());
     }
@@ -620,7 +653,7 @@ public class RunRepository {
                             row.getBoolean("found_has_pending_attempt"))).list();
             for (ExpiredRun expiredRun : expired) {
                 tenantScope.activate(expiredRun.tenantId(), expiredRun.applicationId());
-                RunSnapshot snapshot = require(new Caller(expiredRun.tenantId(), expiredRun.applicationId(),
+                RunSnapshot snapshot = load(new Caller(expiredRun.tenantId(), expiredRun.applicationId(),
                         "run-housekeeping", Set.of("runs.read.all")), expiredRun.runId());
                 RunStatus status = expiredRun.cancelRequested() ? RunStatus.CANCELLED
                         : expiredRun.pendingAttempt() ? RunStatus.FAILED : RunStatus.TIMED_OUT;
@@ -708,11 +741,11 @@ public class RunRepository {
                 .param("runId", snapshot.runId())
                 .query((row, index) -> new Usage(row.getString("model_id"), row.getLong("input_tokens"),
                         row.getLong("output_tokens"), row.getLong("actual_cost"), row.getBoolean("estimated_cost"), snapshot.currency()))
-                .optional().orElse(new Usage("", 0, 0, 0, false, snapshot.currency()));
+                .optional().orElseGet(() -> registry.resolve(snapshot.release()).contract().plan().meter() == Meter.NONE
+                        ? Usage.empty(snapshot.currency()) : new Usage("", 0, 0, 0, false, snapshot.currency()));
     }
 
-    private void reconcileReceipt(RunSnapshot snapshot, io.github.hh112ux.platform.inference.ModelGateway.Completion completion) {
-        Usage usage = Usage.from(completion, snapshot.currency());
+    private void reconcileReceipt(RunSnapshot snapshot, Usage usage) {
         int changed = jdbc.sql("update ai_runs set actual_cost = :cost, usage_json = cast(:usage as jsonb), " +
                         "estimated_cost = :estimated, updated_at = clock_timestamp() where run_id = :runId " +
                         "and status in ('FAILED', 'TIMED_OUT', 'CANCELLED') " +
@@ -759,18 +792,6 @@ public class RunRepository {
                         "and capability_id = :capabilityId and version = :version and binding_revision = :bindingRevision")
                 .param("tenantId", tenantId).param("applicationId", applicationId).param("capabilityId", capabilityId)
                 .param("version", version).param("bindingRevision", bindingRevision).param("reservation", reservation).update();
-    }
-
-    private void validateFields(CapabilityRelease release, JsonNode input) {
-        if (release.kind() != io.github.hh112ux.platform.catalog.CapabilityKind.STRUCTURED_EXTRACTION) {
-            return;
-        }
-        var names = new java.util.HashSet<String>();
-        for (JsonNode field : input.path("fields")) {
-            if (!names.add(field.path("name").asString())) {
-                throw ApiException.badRequest("INVALID_INPUT", "Field names must be unique.");
-            }
-        }
     }
 
     private void insertLedger(UUID runId, String tenantId, String applicationId,
@@ -852,15 +873,19 @@ public class RunRepository {
                     1, 0, false, false, List.of());
         }
 
+        public static Usage empty(String currency) {
+            return new Usage("", 0, 0, 0, false, currency, "", false, "", 0, 0, false, false, List.of());
+        }
+
         public Usage {
             providerRequestId = providerRequestId == null ? "" : providerRequestId;
             requestedModel = requestedModel == null ? model : requestedModel;
-            providerAttempts = Math.max(1, providerAttempts);
+            providerAttempts = Math.max(0, providerAttempts);
             failedProviderAttempts = Math.max(0, failedProviderAttempts);
             failureCodes = failureCodes == null ? List.of() : List.copyOf(failureCodes);
         }
 
-        public static Usage from(io.github.hh112ux.platform.inference.ModelGateway.Completion completion,
+        public static Usage from(io.github.hh112ux.platform.kernel.UsageReceipt completion,
                                  String currency) {
             return new Usage(completion.model(), completion.inputTokens(), completion.outputTokens(),
                     completion.costMicrounits(), completion.usageEstimated(), currency,
