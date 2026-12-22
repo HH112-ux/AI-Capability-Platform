@@ -115,7 +115,7 @@ v0.3.0 补充了受控 IdP 撤权 Webhook 连接器。启用 `PLATFORM_IDP_SYNC_
 | `GET` | `/api/v1/apps/{applicationId}/runs/{runId}/events` | 读取 SSE 事件，使用 `Last-Event-ID` 续接 |
 | `DELETE` | `/api/v1/apps/{applicationId}/runs/{runId}` | 取消排队或运行中的任务 |
 | `GET` | `/api/v1/apps/{applicationId}/admin/capabilities` | 查看租户已发布版本 |
-| `POST` | `/api/v1/apps/{applicationId}/admin/capabilities/releases` | 发布新的内建能力类型版本 |
+| `POST` | `/api/v1/apps/{applicationId}/admin/capabilities/releases` | 发布已注册执行器支持的能力版本 |
 | `GET` | `/api/v1/apps/{applicationId}/admin/access/subjects/{subjectId}` | 查询应用内个人访问决定 |
 | `PUT` | `/api/v1/apps/{applicationId}/admin/access/subjects/{subjectId}` | 追加个人撤权或恢复决定 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/activate` | 为目标应用启用新的绑定修订 |
@@ -349,7 +349,7 @@ python3 dev/check-openapi.py docs/openapi/platform-v1.json
 - 已交付独立的工具提案、待审列表、审批回执、过期与停用检查、一次性决定及审计。
 - 已交付固定顺序工作流、能力版本与绑定修订固定、持久化步骤结果、租约恢复、截止时间扫描和取消接口。
 - 模型执行当前由内建文本生成和结构化提取执行器处理。可通过配置选择离线桩、Spring AI OpenAI、DeepSeek 或本机 Ollama。
-- 版本发布只接受两个现有能力类型。执行计划随版本保存，首版执行仍使用对应的固定步骤实现。
+- R1 将文本生成、结构化提取和抽取式知识问答接入版本化执行器注册表。新发布的单步计划在入库前编译和校验，历史版本保留原执行语义。见[契约、问答发布和首次绑定示例](docs/capability-kernel.md)。
 - 已有版本还包含生产配置启动保护、Worker 心跳与任务队列聚合指标、42 条 Prometheus 规则、监控与发布回滚资料、加密定时备份与 WAL/PITR 恢复脚本、解析隔离与 clamd 演练、分档长稳驱动，以及 SBOM、漏洞扫描和本地摘要签名验证。这些成果保留为后续可复用资产。当前路线不继续把运维和发行能力作为主线，部署方使用生产环境时仍需独立完成目标环境验收。
 
 通知投递、保留期清理、对象生命周期、S3 兼容与本机文件对象存储、模型/嵌入/IdP 事件源 SPI、Helm/Kustomize、正式签名发行流水线和官方多架构镜像仍不在 R0 最小版本中。生成式问答、OCR、历史文件重扫、外部审批凭据核验与写入工具、分支及并行工作流、受限智能体、应用管理界面和真实模型质量验收仍待后续阶段。评测服务当前使用精确输出匹配，人工评分和真实模型质量校准仍待后续阶段。默认 `development` 身份只适用于本地验证。
