@@ -94,8 +94,8 @@ def check(image, mock_image):
       PLATFORM_MODEL_MODE: ollama
       PLATFORM_MODEL_NAME: graceful-check
       PLATFORM_RUNTIME_MAXIMUM_PARALLEL_RUNS: "1"
-      PLATFORM_RUNTIME_LEASE_DURATION: PT{LEASE_SECONDS}S
-      PLATFORM_RUNTIME_LEASE_RENEW_INTERVAL: PT{LEASE_RENEW_SECONDS}S
+      PLATFORM_RUNTIME_LEASEDURATION: PT{LEASE_SECONDS}S
+      PLATFORM_RUNTIME_LEASERENEWINTERVAL: PT{LEASE_RENEW_SECONDS}S
   shutdown-model:
     image: ${{TEST_MOCK_IMAGE}}
     network_mode: "service:worker"
@@ -248,6 +248,8 @@ def check(image, mock_image):
                          and "SUBMITTED" in row["attempt_statuses"].split(",") else None)(run_row(draining_id)),
                 10)
 
+            if not 0 < initial["lease_expires"] - initial["db_now"] <= LEASE_SECONDS + 0.1:
+                raise RuntimeError("Worker did not bind the requested short lease")
             queued_id = submit("graceful-queued", "after-restart")
             queued = run_row(queued_id)
             if (queued["status"] != "QUEUED" or queued["attempts"] != 0
