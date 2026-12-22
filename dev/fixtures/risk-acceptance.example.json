@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "classification": "example_template",
+  "candidate": {
+    "revision": "0000000000000000000000000000000000000000",
+    "imageId": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "jarSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "configVersion": "replace-with-target-config-version"
+  },
+  "scanSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "evaluatedAt": "2026-12-22T12:00:00Z",
+  "approvals": [
+    {
+      "id": "CVE-2026-0000",
+      "package": "replace-with-package",
+      "severity": "MEDIUM",
+      "owner": "安全负责人",
+      "reviewer": "平台负责人",
+      "rationale": "replace with written residual risk rationale",
+      "compensatingControls": ["replace with compensating control"],
+      "approvalReference": "RA-2026-000",
+      "acceptedAt": "2026-12-22T09:00:00Z",
+      "expiresAt": "2027-03-22T09:00:00Z",
+      "scope": "sha256:0000000000000000000000000000000000000000000000000000000000000000 0000000000000000000000000000000000000000"
+    }
+  ]
+}
