@@ -40,6 +40,18 @@ server:
     mime-types: application/json,text/event-stream
     min-response-size: 1024
 management:
+  metrics:
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+        "[platform.model.latency]": true
+        "[knowledge.parser.duration]": true
+        "[knowledge.scan.duration]": true
+      slo:
+        "[http.server.requests]": ${PLATFORM_HTTP_HISTOGRAM_BUCKETS:10ms,25ms,50ms,100ms,250ms,500ms,1s,2s,5s,10s}
+        "[platform.model.latency]": ${PLATFORM_MODEL_HISTOGRAM_BUCKETS:25ms,50ms,100ms,250ms,500ms,1s,2s,5s,10s,30s,60s,90s}
+        "[knowledge.parser.duration]": ${PLATFORM_PARSER_HISTOGRAM_BUCKETS:10ms,25ms,50ms,100ms,250ms,500ms,1s,2s,5s,10s,15s}
+        "[knowledge.scan.duration]": ${PLATFORM_SCAN_HISTOGRAM_BUCKETS:10ms,25ms,50ms,100ms,250ms,500ms,1s,2s,5s,10s}
   endpoints:
     web:
       exposure:

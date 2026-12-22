@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -165,6 +166,46 @@ class RuntimeOperationalMetricsIntegrationTest {
         heartbeats.unregister("fixture-evaluation-1");
         assertEquals(0L, jdbc.sql("select count(*) from platform_worker_heartbeats")
                 .query(Long.class).single());
+    }
+
+    @Test
+    void exportsConfiguredLowCardinalityHistogramBucketsForCoreLatencyPaths() throws Exception {
+        record Histogram(String meter, String prometheusPrefix, List<String> boundaries) {
+        }
+        List<Histogram> histograms = List.of(
+                new Histogram("http.server.requests", "http_server_requests_seconds",
+                        List.of("0.01", "0.025", "0.25", "1.0", "10.0")),
+                new Histogram("platform.model.latency", "platform_model_latency_seconds",
+                        List.of("0.025", "0.1", "1.0", "10.0", "90.0")),
+                new Histogram("knowledge.parser.duration", "knowledge_parser_duration_seconds",
+                        List.of("0.01", "0.1", "1.0", "10.0", "15.0")),
+                new Histogram("knowledge.scan.duration", "knowledge_scan_duration_seconds",
+                        List.of("0.01", "0.1", "1.0", "5.0", "10.0")));
+        for (Histogram histogram : histograms) {
+            Timer.builder(histogram.meter()).tag("uri", "/histogram-fixture")
+                    .register(registry).record(Duration.ofMillis(40));
+        }
+        HttpResponse<String> response = HTTP.send(HttpRequest.newBuilder(
+                        URI.create("http://127.0.0.1:" + port + "/actuator/prometheus"))
+                .timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, response.statusCode());
+        List<String> lines = response.body().lines().toList();
+        for (Histogram histogram : histograms) {
+            String prefix = histogram.prometheusPrefix() + "_bucket{";
+            List<String> buckets = lines.stream().filter(line -> line.startsWith(prefix)).toList();
+            assertFalse(buckets.isEmpty(), histogram.meter());
+            assertTrue(buckets.stream().anyMatch(line -> line.contains("le=\"+Inf\"")),
+                    histogram.meter() + " +Inf");
+            for (String boundary : histogram.boundaries()) {
+                assertTrue(buckets.stream().anyMatch(line -> line.contains("le=\"" + boundary + "\"")),
+                        histogram.meter() + " le=" + boundary);
+            }
+            for (String label : List.of("tenant_id", "application_id", "run_id", "subject_id",
+                    "query", "prompt", "document")) {
+                assertFalse(buckets.stream().anyMatch(line -> line.contains(label + "=")),
+                        histogram.meter() + " label=" + label);
+            }
+        }
     }
 
     private void seedFixtures() throws Exception {
