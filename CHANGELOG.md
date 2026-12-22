@@ -1,8 +1,8 @@
 # Changelog
 
-项目当前开发候选版本为 `0.3.0`，尚未发布正式版本。v0.3 生产准入在独立分支并行推进，以下记录按可核实的开发阶段汇总，不预设发布日期；具体验证证据与未验证范围见[工程进度](docs/progress.md)和[发布工程准入证据](docs/production-readiness/release-engineering.md)。
+本项目遵循语义化版本记录公开发布。具体验证证据与未验证范围见[工程进度](docs/progress.md)和[发布工程准入证据](docs/production-readiness/release-engineering.md)。
 
-## [Unreleased]
+## [0.3.0] - 2026-12-22
 
 ### Added
 
@@ -26,6 +26,8 @@
 - 统一 RC1 候选验收驱动，覆盖 60 秒混合负载、多 Worker 竞争与接管、幂等、模型 429/超时/fallback、解析器、连接池和数据库故障注入。
 - 隔离 Prometheus 规则校验与 Alertmanager 路由演练，25 条规则通过语法验证，数据库连接超时与解析拒绝分别路由到 critical 与 warning。
 - 目标 IdP 只读探针、模型目标语料评测与双模型报告比对工具，以及目标环境实测记录模板。
+- RC2 集成新增签名 IdP 撤权 Webhook 与 V16 事件表、四类可配置延迟直方图桶、42 条 Prometheus 规则、分档长稳与 SLO 报告工具、无密目标环境预检工具和统一证据门禁。
+- 新增 RC2 统一发布候选，完整整合身份撤权同步、可观测性与长稳、目标环境预检和发布门禁四条工作流。
 
 ### Security
 
@@ -43,7 +45,25 @@
 
 ### Verification
 
-- 开发分支按风险执行专项回归。v0.2 发布候选在 `0f3f319` 完成 78 项测试全量验证，交付提交 `a4b9db0` 已合入 `main`。v0.3 各功能分支完成后，统一候选 `codex/v0.3-candidate` 在被测提交 `6ad0dda2cbac7818660fb604e23c6e4ca0552e02` 上通过 145 项 `clean verify`，零失败、零错误、零跳过，Python 契约测试 20 项通过。
-- 统一候选镜像 `ai-capability-platform:0.3.0-rc1-6ad0dda` 的本地镜像 ID 为 `sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809`。统一镜像完成解析隔离、seccomp/AppArmor、真实 clamd 1.5.5/28218 与 EICAR、SIGTERM 排空、逻辑备份恢复、加密定时备份、WAL/PITR、pgvector、60 秒负载与故障注入、25 条告警规则和隔离 Alertmanager 路由复验。
-- 统一候选供应链证据重新绑定至 `6ad0dda`。Maven 清单覆盖 190 个组件，镜像 SBOM 覆盖 247 个组件且 0 个未知许可证。新鲜漏洞扫描为 0 CRITICAL、0 HIGH、43 MEDIUM、5 LOW，门禁通过。回环注册表摘要推送、Cosign v3.1.7 正反向验签与 OCI subject 校验通过，正式注册表、生产签名信任根、残留风险接受与发布授权仍待完成。完整矩阵见[RC1 统一候选报告](docs/production-readiness/rc1-candidate.md)。
-- 证据提交 `84b2f7a` 推送后，GitHub Actions `CI` 在远端完成全量 `clean verify` 与许可证/SBOM 一致性检查并通过。远端仅保留 actions Node.js 24 迁移与 `setup-java v4` 弃用提示，不影响本次验收。
+- v0.3.0 基于 `codex/v0.3-rc2-integration`（被测应用代码 `e69e052df24dd71ab69b1772ff5bf20c92c6031a`，正式发布提交只更新发布文档与脚本）：JDK 25 与隔离 PostgreSQL 18.6 上 `./mvnw -B -ntp clean verify` 通过 152 项测试，零失败、零错误、零跳过；Python 契约测试 81 项通过；Prometheus 2.55.1 校验 42 条规则（30 条告警、12 条记录规则）；5 种 Compose 组合渲染通过。
+- 候选镜像 `ai-capability-platform:0.3.0-rc2-e69e052` 的本地镜像 ID 与单平台 manifest digest 为 `sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708`。在该镜像上完成解析隔离、seccomp/AppArmor、真实 ClamAV 1.5.5/28218 与 EICAR、Worker SIGTERM 排空、V1–V16 逻辑备份、加密定时备份、WAL/PITR 与 pgvector 恢复、Alertmanager 路由，以及 60 秒和 2/4/6 三档稳定性与故障注入演练。
+- RC2 镜像供应链证据：247 个组件、246 个已声明、0 个未知许可证；Trivy 0.76.2 新鲜扫描为 0 CRITICAL、0 HIGH、43 MEDIUM、5 LOW（均无上游修复版本）。回环注册表不可变摘要推送与 Cosign v3.1.7 正反向验签通过，但该记录为 `validationOnly: true` 的本地演练，不是官方正式签名。完整证据见[RC2 开源发布候选与部署自验说明](docs/production-readiness/rc2-candidate.md)和[RC2 合规证据](docs/compliance/rc2/README.md)。
+
+### Deployment Self-Verification
+
+- 本项目是开源通用 AI 能力平台，v0.3.0 以源码与 GitHub Release 发布。目标 IdP、授权标注语料与真实账单、目标规格容量与长稳、目标 Prometheus/Alertmanager 值班、异地对象存储/KMS/HSM 与 RPO/RTO、目标内核与恶意样本/特征库刷新、生产部署清单和正式签名策略由部署方在自身环境自验。
+- 平台侧本地合成演练不代表任何部署方的生产容量、合规或上线批准；部署方如需正式生产准入，应按 `docs/production-readiness/target-verification.md` 与 `docs/production-readiness/rc2-release-gate.md` 完成自身证据与评审。
+
+### Known Issues
+
+- 候选镜像仍有 43 项 MEDIUM 与 5 项 LOW 漏洞，当前 Ubuntu 仓库无上游修复版本；对高风险或受监管部署，需由部署方安全负责人完成风险接受或采用后续修复版本。
+- 本地稳定性数据来自 2 CPU 合成环境，不能作为生产容量承诺；最终发布提交未重新推送官方容器镜像，也未执行正式 KMS/HSM 或 Sigstore keyless 签名。
+
+## [0.2.0] - 2026-12-22
+
+- 多应用 AI 能力中台：能力发布、应用绑定、幂等 Run、预算账本、租约 Worker、流式事件、评测与工作流审批。
+- 知识空间、文档修订与 ACL、文件上传、可选 clamd 扫描、每文件独立子 JVM 解析、混合检索、重排和带引用问答。
+- JWT 受众与有效期校验、运行期应用停用复核、文档读取权限检查、Worker 停机排空和租约续租。
+- Prometheus 指标与告警、监控接入说明、发布回滚手册、备份恢复和隔离演练脚本。
+- MIT 许可证、贡献与安全策略、CI、CycloneDX SBOM、许可证清单、第三方声明和镜像级 SBOM。
+- 在 v0.2 已合入基线 `7a07d78` 上仅调整版本元数据为 `0.2.0` 并更新发布文档；应用代码对应已验证的 `0f3f319`。JDK 25 与隔离 PostgreSQL 18.6 上 78 项测试通过，190 个 Maven 组件合规清单可复现。发布提交 `17426538dd45df85d76a5d3b911d1691995c12ad`，见 [v0.2.0 Release](https://github.com/HH112-ux/AI-Capability-Platform/releases/tag/v0.2.0)。

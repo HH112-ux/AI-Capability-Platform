@@ -5,7 +5,7 @@
 
 面向多产品部署的**开源通用 AI 能力平台**。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI OpenAI 适配器、预算账本、租约式 Worker、混合检索与引用问答、只读工具、工具提案审批和固定步骤工作流。平台提供通用代码、安全默认配置、部署模板、预检工具和本地隔离验证；具体部署环境的 IdP、授权语料与账单、容量与监控、异地存储/KMS、内核与签名策略由部署方按自身制度自验。
 
-当前 `main` 保持已验证的 `7a07d78` 基线，`codex/v0.3-candidate` 是 RC1 历史候选；RC2 开源发布候选位于 `codex/v0.3-rc2-integration`（平台侧被测提交 `e69e052`，本地候选镜像 `ai-capability-platform:0.3.0-rc2-e69e052`，`sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708`），集成签名撤权同步、可观测性与分档长稳、目标环境预检和统一证据门禁。平台侧已完成 152 项 Maven 测试、81 项 Python 契约测试、42 条 Prometheus 规则、五种 Compose 渲染、候选镜像解析隔离/AppArmor/真实 clamd/Worker 排空/逻辑与 PITR 恢复/分档稳定性演练、镜像 SBOM（247 个组件，0 个未知许可证）、新鲜漏洞扫描（0 HIGH/CRITICAL）、本地 Cosign 正反向验签与远端 CI。目标环境专属 P1 至 P8 项属于部署方自验范围，详见[RC2 开源发布候选与部署自验说明](docs/production-readiness/rc2-candidate.md)、[工程进度与下一步](docs/progress.md)和[发布候选验收与 Go/No-Go](docs/release-readiness.md)。正式发布（合并 `main`、创建 `v0.3.0` 标签、推送制品）仍需明确授权，当前未发布。以下 RC1 记录保留为历史证据：被测提交为 `6ad0dda`，版本为 `0.3.0`，尚未正式发布。统一候选镜像 `ai-capability-platform:0.3.0-rc1-6ad0dda` 的镜像摘要为 `sha256:034d26ddf87d5a789acea3f48d356b57388c4a412b1da1441449cb4c29dae809`，已完成 145 项 Maven 全量验收、20 项 Python 契约测试、隔离与供应链验证，详见[RC1 统一候选报告](docs/production-readiness/rc1-candidate.md)。
+当前正式开源源码版本为 **v0.3.0**（2026-12-22，tag `v0.3.0`），包含 v0.2 的全部能力以及签名 IdP 撤权同步、可观测性与分档长稳、目标环境预检和统一证据门禁。发布基于 `codex/v0.3-rc2-integration`，平台侧被测应用代码提交为 `e69e052`，本地验证镜像 `ai-capability-platform:0.3.0-rc2-e69e052` 的镜像摘要为 `sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708`。平台侧已完成 152 项 Maven 测试、81 项 Python 契约测试、42 条 Prometheus 规则、五种 Compose 渲染、解析隔离/AppArmor/真实 clamd/Worker 排空/逻辑与 PITR 恢复/分档稳定性演练、镜像 SBOM（247 个组件，0 个未知许可证）、新鲜漏洞扫描（0 HIGH/CRITICAL）、本地 Cosign 正反向验签与远端 CI。目标环境专属 P1 至 P8 项属于部署方自验范围，详见 [v0.3.0 Release](https://github.com/HH112-ux/AI-Capability-Platform/releases/tag/v0.3.0)、[RC2 开源发布候选与部署自验说明](docs/production-readiness/rc2-candidate.md)、[工程进度与下一步](docs/progress.md)和[发布候选验收与 Go/No-Go](docs/release-readiness.md)。历史上的 v0.2 阶段也已补发为 [v0.2.0 Release](https://github.com/HH112-ux/AI-Capability-Platform/releases/tag/v0.2.0)。
 
 [工程进度与下一步](docs/progress.md)
 
@@ -82,7 +82,7 @@ curl -X PUT http://localhost:8080/api/v1/apps/product-a/admin/access/subjects/al
 
 个人访问决定按租户、应用和主体隔离。该接口只阻断该主体继续使用平台，不删除其历史创建的文档、评测集或其他持久数据。目标 IdP 的协议确认、真实接入和时延验收要求见[身份、权限与在线撤权](docs/production-readiness/identity-access.md)。
 
-RC2 候选分支补充了受控 IdP 撤权 Webhook 连接器。启用 `PLATFORM_IDP_SYNC_ENABLED=true` 并通过运行时注入配置当前及可选上一轮 HMAC-SHA256 密钥后，IdP 可向 `POST /api/v1/integrations/idp/revocation-events` 发送签名的 `REVOKE`/`RESTORE` 事件。入口不需要业务 JWT，而是强制核对 `X-IdP-Key-Id`、`X-IdP-Timestamp`、`X-IdP-Event-Id` 与 `X-IdP-Signature: v1=<hex>`；V16 保存事件唯一标识、来源序号、内容指纹与接收时间，重复事件幂等返回，乱序旧事件仅留审计而不覆盖较新决定，同标识不同内容返回 409。签名、防重放窗口、字段规则、重试语义与指标见[IdP 撤权同步](docs/production-readiness/idp-sync.md)。真实目标 IdP 的协议确认、密钥托管与传播时延仍需目标环境实测，P1 保持打开。
+v0.3.0 补充了受控 IdP 撤权 Webhook 连接器。启用 `PLATFORM_IDP_SYNC_ENABLED=true` 并通过运行时注入配置当前及可选上一轮 HMAC-SHA256 密钥后，IdP 可向 `POST /api/v1/integrations/idp/revocation-events` 发送签名的 `REVOKE`/`RESTORE` 事件。入口不需要业务 JWT，而是强制核对 `X-IdP-Key-Id`、`X-IdP-Timestamp`、`X-IdP-Event-Id` 与 `X-IdP-Signature: v1=<hex>`；V16 保存事件唯一标识、来源序号、内容指纹与接收时间，重复事件幂等返回，乱序旧事件仅留审计而不覆盖较新决定，同标识不同内容返回 409。签名、防重放窗口、字段规则、重试语义与指标见[IdP 撤权同步](docs/production-readiness/idp-sync.md)。真实目标 IdP 的协议确认、密钥托管与传播时延仍需部署方在自身环境实测。
 
 ### 令牌过期、应用停用与任务恢复
 
@@ -310,7 +310,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 ./mvnw clean verify
 ```
 
-集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖双应用隔离、生成与结构化提取、检索问答与引用、JWT、租户与应用停用、个人撤权与恢复、SSE 断流、Run/工作流/评测 Worker 在线复核、预算与幂等、租约与恢复、审批和工作流恢复、模型重试与计费、生产配置守卫、V14 聚合函数与心跳、文件扫描、解析子进程、seccomp/AppArmor、clamd、备份与 PITR 等路径。统一 RC1 候选 `6ad0dda` 在 JDK 25 与隔离 PostgreSQL 18.6 上通过 145 项 `clean verify`，零失败、零错误、零跳过。统一证据与 P1 至 P8 准入矩阵见[RC1 统一候选报告](docs/production-readiness/rc1-candidate.md)，各工作流补充证据见[身份与权限](docs/production-readiness/identity-access.md)、[模型质量](docs/production-readiness/model-quality.md)、[运维](docs/production-readiness/operations.md)、[稳定性](docs/production-readiness/stability.md)和[发布工程](docs/production-readiness/release-engineering.md)。
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖双应用隔离、生成与结构化提取、检索问答与引用、JWT、租户与应用停用、个人撤权与恢复、SSE 断流、Run/工作流/评测 Worker 在线复核、预算与幂等、租约与恢复、审批和工作流恢复、模型重试与计费、生产配置守卫、V14 聚合函数与心跳、V15/V16 撤权同步、文件扫描、解析子进程、seccomp/AppArmor、clamd、备份与 PITR 等路径。v0.3.0 基于的 RC2 候选代码 `e69e052` 在 JDK 25 与隔离 PostgreSQL 18.6 上通过 152 项 `clean verify`，零失败、零错误、零跳过；Python 契约测试 81 项通过。统一证据与部署方自验矩阵见[RC2 开源发布候选与部署自验说明](docs/production-readiness/rc2-candidate.md)，各工作流补充证据见[身份与权限](docs/production-readiness/identity-access.md)、[模型质量](docs/production-readiness/model-quality.md)、[运维](docs/production-readiness/operations.md)、[稳定性](docs/production-readiness/stability.md)和[发布工程](docs/production-readiness/release-engineering.md)。
 
 打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
 
@@ -328,7 +328,7 @@ curl -sS http://localhost:8080/api/v1/apps/product-a/tools/ticket-review/version
 - 已交付固定顺序工作流、能力版本与绑定修订固定、持久化步骤结果、租约恢复、截止时间扫描和取消接口。
 - 模型执行当前由内建文本生成和结构化提取执行器处理。可通过配置选择离线桩、Spring AI OpenAI、DeepSeek 或本机 Ollama。
 - 版本发布只接受两个现有能力类型。执行计划随版本保存，首版执行仍使用对应的固定步骤实现。
-- 当前版本提供生产配置启动保护、Worker 心跳与任务队列聚合指标、25 条 Prometheus 告警规则、监控接入说明、发布与回滚手册、加密定时备份与 WAL/PITR 恢复脚本、真实 seccomp/AppArmor 与 clamd 文件安全演练、真实 `SIGTERM` 演练、持续负载与故障注入驱动，以及统一候选镜像级 SBOM、漏洞扫描和本地摘要签名验证。生产环境仍需完成目标 IdP、真实模型费用与质量、目标容量与长稳、真实异地存储与密钥托管、目标监控值班路由、正式签名信任根和明确发布授权。
+- 当前版本提供生产配置启动保护、Worker 心跳与任务队列聚合指标、42 条 Prometheus 规则（30 条告警、12 条记录规则）、监控接入说明、发布与回滚手册、加密定时备份与 WAL/PITR 恢复脚本、真实 seccomp/AppArmor 与 clamd 文件安全演练、真实 `SIGTERM` 演练、分档长稳与故障注入驱动，以及统一候选镜像级 SBOM、漏洞扫描和本地摘要签名验证。部署方使用生产环境时仍需完成目标 IdP、真实模型费用与质量、目标容量与长稳、真实异地存储与密钥托管、目标监控值班路由和正式签名信任根等自验。
 
 独立对象存储服务、异步解析、生成式问答、外部审批凭据核验与写入工具、分支及并行工作流、受限智能体、通知投递、事件与幂等清理任务、应用管理界面、正式 OpenAPI 描述和真实模型质量验收尚未交付。评测服务当前使用精确输出匹配和离线模型桩，人工评分、真实模型质量校准和自动灰度仍待后续阶段。`outbox` 目前负责持久化事务内通知意图，尚无独立投递 Worker。默认 `development` 身份只适用于本地验证。
 

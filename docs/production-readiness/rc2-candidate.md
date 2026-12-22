@@ -2,18 +2,24 @@
 
 本文汇总 `codex/v0.3-rc2-integration` 在 RC1 基线 `codex/v0.3-candidate`（`37878e4`）上集成 RC2 四条工作流后的平台侧验收结果。本项目是**开源通用 AI 能力平台**：平台方负责通用代码、安全默认配置、部署模板、预检工具、自动化测试、供应链清单与本地隔离演练；目标 IdP、授权语料与真实账单、目标容量与监控值班、异地存储与 KMS/HSM、目标内核与部署参数等属于部署方在自身环境中的验收责任，不阻断开源平台发布候选。
 
-结论：平台侧 RC2 开源发布候选 **GO**；正式公开发布动作（合并 `main`、创建 `v0.3.0` 标签、推送镜像或 GitHub Release）仍需明确授权，当前 `productionReleaseAuthorized: false`。P1 至 P8 中的目标环境实测不由平台方伪造或代替，部署方按自身合规要求完成。
+结论：平台侧 RC2 开源发布候选 **GO**，并已作为 **v0.3.0** 于 2026-12-22 正式发布（合并 `main`、创建 `v0.3.0` 标签并发布 GitHub Release）。本次发布为开源源码与 GitHub Release；被验证的应用代码仍为 `e69e052`，正式发布提交仅更新发布文档、演练脚本与验证记录，未推送官方容器镜像，也未执行正式 KMS/HSM 或 Sigstore keyless 签名。P1 至 P8 中的目标环境实测不由平台方伪造或代替，部署方按自身合规要求完成。
+
+## v0.3.0 发布状态
+
+- `v0.2.0` 已于 2026-12-22 补发历史基线版本（tag `v0.2.0`，发布提交 `17426538dd45df85d76a5d3b911d1691995c12ad`），代码对应已验证的 v0.2 应用提交 `0f3f319`。
+- `v0.3.0` 基于 `codex/v0.3-rc2-integration` 合入 `main`，使用带注释标签 `v0.3.0` 并发布 GitHub Release。正式发布提交没有修改 `pom.xml`、`src/main` 或 `Dockerfile`，代码与集成候选 `e69e052` 一致。
+- GitHub Release 提供源码归档、最终构建 JAR（`ai-capability-platform-0.3.0.jar`）、SBOM、许可证清单与漏洞扫描报告；未发布官方容器镜像，部署方可按自身注册表与签名策略构建并签名。
 
 ## 候选标识
 
 | 项目 | 值 |
 |---|---|
-| 候选分支 | `codex/v0.3-rc2-integration` |
-| 主线基线 | `7a07d78d9867adc56189fed0e76a6a8e49823225`，保持不变 |
+| 候选分支 | `codex/v0.3-rc2-integration`，已合入 `main` |
+| 主线基线 | `7a07d78d9867adc56189fed0e76a6a8e49823225`（v0.2.0 合并基线） |
 | RC1 基线 | `codex/v0.3-candidate` @ `37878e4ef2be34b92ac26e1a5919664c7d39f0fc` |
 | 被测应用代码提交（镜像构建） | `e69e052df24dd71ab69b1772ff5bf20c92c6031a` |
 | 演练与门禁脚本修复提交 | `d883e75`（动态迁移版本断言）、`b914717`（V16 恢复演练覆盖；均不改变应用制品） |
-| 应用版本 | `0.3.0`，未创建正式发布标签 |
+| 应用版本 | `0.3.0`，已创建正式发布标签 `v0.3.0` |
 | 宿主全量验收 JAR SHA-256 | `37a747855c415d7dec91fc4182a3e4b8e6131b0fba640022ee09736586511c09` |
 | OCI 本地镜像引用 | `ai-capability-platform:0.3.0-rc2-e69e052` |
 | 本地镜像 ID 与单平台 manifest digest | `sha256:a9d83141b97e8b067679079540fb5ab305979e1a6676830f2ddf7195492d1708` |
@@ -22,7 +28,7 @@
 | 架构与系统 | Linux `arm64`，Ubuntu 24.04，Eclipse Temurin JRE 25 |
 | 数据库迁移 | Flyway V1 至 V16（新增 `V16__idp_revocation_event_sync.sql`） |
 | 远端 CI | GitHub Actions `CI` run `50968356848`（`26e3d1c`）、run `50968826010`（`6fc3856`）、run `50972551783`（`539d904`）与 run `50973542520`（`b914717`）在远端通过全量 `clean verify` 与许可证/SBOM 一致性检查；首轮 job 耗时 1 分 28 秒 |
-| 准入结论 | 平台侧开源发布候选 **GO**；目标环境实测属部署方自验；正式发布动作待明确授权，`productionReleaseAuthorized: false` |
+| 准入结论 | 平台侧开源发布候选 **GO**；`v0.3.0` 已发布；目标环境实测属部署方自验 |
 
 宿主 JAR 与镜像内 JAR 的 521 个归档条目在顺序、解压内容、CRC 与大小上一致；归档字节差异来自宿主与镜像构建 JDK 版本的 ZIP 输出，不代表代码或依赖不同。发布与审计需同时绑定两个 JAR SHA-256、提交与 OCI 摘要。
 
@@ -59,7 +65,7 @@
 | 证据哈希 | `sbom.cdx.json` `fd6e293c70cf30bcb8a4b46eb9f228f03fa879c6e777ac9f2c0839d59c2377ac`；`image-licenses.json` `a5e4d88b260e1229fefefe011930c08d09b46fa38403eb3316a568903fad6e20`；`vulnerabilities.json` `3901069eeda49c88802183ba654b541b6645353d2896803b14c9e0029d53c3bc` | [rc2 README](../compliance/rc2/README.md) |
 | 本地摘要与签名演练 | 回环注册表 manifest digest 与本地镜像 ID 一致；Cosign v3.1.7 正向验签退出 0、错误公钥退出 1；subject.digest 与镜像摘要一致，签名 manifest `sha256:683432d5055610e29c9a4035a9d32d14e1ddc718100966a110d63ccd5db4a99b`，bundle `sha256:0783de2867501e7dbb9bf7b245aa35da79cc04b4014c4b30f95e11ad0f07f411`；`validationOnly: true`，透明日志与时间戳阈值 0 | [signature.json](evidence/rc2/signature/signature.json)、[rc2-signature.md](rc2-signature.md) |
 
-RC1 镜像合规产物保留在 `docs/compliance/images`，未被 RC2 覆盖。残留 48 项均为当前 Ubuntu 仓库无修复版本的 `affected` 项，不能表述为镜像无已知漏洞，发布说明与已知问题应如实列出。本地 Cosign 演练使用一次性密钥并关闭透明日志与时间戳阈值，不属于正式发布签名；开源项目正式发布时可采用维护者批准的签名方式（例如 GitHub Actions OIDC + Sigstore keyless/Rekor 透明日志，或维护者管理的离线密钥），正式发布前需完成并记录对应验签证据。
+RC1 镜像合规产物保留在 `docs/compliance/images`，未被 RC2 覆盖。残留 48 项均为当前 Ubuntu 仓库无修复版本的 `affected` 项，不能表述为镜像无已知漏洞，发布说明与已知问题已如实列出。本地 Cosign 演练使用一次性密钥并关闭透明日志与时间戳阈值，不属于正式发布签名；本次 `v0.3.0` 开源源码发布未包含官方签名容器镜像，部署方如用于生产可按自身批准的签名方式（例如 GitHub Actions OIDC + Sigstore keyless/Rekor，或 KMS/HSM/离线密钥）完成签名与验签。
 
 ## RC2 镜像隔离演练复验
 
@@ -94,7 +100,7 @@ RC1 镜像合规产物保留在 `docs/compliance/images`，未被 RC2 覆盖。�
 | P5 | 灾备与备份 | 加密定时备份与异地移交握手、逻辑恢复、WAL/PITR 工具；候选镜像重跑通过：逻辑归档 223913 字节（V1–V16、V15 撤权 403、V16 事件元数据/索引/约束保留），PITR 基础备份 50356 KiB、8 个 WAL 文件 114696 KiB、恢复点前 V15/V16 状态保留、pgvector 0.8.4 与 HNSW 一致 | 接入自身异地对象存储、KMS/HSM、对象锁，演练跨区域恢复与切换，设定并验收 RPO/RTO、持续归档与恢复点后身份决定对账 | 平台侧就绪（本地恢复） |
 | P6 | 文件安全与隔离 | seccomp、AppArmor profile、解析器资源限制与严格隔离；候选镜像重跑解析隔离、seccomp 拒绝 AF_INET、内核 AppArmor 拒绝白名单外执行、压缩炸弹/条目/文本上限与槽位耗尽、真实 ClamAV 1.5.5/28218 正向与过期 28210 负向 503 零写入、Worker SIGTERM 排空 15.3 秒，profile 已卸载 | 在自身内核与容器运行时组合复验，扩大真实恶意样本集，落实目标环境 clamd 特征库刷新与回滚调度 | 平台侧就绪（本地隔离） |
 | P7 | 生产配置与预检 | 生产配置失败关闭校验；`dev/check-target-preflight.py` 的 `manifest` 校验 10 类目标域与连接预算并生成无密参考部署清单；`config` 检查秘密文件权限、占位拒绝与日志泄露，只输出绑定名与配置键；模板默认 `example_template` 会被拒绝。见 [target-preflight.md](target-preflight.md) | 填写自身部署清单与秘密管理方案，执行预发布弱配置拒绝启动、秘密注入与日志不泄露实测 | 平台侧就绪（工具与模板） |
-| P8 | 供应链与发布 | RC2 候选镜像完成 SBOM（247 组件、246 已声明、0 未知）、许可证清单（135 个 Maven 制品哈希一致）、新鲜 Trivy 扫描（0 CRITICAL/HIGH、43 MEDIUM、5 LOW，均有修复版本为 0）、本地回环注册表摘要推送与 Cosign v3.1.7 正反向验签；统一证据门禁、风险接受与签名策略检查工具可用；远端 CI 通过 | 若部署方需要正式生产准入，按自身流程完成生产注册表不可变摘要、正式签名/透明日志或离线信任策略、残留风险书面接受与具名负责人评审；开源平台正式发布动作由维护者授权并选择签名方式 | 平台侧就绪（发布动作待授权） |
+| P8 | 供应链与发布 | RC2 候选镜像完成 SBOM（247 组件、246 已声明、0 未知）、许可证清单（135 个 Maven 制品哈希一致）、新鲜 Trivy 扫描（0 CRITICAL/HIGH、43 MEDIUM、5 LOW，均有修复版本为 0）、本地回环注册表摘要推送与 Cosign v3.1.7 正反向验签；统一证据门禁、风险接受与签名策略检查工具可用；远端 CI 通过；`v0.3.0` 已发布 GitHub Release | 若部署方需要正式生产准入，按自身流程完成生产注册表不可变摘要、正式签名/透明日志或离线信任策略、残留风险书面接受与具名负责人评审 | 平台侧就绪（`v0.3.0` 源码已发布；无官方签名镜像） |
 
 ## 部署方自验范围与边界
 
@@ -106,13 +112,13 @@ RC1 镜像合规产物保留在 `docs/compliance/images`，未被 RC2 覆盖。�
 - 目标内核、容器运行时、恶意样本集与特征库刷新要求由部署方复验；平台提供 seccomp、AppArmor profile、受限 clamd 镜像与本地演练。
 - 目标部署清单、秘密管理方案与完整配置由部署方填写；`dev/check-target-preflight.py` 与示例模板帮助提前发现弱配置与泄露。
 - 残留 43 MEDIUM 与 5 LOW 漏洞（48 项均无上游修复版本）应在发布说明中如实披露；对高风险或受监管的生产部署，由部署方按自身制度完成风险接受。
-- 当前本地签名演练为 `validationOnly: true`，使用一次性密钥并将透明日志与时间戳阈值设为零，不能表述为正式发布签名；正式公开签名由维护者在发布前完成。
-- 平台侧本地验证不构成任何部署方的生产放行证据；只有正式发布动作尚未获得授权，`main` 保持 `7a07d78`，未合并、未创建标签、未发布。
+- 当前本地签名演练为 `validationOnly: true`，使用一次性密钥并将透明日志与时间戳阈值设为零，不能表述为正式发布签名；本次 `v0.3.0` 未发布官方签名容器镜像，部署方如用于生产需按自身策略完成正式签名与验签。
+- 平台侧本地验证不构成任何部署方的生产放行证据；`v0.3.0` 开源源码已发布，目标环境的 P1 至 P8 仍需部署方自行完成。
 
 ## 开源发布收尾与部署方指引
 
-1. 保持 `main` 为 `7a07d78`，保持 `codex/v0.3-candidate` 与 RC1 历史证据不变；在获得明确发布授权前不合并、不打正式标签、不推送生产制品。
-2. 维护者在正式发布前冻结最终提交，集中执行全量 `clean verify`、Python 契约测试、隔离演练、SBOM、许可证清单与新鲜漏洞扫描，并选择开源发布签名方式（例如 GitHub Actions OIDC + Sigstore keyless/Rekor 或维护者批准的离线密钥），在发布说明中记录最终提交、JAR、OCI 摘要、报告哈希与验签结果。
-3. 获得明确授权后，再执行 `main` 合并、创建 `v0.3.0` 标签、发布 GitHub Release 或镜像/制品，并保留回滚目标与已知问题说明。
+1. 保持 `v0.3.0` 已发布提交与标签不可变，保留 `codex/v0.3-candidate`、RC1 与 RC2 历史证据；后续功能和版本开发从 `main` 开独立分支。
+2. 维护者在发布前已冻结最终提交，执行全量 `clean verify`、Python 契约测试、隔离演练、SBOM、许可证清单与新鲜漏洞扫描，并在 GitHub Release 记录最终提交、JAR、证据哈希与本地演练边界。
+3. `v0.3.0` 已完成 `main` 合并、标签与 GitHub Release；本次未推送官方容器镜像，后续如增加官方镜像或正式签名，应对不可变摘要重新生成证明并保留验签记录。
 4. 部署方按自身环境使用 `dev/check-target-preflight.py` 与 `dev/fixtures/target-environment.example.json` 完成预检；如需正式生产准入，可按 [target-verification.md](target-verification.md) 与 [rc2-release-gate.md](rc2-release-gate.md) 记录自身目标环境的 P1 至 P8 证据、负责人评审与签字。
 5. 平台文档继续如实说明本地测量边界、残留漏洞与未验证范围，持续接收部署方反馈并迭代默认配置、部署模板与预检工具。

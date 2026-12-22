@@ -1,6 +1,6 @@
-# RC2 统一集成候选镜像合规证据
+# RC2 统一集成候选镜像合规证据（v0.3.0）
 
-本目录保存 `codex/v0.3-rc2-integration` 在提交 `e69e052df24dd71ab69b1772ff5bf20c92c6031a` 上构建的 RC2 本地候选镜像 `ai-capability-platform:0.3.0-rc2-e69e052` 的镜像级 SBOM、许可证清单与新鲜漏洞扫描报告。RC1 证据保留在 [`docs/compliance/images`](../images/README.md)，未被覆盖。
+本目录保存 `codex/v0.3-rc2-integration` 在提交 `e69e052df24dd71ab69b1772ff5bf20c92c6031a` 上构建的 RC2 本地候选镜像 `ai-capability-platform:0.3.0-rc2-e69e052` 的镜像级 SBOM、许可证清单与新鲜漏洞扫描报告。该应用代码已作为 2026-12-22 发布的 `v0.3.0` 开源源码基线；正式发布提交仅更新发布文档与验证脚本，不改变应用制品。RC1 证据保留在 [`docs/compliance/images`](../images/README.md)，未被覆盖。
 
 ## 产物与绑定
 
@@ -17,7 +17,7 @@
 
 ## 边界
 
-- 以上均为本地 RC2 工程候选证据，绑定本地镜像 ID，不是生产注册表不可变摘要，也不替代 P1 至 P8 目标环境实测。
+- 以上均为本地 RC2 工程候选证据，绑定本地镜像 ID，不是生产注册表不可变摘要，也不替代 P1 至 P8 目标环境实测。`v0.3.0` 以源码与 GitHub Release 发布，本目录产物作为该版本的候选镜像证明随源码和 Release 提供。
 - 残留 43 MEDIUM 与 5 LOW 漏洞尚无具名安全负责人书面风险接受，不能表述为镜像无已知漏洞。
-- 尚未对 RC2 执行正式 KMS/HSM Cosign 签名、透明日志条目或生产注册表发布；`productionReleaseAuthorized` 保持 `false`。
+- 本次开源发布未推送官方容器镜像，也未执行正式 KMS/HSM 或 Sigstore keyless 签名；部署方如用于生产，应按自身注册表与签名策略重新绑定并完成验签。
 - 两个生成脚本的默认输出路径仍为 `docs/compliance/images`；更新 RC2 证据时须先备份或恢复 RC1 产物，避免混淆 RC1 与 RC2 绑定的镜像。
