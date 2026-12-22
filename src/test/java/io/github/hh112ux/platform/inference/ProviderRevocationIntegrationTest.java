@@ -12,6 +12,7 @@ import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.access.SubjectAccessService;
 import io.github.hh112ux.platform.access.TenantScope;
 import io.github.hh112ux.platform.common.ApiException;
+import io.github.hh112ux.platform.TestPostgresContainers;
 import io.github.hh112ux.platform.evaluation.EvaluationCaseRequest;
 import io.github.hh112ux.platform.evaluation.EvaluationDatasetRequest;
 import io.github.hh112ux.platform.evaluation.EvaluationRepository;
@@ -69,7 +70,7 @@ class ProviderRevocationIntegrationTest {
     private final List<String> dispatched = new ArrayList<>();
 
     @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.6")
+    static final PostgreSQLContainer POSTGRES = TestPostgresContainers.create("postgres:18.6")
             .withDatabaseName("ai_platform").withUsername("ai_platform_owner")
             .withInitScript("db/test-roles.sql");
 

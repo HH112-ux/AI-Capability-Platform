@@ -56,3 +56,14 @@ jobs:
 
       - name: Check license inventory and SBOM
         run: ./scripts/generate-compliance.sh --check
+
+      - name: Run automation contract tests
+        run: python3 -m unittest discover -s dev -p 'test_*.py'
+
+      - name: Check the checked-in OpenAPI contract against the release baseline
+        run: |
+          python3 dev/check-openapi.py docs/openapi/platform-v1.json
+          if git cat-file -e "origin/main:docs/openapi/platform-v1.json" 2>/dev/null; then
+            git show origin/main:docs/openapi/platform-v1.json > /tmp/openapi-baseline.json
+            python3 dev/check-openapi.py docs/openapi/platform-v1.json --baseline /tmp/openapi-baseline.json
+          fi

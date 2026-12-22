@@ -15,6 +15,7 @@ import io.github.hh112ux.platform.catalog.CapabilityDescriptor;
 import io.github.hh112ux.platform.catalog.CapabilityRelease;
 import io.github.hh112ux.platform.catalog.CapabilityService;
 import io.github.hh112ux.platform.catalog.PublishRequest;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -45,6 +46,7 @@ public class CapabilityController {
     }
 
     @GetMapping("/health")
+    @SecurityRequirements
     public Map<String, String> health() {
         return Map.of("status", "UP", "service", "ai-capability-platform", "displayName", "AI Capability Platform");
     }

@@ -28,6 +28,7 @@ import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.sun.net.httpserver.HttpServer;
+import io.github.hh112ux.platform.TestPostgresContainers;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,7 +63,7 @@ class JwtIsolationIntegrationTest {
     private static volatile RSAKey key;
 
     @Container
-    static final PostgreSQLContainer DB = new PostgreSQLContainer("postgres:18.6")
+    static final PostgreSQLContainer DB = TestPostgresContainers.create("postgres:18.6")
             .withDatabaseName("ai_platform").withUsername("ai_platform_owner")
             .withPassword("owner-test-password").withInitScript("db/test-roles.sql");
 

@@ -89,7 +89,7 @@ class PlatformRuntimeIntegrationTests {
             .connectTimeout(Duration.ofSeconds(5)).build();
 
     @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.6")
+    static final PostgreSQLContainer POSTGRES = TestPostgresContainers.create("postgres:18.6")
             .withDatabaseName("ai_platform")
             .withUsername("ai_platform_owner")
             .withPassword("owner-test-password")

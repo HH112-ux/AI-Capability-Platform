@@ -25,6 +25,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import io.github.hh112ux.platform.access.Caller;
+import io.github.hh112ux.platform.TestPostgresContainers;
 import io.github.hh112ux.platform.knowledge.KnowledgeDocumentRequest;
 import io.github.hh112ux.platform.knowledge.KnowledgeService;
 import io.github.hh112ux.platform.knowledge.KnowledgeSpaceRequest;
@@ -51,7 +52,7 @@ class KnowledgeAnswerIntegrationTest {
     private static final HttpClient HTTP = HttpClient.newHttpClient();
 
     @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(
+    static final PostgreSQLContainer POSTGRES = TestPostgresContainers.create(
             DockerImageName.parse(System.getProperty("knowledge.test.image", "postgres:18.6"))
                     .asCompatibleSubstituteFor("postgres"))
             .withDatabaseName("ai_platform")

@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import io.github.hh112ux.platform.TestPostgresContainers;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ class RuntimeOperationalMetricsIntegrationTest {
     private static final HttpClient HTTP = HttpClient.newHttpClient();
 
     @Container
-    static final PostgreSQLContainer DB = new PostgreSQLContainer("postgres:18.6")
+    static final PostgreSQLContainer DB = TestPostgresContainers.create("postgres:18.6")
             .withDatabaseName("ai_platform").withUsername("ai_platform_owner")
             .withPassword("owner-test-password").withInitScript("db/test-roles.sql");
 

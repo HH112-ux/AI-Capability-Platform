@@ -3,11 +3,11 @@
   "project": {
     "groupId": "io.github.hh112ux",
     "artifactId": "ai-capability-platform",
-    "version": "0.3.0",
-    "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.3.0?type=jar",
+    "version": "0.4.0-SNAPSHOT",
+    "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.4.0-SNAPSHOT?type=jar",
     "license": "MIT"
   },
-  "snapshotTimestamp": "2026-12-22T05:54:56Z",
+  "snapshotTimestamp": "2026-12-22T05:57:24Z",
   "generator": {
     "sbom": "org.cyclonedx:cyclonedx-maven-plugin:2.9.3",
     "dependencyTree": "org.apache.maven.plugins:maven-dependency-plugin:3.11.0",
@@ -29,16 +29,16 @@
     ]
   },
   "summary": {
-    "totalComponents": 190,
-    "directComponents": 18,
-    "transitiveComponents": 172,
+    "totalComponents": 194,
+    "directComponents": 19,
+    "transitiveComponents": 175,
     "scopeCounts": {
-      "compile": 139,
+      "compile": 146,
       "runtime": 9,
-      "test": 42
+      "test": 39
     },
     "licenseCounts": {
-      "Apache-2.0": 159,
+      "Apache-2.0": 163,
       "BSD-2-Clause": 2,
       "BSD-3-Clause": 8,
       "CC0-1.0": 1,
@@ -2124,6 +2124,80 @@
       ]
     },
     {
+      "coordinate": "io.swagger.core.v3:swagger-core:3.0.0",
+      "group": "io.swagger.core.v3",
+      "artifact": "swagger-core",
+      "version": "3.0.0",
+      "purl": "pkg:maven/io.swagger.core.v3/swagger-core@3.0.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/swagger-api/swagger-core/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://groups.google.com/forum/#!forum/swagger-swaggersocket"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-core"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-core"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.swagger.core.v3:swagger-models:3.0.0",
+      "group": "io.swagger.core.v3",
+      "artifact": "swagger-models",
+      "version": "3.0.0",
+      "purl": "pkg:maven/io.swagger.core.v3/swagger-models@3.0.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/swagger-api/swagger-core/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://groups.google.com/forum/#!forum/swagger-swaggersocket"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-models"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-models"
+        }
+      ]
+    },
+    {
       "coordinate": "jakarta.activation:jakarta.activation-api:2.1.4",
       "group": "jakarta.activation",
       "artifact": "jakarta.activation-api",
@@ -2132,7 +2206,7 @@
       "maven": {
         "direct": false,
         "scopes": [
-          "test"
+          "compile"
         ]
       },
       "licenses": [
@@ -2259,7 +2333,7 @@
       "maven": {
         "direct": false,
         "scopes": [
-          "test"
+          "compile"
         ]
       },
       "licenses": [
@@ -2662,7 +2736,7 @@
       "maven": {
         "direct": false,
         "scopes": [
-          "test"
+          "compile"
         ]
       },
       "licenses": [
@@ -4165,6 +4239,56 @@
         {
           "type": "website",
           "url": "https://bitbucket.org/snakeyaml/snakeyaml-engine"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springdoc:springdoc-openapi-starter-common:3.3.0",
+      "group": "org.springdoc",
+      "artifact": "springdoc-openapi-starter-common",
+      "version": "3.3.0",
+      "purl": "pkg:maven/org.springdoc/springdoc-openapi-starter-common@3.3.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://springdoc.org/springdoc-openapi-starter-common/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0",
+      "group": "org.springdoc",
+      "artifact": "springdoc-openapi-starter-webmvc-api",
+      "version": "3.3.0",
+      "purl": "pkg:maven/org.springdoc/springdoc-openapi-starter-webmvc-api@3.3.0?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://springdoc.org/springdoc-openapi-starter-webmvc-api/"
         }
       ]
     },

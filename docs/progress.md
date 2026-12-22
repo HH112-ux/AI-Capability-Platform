@@ -1,5 +1,37 @@
 # 工程进度与下一步
 
+## 2026-12-22 R0 最小开源范围收口（已验证，待提交与发布授权）
+
+- 范围与状态：当前分支 `codex/v0.4-integration`，基线提交 `dea48c0`。按已确认的 R0 边界保留同步上传默认 PostgreSQL 对象路径、数据库租约异步入库、解析器 SPI 和 OpenAPI 3.1；通知投递、保留期清理、对象生命周期、S3/本机文件存储、模型/嵌入/IdP 事件源 SPI、Helm/Kustomize、发行签名流水线与官方多架构镜像均不进入最小版本，完整延后资产保存在 `codex/v0.4-deferred-assets` 提交 `8cc2d1f`。当前全部改动仍在未提交工作区，未合并 `main`、未打标签、未发布。
+- 对象存储与兼容：新增 `V17__generic_object_storage.sql`、`ObjectContentStore`、`PostgresObjectContentStore` 与 `ObjectStorageService`；同步上传写入 `platform_objects`/`platform_object_bytes` 并建立 `knowledge_document_object_links`，下载校验大小与 SHA-256，旧 `knowledge_file_objects` 保留只读回退。对应能力：保持现有 v1 上传/下载行为并建立提供方无关边界；主要风险是 RLS、最小权限、原件完整性和旧数据恢复，已用隔离 PostgreSQL 集成测试覆盖。
+- 异步入库：新增 `V18__asynchronous_ingestion.sql`、解析器 SPI、数据库租约领取/续租函数、`KnowledgeUploadTaskController`、`KnowledgeUploadTaskService` 与 `KnowledgeUploadTaskWorker`；支持 `202` 与 `Location`、幂等键、状态查询、取消、重试、租约过期接管、旧代次拒绝和单修订发布。Worker 在独立解析路径先扫描再解析；任务记录与原件不自动清理，保留期回收留待 R5 治理候选。
+- OpenAPI 与接口契约：接入 springdoc OpenAPI 3.1，`/v3/api-docs` 输出并提交 `docs/openapi/platform-v1.json`（58 个操作）；`dev/check-openapi.py` 校验版本、成功响应、公开端点与受保护端点认证、异步入库 `202`/`Location` 以及操作、响应和参数移除；`dev/test_check_openapi.py` 覆盖契约检查器。
+- 构建与测试夹具：修正 Springdoc、Compose/环境配置与 CI 契约步骤；新增测试用 `TestPostgresContainers` 固定绑定本机已确认空闲的端口，避免 Colima 下测试容器随机映射与本机 MySQL `33060` 冲突。该辅助类只影响测试启动，不改变应用协议或生产配置。
+- 验证结果（绑定当前未提交工作区，JDK 25、隔离 PostgreSQL 18.6、Testcontainers）：
+  - `./mvnw -B -ntp clean verify`：160 项通过，0 失败、0 错误、0 跳过（1 分 31 秒）；覆盖同步对象路径、旧表回退、异步入库幂等/租约接管/取消/重试/租户并发配额、解析器与 PostgreSQL 对象存储契约、OpenAPI 快照。
+  - `python3 -m unittest discover -s dev -p 'test_*.py'`：86 项通过；`python3 dev/check-openapi.py docs/openapi/platform-v1.json` 通过 58 个操作；OpenAPI 快照更新后无环境变量复跑无漂移。
+  - `python3 dev/check-compose-config.py`：基础、parser、AppArmor、clamd 宿主机与 clamd 容器五种组合渲染通过。
+  - `./scripts/generate-compliance.sh && ./scripts/generate-compliance.sh --check`：194 个组件（19 direct、175 transitive）SBOM/许可证清单可复现。
+  - `git diff --check` 通过；变更文件模式扫描未发现真实凭据，静态扫描仅命中被忽略的本地 `.env` 与既有合成测试夹具，未读取或输出凭据值。
+- 未验证和延后范围：未执行 V17/V18 的逻辑备份恢复/PITR 专表演练、镜像构建与漏洞扫描、S3 真实服务、目标集群、正式 OIDC/Rekor 签名或发布流程；这些不属于本次 R0 最小版本验收。运维和发行能力未伪装为已验证。
+- 下一步：审阅工作区差异并获授权后提交、推送 `codex/v0.4-integration`；在此之前保持所有改动在工作区，不合并主线或发布。后续 R1 仅从已验证基线推进。
+
+## 2026-12-22 路线校准：产品能力优先，内部使用后再补运维
+
+- 对照最初设想和当前代码后，发现三项需要主动纠正的偏差。可发布能力只有文本生成与结构化提取，运行时按能力枚举直接执行，执行计划尚未用于调度。Spring AI 只覆盖 OpenAI 模式，DeepSeek 与 Ollama 仍走独立 HTTP 客户端。发行、扫描、灾备和基础设施投入领先于真实流式、质量评测和内部产品使用闭环。本次核对依据包括 [CapabilityKind.java](../src/main/java/io/github/hh112ux/platform/catalog/CapabilityKind.java)、[RunService.java](../src/main/java/io/github/hh112ux/platform/runtime/RunService.java)、[ModelGateway.java](../src/main/java/io/github/hh112ux/platform/inference/ModelGateway.java)、[ChatCompletionClient.java](../src/main/java/io/github/hh112ux/platform/inference/ChatCompletionClient.java)、[RunController.java](../src/main/java/io/github/hh112ux/platform/entrypoint/RunController.java) 与 [EvaluationService.java](../src/main/java/io/github/hh112ux/platform/evaluation/EvaluationService.java)。
+- 新的执行基线见[项目执行计划](roadmap.md)，路线基线为 v4。顺序为 R0 冻结运维扩张并形成可用的开源版本、R1 收敛通用能力内核、R2 落实 Spring AI 主路径与增量流、R3 让内部产品先用起来、R4 按反馈完善产品能力、R5 根据内部使用补齐运维、R6 在外部使用和目标负载出现后推进规模化。R4 保持产品主线优先级。R5 在 R3 形成反馈后按需开放，只有阻断持续使用的运维缺口可以提前处理。架构目标保持，旧的 M0–M5 执行顺序由新计划取代。
+- 优先级明确为产品能力先行。已有运维与发行成果继续保留为可复用资产，当前阶段不再继续扩建 Kubernetes、正式签名与供应链证明、生产注册表、完整告警、灾备和多地部署。部署模板、预检工具和供应链资料由此前开源交付面中的固定项，调整为内部使用出现需要后再逐项实施的条件性运维能力。许可证、基础构建与启动说明继续保留。
+- R0 只保留运行产品和保证正确性所需的最小范围。R1 起从已验证基线建立独立分支，不把执行器重构或流式改造夹带进当前版本。除严重缺陷和安全修复外，提前扩展智能体、多模态或新增基础设施仍不进入当前阶段。
+- R1 不预先立项摘要等第三项能力。执行器抽象先用现有两种能力完成横向迁移，通用性最终由明确消费方提出的第三项能力检验。测试执行器只验证注册机制，不作为阶段完成依据。
+- 当前 `v0.3.0` 是正式基线。`codex/v0.4-integration` 尚未提交、合并或发布，不能计为已交付版本；R0 保留范围的全量验证结果见本页顶部记录。
+
+## 2026-12-22 v0.4.0 集成分支（进行中）
+
+- `codex/v0.4-integration` 保留 v0.3.0 正式基线，当前在工作区推进通用对象内容存储、数据库租约异步上传任务、OpenAPI 快照和适配器边界。截至本次核对，新增迁移为 `V17__generic_object_storage.sql` 与 `V18__asynchronous_ingestion.sql`，相关代码和测试尚未形成最终提交。
+- 这些改动体现产品接入和异步入库方向，但迁移、旧接口兼容、幂等、租约代次、清理和数据权限仍需随 R0 统一收口。当前结果不能标记为已发布的 v0.4.0。
+- 运维与正式发行资料继续存在于仓库，但按新路线暂不扩大投入。未执行的目标环境验证如实保留为未验证范围，不阻塞内部试用所需的最小开源版本。
+- 上述为 R0 收口前盘点记录；最终保留范围、延后资产分支和验证结果以本页顶部 R0 记录为准。
+
 ## 2026-12-22 v0.2.0 与 v0.3.0 开源正式发布
 
 - **v0.2.0 已补发**：`v0.2` 阶段此前只合入 `main` 而没有正式标签。2026-12-22 基于 v0.2 合并基线 `7a07d78` 创建 `codex/v0.2-release`，仅将 `pom.xml` 从 `0.1.0-SNAPSHOT` 确定为 `0.2.0`、同步发布文档和合规清单，应用代码保持已验证的 `0f3f319`。发布提交 `17426538dd45df85d76a5d3b911d1691995c12ad`，已推送标签 `v0.2.0` 并创建 GitHub Release。JDK 25 与隔离 PostgreSQL 18.6 上 78 项测试通过（0 失败、0 错误、0 跳过），190 个 Maven 组件的 SBOM/许可证清单可逐字节复现，JAR SHA-256 为 `ff8883593dcf8773cf2ba29cf4440cce86adea01eb9f636015f93eead08e8676`。

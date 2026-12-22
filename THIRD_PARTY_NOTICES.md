@@ -3,10 +3,10 @@
 > 本文件由 `scripts/generate-compliance.sh` 自动生成，请勿手工修改。
 > 更新 Maven 依赖后应重新生成并审阅差异；工程清单不构成法律意见。
 
-- 依赖快照时间（UTC）：`2026-12-22T05:54:56Z`
-- 项目：`io.github.hh112ux:ai-capability-platform:0.3.0`
-- 覆盖范围：190 个第三方 Maven 组件，其中直接依赖 18 个、传递依赖 172 个。
-- Maven 作用域：compile 139 个、runtime 9 个、test 42 个。
+- 依赖快照时间（UTC）：`2026-12-22T05:57:24Z`
+- 项目：`io.github.hh112ux:ai-capability-platform:0.4.0-SNAPSHOT`
+- 覆盖范围：194 个第三方 Maven 组件，其中直接依赖 19 个、传递依赖 175 个。
+- Maven 作用域：compile 146 个、runtime 9 个、test 39 个。
 - 本项目自身采用 [MIT 许可证](LICENSE)，版权署名为 Caspian；第三方组件适用各自许可证。
 
 ## 范围说明
@@ -22,7 +22,7 @@
 
 | SPDX 标识 | 组件数 | 许可证参考 |
 |---|---:|---|
-| `Apache-2.0` | 159 | [许可证文本或说明](https://www.apache.org/licenses/LICENSE-2.0) |
+| `Apache-2.0` | 163 | [许可证文本或说明](https://www.apache.org/licenses/LICENSE-2.0) |
 | `BSD-2-Clause` | 2 | [许可证文本或说明](https://spdx.org/licenses/BSD-2-Clause.html) |
 | `BSD-3-Clause` | 8 | [许可证文本或说明](https://spdx.org/licenses/BSD-3-Clause.html) |
 | `CC0-1.0` | 1 | [许可证文本或说明](https://creativecommons.org/publicdomain/zero/1.0/) |
@@ -142,10 +142,12 @@
 | `io.prometheus:prometheus-metrics-tracer-common:1.10.0` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/io/prometheus/prometheus-metrics-tracer-common/1.10.0/prometheus-metrics-tracer-common-1.10.0.pom) |
 | `io.swagger.core.v3:swagger-annotations-jakarta:2.2.38` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/io/swagger/core/v3/swagger-annotations-jakarta/2.2.38/swagger-annotations-jakarta-2.2.38.pom) |
 | `io.swagger.core.v3:swagger-annotations:2.2.31` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/io/swagger/core/v3/swagger-annotations/2.2.31/swagger-annotations-2.2.31.pom) |
-| `jakarta.activation:jakarta.activation-api:2.1.4` | `test` | 否 | [`BSD-3-Clause`](https://spdx.org/licenses/BSD-3-Clause.html) | [POM](https://repo.maven.apache.org/maven2/jakarta/activation/jakarta.activation-api/2.1.4/jakarta.activation-api-2.1.4.pom) |
+| `io.swagger.core.v3:swagger-core:3.0.0` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/io/swagger/core/v3/swagger-core/3.0.0/swagger-core-3.0.0.pom) |
+| `io.swagger.core.v3:swagger-models:3.0.0` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/io/swagger/core/v3/swagger-models/3.0.0/swagger-models-3.0.0.pom) |
+| `jakarta.activation:jakarta.activation-api:2.1.4` | `compile` | 否 | [`BSD-3-Clause`](https://spdx.org/licenses/BSD-3-Clause.html) | [POM](https://repo.maven.apache.org/maven2/jakarta/activation/jakarta.activation-api/2.1.4/jakarta.activation-api-2.1.4.pom) |
 | `jakarta.annotation:jakarta.annotation-api:3.0.0` | `compile` | 否 | [`EPL-2.0`](https://www.eclipse.org/legal/epl-2.0/)、[`GPL-2.0-with-classpath-exception`](https://www.gnu.org/software/classpath/license.html) | [POM](https://repo.maven.apache.org/maven2/jakarta/annotation/jakarta.annotation-api/3.0.0/jakarta.annotation-api-3.0.0.pom) |
 | `jakarta.validation:jakarta.validation-api:3.1.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/jakarta/validation/jakarta.validation-api/3.1.1/jakarta.validation-api-3.1.1.pom) |
-| `jakarta.xml.bind:jakarta.xml.bind-api:4.0.5` | `test` | 否 | [`BSD-3-Clause`](https://spdx.org/licenses/BSD-3-Clause.html) | [POM](https://repo.maven.apache.org/maven2/jakarta/xml/bind/jakarta.xml.bind-api/4.0.5/jakarta.xml.bind-api-4.0.5.pom) |
+| `jakarta.xml.bind:jakarta.xml.bind-api:4.0.5` | `compile` | 否 | [`BSD-3-Clause`](https://spdx.org/licenses/BSD-3-Clause.html) | [POM](https://repo.maven.apache.org/maven2/jakarta/xml/bind/jakarta.xml.bind-api/4.0.5/jakarta.xml.bind-api-4.0.5.pom) |
 | `net.bytebuddy:byte-buddy-agent:1.18.17` | `test` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy-agent/1.18.17/byte-buddy-agent-1.18.17.pom) |
 | `net.bytebuddy:byte-buddy:1.18.17` | `test` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy/1.18.17/byte-buddy-1.18.17.pom) |
 | `net.java.dev.jna:jna:5.18.1` | `test` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0)、[`LGPL-2.1-or-later`](https://www.gnu.org/licenses/old-licenses/lgpl-2.1-standalone.html) | [POM](https://repo.maven.apache.org/maven2/net/java/dev/jna/jna/5.18.1/jna-5.18.1.pom) |
@@ -156,7 +158,7 @@
 | `org.antlr:antlr4-runtime:4.13.1` | `compile` | 否 | [`BSD-3-Clause`](https://opensource.org/licenses/BSD-3-Clause) | [POM](https://repo.maven.apache.org/maven2/org/antlr/antlr4-runtime/4.13.1/antlr4-runtime-4.13.1.pom) |
 | `org.apache.commons:commons-collections4:4.6.0` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/commons/commons-collections4/4.6.0/commons-collections4-4.6.0.pom) |
 | `org.apache.commons:commons-compress:1.28.0` | `test` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/commons/commons-compress/1.28.0/commons-compress-1.28.0.pom) |
-| `org.apache.commons:commons-lang3:3.21.0` | `test` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.21.0/commons-lang3-3.21.0.pom) |
+| `org.apache.commons:commons-lang3:3.21.0` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.21.0/commons-lang3-3.21.0.pom) |
 | `org.apache.commons:commons-math3:3.6.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/commons/commons-math3/3.6.1/commons-math3-3.6.1.pom) |
 | `org.apache.logging.log4j:log4j-api:2.26.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-api/2.26.1/log4j-api-2.26.1.pom) |
 | `org.apache.logging.log4j:log4j-to-slf4j:2.26.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-to-slf4j/2.26.1/log4j-to-slf4j-2.26.1.pom) |
@@ -203,6 +205,8 @@
 | `org.slf4j:jul-to-slf4j:2.0.20` | `compile` | 否 | [`MIT`](https://opensource.org/license/mit/) | [POM](https://repo.maven.apache.org/maven2/org/slf4j/jul-to-slf4j/2.0.20/jul-to-slf4j-2.0.20.pom) |
 | `org.slf4j:slf4j-api:2.0.20` | `compile` | 否 | [`MIT`](https://opensource.org/license/mit/) | [POM](https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/2.0.20/slf4j-api-2.0.20.pom) |
 | `org.snakeyaml:snakeyaml-engine:3.0.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/snakeyaml/snakeyaml-engine/3.0.1/snakeyaml-engine-3.0.1.pom) |
+| `org.springdoc:springdoc-openapi-starter-common:3.3.0` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/springdoc/springdoc-openapi-starter-common/3.3.0/springdoc-openapi-starter-common-3.3.0.pom) |
+| `org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0` | `compile` | 是 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/springdoc/springdoc-openapi-starter-webmvc-api/3.3.0/springdoc-openapi-starter-webmvc-api-3.3.0.pom) |
 | `org.springframework.ai:spring-ai-commons:2.1.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/springframework/ai/spring-ai-commons/2.1.1/spring-ai-commons-2.1.1.pom) |
 | `org.springframework.ai:spring-ai-model:2.1.1` | `compile` | 否 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/springframework/ai/spring-ai-model/2.1.1/spring-ai-model-2.1.1.pom) |
 | `org.springframework.ai:spring-ai-openai:2.1.1` | `compile` | 是 | [`Apache-2.0`](https://www.apache.org/licenses/LICENSE-2.0) | [POM](https://repo.maven.apache.org/maven2/org/springframework/ai/spring-ai-openai/2.1.1/spring-ai-openai-2.1.1.pom) |

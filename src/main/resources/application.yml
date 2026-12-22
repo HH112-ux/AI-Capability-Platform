@@ -29,6 +29,14 @@ spring:
         size: 2
   lifecycle:
     timeout-per-shutdown-phase: 30s
+springdoc:
+  api-docs:
+    enabled: ${PLATFORM_OPENAPI_ENABLED:true}
+    path: /v3/api-docs
+    version: OPENAPI_3_1
+    server-url: /
+  swagger-ui:
+    enabled: false
 server:
   port: ${PORT:8080}
   shutdown: graceful
@@ -151,3 +159,9 @@ platform:
     synchronous-wait: PT3S
     maximum-parallel-runs: ${PLATFORM_RUNTIME_MAXIMUM_PARALLEL_RUNS:8}
     worker-enabled: ${PLATFORM_RUNTIME_WORKER_ENABLED:true}
+  ingestion:
+    enabled: ${PLATFORM_INGESTION_ENABLED:false}
+    poll-interval: PT1S
+    lease-duration: PT1M
+    maximum-parallel-tasks: ${PLATFORM_INGESTION_MAXIMUM_PARALLEL_TASKS:2}
+    maximum-parallel-tasks-per-tenant: ${PLATFORM_INGESTION_MAXIMUM_PARALLEL_TASKS_PER_TENANT:2}

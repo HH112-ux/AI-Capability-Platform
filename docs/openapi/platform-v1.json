@@ -1,0 +1,4183 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "AI Capability Platform API",
+    "description" : "Versioned business API. Fields not declared in this contract are not stable.",
+    "license" : {
+      "name" : "MIT",
+      "url" : "https://opensource.org/license/mit"
+    },
+    "version" : "0.4.0-SNAPSHOT"
+  },
+  "servers" : [ {
+    "url" : "/",
+    "description" : "Relative to the deployment origin"
+  } ],
+  "security" : [ {
+    "platformOidc" : [ ]
+  } ],
+  "paths" : {
+    "/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/documents/{id}/acl" : {
+      "put" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "replaceAcl",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KnowledgeAcl"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/access/subjects/{subjectId}" : {
+      "get" : {
+        "tags" : [ "subject-access-controller" ],
+        "operationId" : "state",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "subjectId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubjectAccessState"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "subject-access-controller" ],
+        "operationId" : "change",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "subjectId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubjectAccessRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubjectAccessState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/idp/revocation-events" : {
+      "post" : {
+        "tags" : [ "idp-revocation-controller" ],
+        "operationId" : "receive",
+        "parameters" : [ {
+          "name" : "X-IdP-Key-Id",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "X-IdP-Timestamp",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "X-IdP-Event-Id",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "X-IdP-Signature",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "string",
+                "format" : "byte"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdpRevocationEventResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/apps/{applicationId}/workflows/{workflowKey}/versions/{version}/runs" : {
+      "post" : {
+        "tags" : [ "workflow-controller" ],
+        "operationId" : "start",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "workflowKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "version",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorkflowRunRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkflowRunView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/tools/{toolKey}/versions/{version}/proposals" : {
+      "post" : {
+        "tags" : [ "tool-controller" ],
+        "operationId" : "propose",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "toolKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "version",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ToolProposalRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ToolProposalView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/tools/{toolKey}/versions/{version}/invocations" : {
+      "post" : {
+        "tags" : [ "tool-controller" ],
+        "operationId" : "invoke",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "toolKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "version",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ToolInvocationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ToolInvocationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/tools/proposals/{proposalId}/decisions" : {
+      "post" : {
+        "tags" : [ "tool-controller" ],
+        "operationId" : "decide",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "proposalId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ToolDecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ToolProposalView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/knowledge/{spaceKey}/search" : {
+      "post" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "search",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KnowledgeSearchRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/KnowledgeSearchResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/knowledge/{spaceKey}/answers" : {
+      "post" : {
+        "tags" : [ "knowledge-answer-controller" ],
+        "operationId" : "answer",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KnowledgeAnswerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KnowledgeAnswer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/capabilities/{capabilityId}/versions/{version}/runs" : {
+      "post" : {
+        "tags" : [ "run-controller" ],
+        "operationId" : "submit",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "capabilityId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "[a-z][a-z0-9-]{1,63}"
+          }
+        }, {
+          "name" : "version",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RunRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/workflows" : {
+      "post" : {
+        "tags" : [ "workflow-controller" ],
+        "operationId" : "register",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorkflowRegistrationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkflowView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/tools" : {
+      "post" : {
+        "tags" : [ "tool-controller" ],
+        "operationId" : "register_1",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ToolRegistrationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ToolView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/upload-tasks" : {
+      "post" : {
+        "tags" : [ "knowledge-upload-task-controller" ],
+        "operationId" : "create",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "sourceKey",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 512,
+            "minLength" : 0
+          }
+        }, {
+          "name" : "title",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          }
+        }, {
+          "name" : "restricted",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Upload task accepted",
+            "headers" : {
+              "Location" : {
+                "description" : "URL for querying upload task status",
+                "style" : "simple",
+                "schema" : {
+                  "type" : "string",
+                  "format" : "uri"
+                }
+              }
+            },
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadTaskView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/upload-tasks/{taskId}/retry" : {
+      "post" : {
+        "tags" : [ "knowledge-upload-task-controller" ],
+        "operationId" : "retry",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "taskId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadTaskView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/upload-tasks/{taskId}/cancel" : {
+      "post" : {
+        "tags" : [ "knowledge-upload-task-controller" ],
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "taskId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadTaskView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/retrieval-evaluations" : {
+      "post" : {
+        "tags" : [ "knowledge-answer-controller" ],
+        "operationId" : "evaluate",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RetrievalEvaluationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RetrievalEvaluation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/retrieval-comparisons" : {
+      "post" : {
+        "tags" : [ "knowledge-answer-controller" ],
+        "operationId" : "compare",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RetrievalEvaluationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Comparison"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/indexes/{targetRevision}/activate" : {
+      "post" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "activateIndex",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "targetRevision",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KnowledgeIndexActivationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KnowledgeSpaceView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/files" : {
+      "post" : {
+        "tags" : [ "knowledge-file-controller" ],
+        "operationId" : "upload",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "sourceKey",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 512,
+            "minLength" : 0
+          }
+        }, {
+          "name" : "title",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          }
+        }, {
+          "name" : "restricted",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KnowledgeDocumentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/embeddings" : {
+      "post" : {
+        "tags" : [ "embedding-controller" ],
+        "operationId" : "index",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IndexBatch"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/documents" : {
+      "post" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "upsertDocument",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "restricted",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KnowledgeDocumentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KnowledgeDocumentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/knowledge/spaces" : {
+      "post" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "createSpace",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KnowledgeSpaceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KnowledgeSpaceView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/evaluations/runs" : {
+      "post" : {
+        "tags" : [ "evaluation-controller" ],
+        "operationId" : "start_1",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EvaluationRunRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EvaluationRunResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/evaluations/datasets" : {
+      "get" : {
+        "tags" : [ "evaluation-controller" ],
+        "operationId" : "datasets",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/EvaluationDatasetView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "evaluation-controller" ],
+        "operationId" : "createDataset",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EvaluationDatasetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EvaluationDatasetView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/capabilities/releases" : {
+      "post" : {
+        "tags" : [ "capability-controller" ],
+        "operationId" : "publish",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublishRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CapabilityRelease"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/rollback" : {
+      "post" : {
+        "tags" : [ "capability-controller" ],
+        "operationId" : "rollback",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "targetApplicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "capabilityId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "version",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BindingRollbackRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BindingView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/promote" : {
+      "post" : {
+        "tags" : [ "capability-controller" ],
+        "operationId" : "promote",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "targetApplicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "capabilityId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "version",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BindingPromotionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BindingView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/candidates" : {
+      "post" : {
+        "tags" : [ "capability-controller" ],
+        "operationId" : "candidate",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "targetApplicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "capabilityId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "version",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BindingCandidateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BindingView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/versions/{version}/activate" : {
+      "post" : {
+        "tags" : [ "capability-controller" ],
+        "operationId" : "activate",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "targetApplicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "capabilityId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "version",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BindingUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BindingView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health" : {
+      "get" : {
+        "tags" : [ "capability-controller" ],
+        "operationId" : "health",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/apps/{applicationId}/workflows" : {
+      "get" : {
+        "tags" : [ "workflow-controller" ],
+        "operationId" : "list",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/WorkflowView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/workflows/{workflowKey}/versions/{version}" : {
+      "get" : {
+        "tags" : [ "workflow-controller" ],
+        "operationId" : "get",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "workflowKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "version",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkflowView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/workflows/runs/{workflowRunId}" : {
+      "get" : {
+        "tags" : [ "workflow-controller" ],
+        "operationId" : "getRun",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "workflowRunId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkflowRunView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "workflow-controller" ],
+        "operationId" : "cancelRun",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "workflowRunId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkflowRunView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/workflows/runs/{workflowRunId}/events" : {
+      "get" : {
+        "tags" : [ "workflow-controller" ],
+        "operationId" : "events",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "workflowRunId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Last-Event-ID",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "default" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SseEmitter"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/tools" : {
+      "get" : {
+        "tags" : [ "tool-controller" ],
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ToolView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/tools/{toolKey}/versions/{version}" : {
+      "get" : {
+        "tags" : [ "tool-controller" ],
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "toolKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "version",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ToolView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/tools/proposals" : {
+      "get" : {
+        "tags" : [ "tool-controller" ],
+        "operationId" : "pending",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 25,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PendingToolProposal"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/tools/proposals/{proposalId}" : {
+      "get" : {
+        "tags" : [ "tool-controller" ],
+        "operationId" : "proposal",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "proposalId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ToolProposalView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/tools/invocations/{invocationId}" : {
+      "get" : {
+        "tags" : [ "tool-controller" ],
+        "operationId" : "invocation",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "invocationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ToolInvocationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/runs" : {
+      "get" : {
+        "tags" : [ "run-controller" ],
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RunResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/runs/{runId}" : {
+      "get" : {
+        "tags" : [ "run-controller" ],
+        "operationId" : "get_2",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "runId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "run-controller" ],
+        "operationId" : "cancel_1",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "runId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CancelResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/runs/{runId}/events" : {
+      "get" : {
+        "tags" : [ "run-controller" ],
+        "operationId" : "events_1",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "runId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Last-Event-ID",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "default" : 0,
+            "maximum" : 9223372036854775807,
+            "minimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SseEmitter"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/knowledge/{spaceKey}/upload-tasks/{taskId}" : {
+      "get" : {
+        "tags" : [ "knowledge-upload-task-controller" ],
+        "operationId" : "get_3",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "taskId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadTaskView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/knowledge/{spaceKey}/documents" : {
+      "get" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "documents",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/KnowledgeDocumentView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/knowledge/{spaceKey}/documents/{documentId}/file" : {
+      "get" : {
+        "tags" : [ "knowledge-file-controller" ],
+        "operationId" : "download",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/knowledge/spaces" : {
+      "get" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "spaces",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/KnowledgeSpaceView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/capabilities" : {
+      "get" : {
+        "tags" : [ "capability-controller" ],
+        "operationId" : "list_3",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CapabilityDescriptor"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/capabilities/{capabilityId}/versions/{version}" : {
+      "get" : {
+        "tags" : [ "capability-controller" ],
+        "operationId" : "get_4",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "capabilityId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "version",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CapabilityDescriptor"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/evaluations/runs/{evaluationRunId}" : {
+      "get" : {
+        "tags" : [ "evaluation-controller" ],
+        "operationId" : "get_5",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "evaluationRunId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EvaluationRunResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/evaluations/runs/{evaluationRunId}/results" : {
+      "get" : {
+        "tags" : [ "evaluation-controller" ],
+        "operationId" : "results",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "evaluationRunId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/EvaluationCaseResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/capabilities" : {
+      "get" : {
+        "tags" : [ "capability-controller" ],
+        "operationId" : "published",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CapabilityRelease"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/capabilities/limits" : {
+      "get" : {
+        "tags" : [ "capability-controller" ],
+        "operationId" : "limits",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/tools/{toolKey}/versions/{version}" : {
+      "delete" : {
+        "tags" : [ "tool-controller" ],
+        "operationId" : "disable",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "toolKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "version",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/documents/{sourceKey}" : {
+      "delete" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "deleteDocument",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "sourceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "KnowledgeAcl" : {
+        "type" : "object",
+        "properties" : {
+          "applicationWide" : {
+            "type" : "boolean"
+          },
+          "readers" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 256,
+              "minLength" : 0
+            },
+            "maxItems" : 500,
+            "minItems" : 0,
+            "uniqueItems" : true
+          }
+        },
+        "required" : [ "applicationWide", "readers" ]
+      },
+      "SubjectAccessRequest" : {
+        "type" : "object",
+        "properties" : {
+          "blocked" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "blocked" ]
+      },
+      "SubjectAccessState" : {
+        "type" : "object",
+        "properties" : {
+          "tenantId" : {
+            "type" : "string"
+          },
+          "applicationId" : {
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "blocked" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "changedBy" : {
+            "type" : "string"
+          },
+          "changedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "IdpRevocationEventResponse" : {
+        "type" : "object",
+        "properties" : {
+          "eventId" : {
+            "type" : "string"
+          },
+          "duplicate" : {
+            "type" : "boolean"
+          },
+          "applied" : {
+            "type" : "boolean"
+          },
+          "outOfOrder" : {
+            "type" : "boolean"
+          },
+          "state" : {
+            "$ref" : "#/components/schemas/SubjectAccessState"
+          }
+        }
+      },
+      "JsonNode" : { },
+      "WorkflowRunRequest" : {
+        "type" : "object",
+        "properties" : {
+          "input" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          }
+        },
+        "required" : [ "input" ]
+      },
+      "WorkflowRunView" : {
+        "type" : "object",
+        "properties" : {
+          "workflowRunId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workflowKey" : {
+            "type" : "string"
+          },
+          "workflowVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "currentStep" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "currentRunId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "currentProposalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "output" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "stepResults" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/JsonNode"
+            }
+          },
+          "lastEventId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "errorCode" : {
+            "type" : "string"
+          },
+          "errorMessage" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "completedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "ToolProposalRequest" : {
+        "type" : "object",
+        "properties" : {
+          "target" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "input" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "ttlSeconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 86400,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "input", "target" ]
+      },
+      "ToolProposalView" : {
+        "type" : "object",
+        "properties" : {
+          "proposalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "toolKey" : {
+            "type" : "string"
+          },
+          "toolVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requestedBy" : {
+            "type" : "string"
+          },
+          "target" : {
+            "type" : "string"
+          },
+          "input" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "requestHash" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "decidedBy" : {
+            "type" : "string"
+          },
+          "decidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "workflowRunId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workflowStepKey" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ToolInvocationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "input" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          }
+        },
+        "required" : [ "input" ]
+      },
+      "ToolInvocationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "invocationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "toolKey" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "output" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "validation" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "providerStatus" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "errorCode" : {
+            "type" : "string"
+          },
+          "errorMessage" : {
+            "type" : "string"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "completedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "ToolDecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "decision" : {
+            "type" : "string",
+            "enum" : [ "APPROVED", "REJECTED" ]
+          },
+          "requestHash" : {
+            "type" : "string",
+            "pattern" : "[0-9a-f]{64}"
+          }
+        },
+        "required" : [ "decision", "requestHash" ]
+      },
+      "KnowledgeSearchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "query" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "topK" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "query" ]
+      },
+      "KnowledgeSearchResult" : {
+        "type" : "object",
+        "properties" : {
+          "chunkId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sourceKey" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "documentRevision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "indexRevision" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "startOffset" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "endOffset" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "score" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "KnowledgeAnswerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "topK" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 20,
+            "minimum" : 1
+          },
+          "localSelection" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "question" ]
+      },
+      "Citation" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "chunkId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sourceKey" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "documentRevision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "indexRevision" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startOffset" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "endOffset" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quote" : {
+            "type" : "string"
+          }
+        }
+      },
+      "KnowledgeAnswer" : {
+        "type" : "object",
+        "properties" : {
+          "outcome" : {
+            "type" : "string"
+          },
+          "answer" : {
+            "type" : "string"
+          },
+          "citations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Citation"
+            }
+          }
+        }
+      },
+      "RunRequest" : {
+        "type" : "object",
+        "properties" : {
+          "input" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "options" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "SYNC", "ASYNC" ]
+          }
+        },
+        "required" : [ "input" ]
+      },
+      "WorkflowApproval" : {
+        "type" : "object",
+        "properties" : {
+          "toolKey" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "[a-z][a-z0-9._-]{1,127}"
+          },
+          "toolVersion" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "target" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "ttlSeconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 86400,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "target", "toolKey" ]
+      },
+      "WorkflowRegistrationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "workflowKey" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "[a-z][a-z0-9._-]{1,127}"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "inputSchema" : {
+            "type" : "string",
+            "maxLength" : 100000,
+            "minLength" : 0
+          },
+          "outputSchema" : {
+            "type" : "string",
+            "maxLength" : 100000,
+            "minLength" : 0
+          },
+          "steps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WorkflowStepRequest"
+            },
+            "maxItems" : 16,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "inputSchema", "name", "outputSchema", "steps", "workflowKey" ]
+      },
+      "WorkflowStepRequest" : {
+        "type" : "object",
+        "properties" : {
+          "stepKey" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "[a-z][a-z0-9_-]{1,63}"
+          },
+          "capabilityId" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "[a-z][a-z0-9-]{1,63}"
+          },
+          "capabilityVersion" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 1000,
+            "minimum" : 1
+          },
+          "inputTemplate" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "approval" : {
+            "$ref" : "#/components/schemas/WorkflowApproval"
+          }
+        },
+        "required" : [ "capabilityId", "inputTemplate", "stepKey" ]
+      },
+      "WorkflowStepView" : {
+        "type" : "object",
+        "properties" : {
+          "ordinal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stepKey" : {
+            "type" : "string"
+          },
+          "capabilityId" : {
+            "type" : "string"
+          },
+          "capabilityVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "bindingRevision" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "inputTemplate" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "approval" : {
+            "$ref" : "#/components/schemas/WorkflowApproval"
+          }
+        }
+      },
+      "WorkflowView" : {
+        "type" : "object",
+        "properties" : {
+          "workflowId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workflowKey" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "inputSchema" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "outputSchema" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "steps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WorkflowStepView"
+            }
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "ToolRegistrationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "toolKey" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "[a-z][a-z0-9._-]{1,127}"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "effect" : {
+            "type" : "string",
+            "enum" : [ "READ_ONLY", "PROPOSAL", "WRITE" ]
+          },
+          "endpoint" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "inputSchema" : {
+            "type" : "string",
+            "maxLength" : 100000,
+            "minLength" : 0
+          },
+          "outputSchema" : {
+            "type" : "string",
+            "maxLength" : 100000,
+            "minLength" : 0
+          },
+          "timeoutSeconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 120,
+            "minimum" : 1
+          },
+          "maxResponseCharacters" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "effect", "endpoint", "inputSchema", "name", "outputSchema", "toolKey" ]
+      },
+      "ToolView" : {
+        "type" : "object",
+        "properties" : {
+          "toolId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "toolKey" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "effect" : {
+            "type" : "string",
+            "enum" : [ "READ_ONLY", "PROPOSAL", "WRITE" ]
+          },
+          "endpoint" : {
+            "type" : "string"
+          },
+          "inputSchema" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "outputSchema" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "timeoutSeconds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "maxResponseCharacters" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "UploadTaskView" : {
+        "type" : "object",
+        "properties" : {
+          "taskId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "sourceKey" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "restricted" : {
+            "type" : "boolean"
+          },
+          "inputObjectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "attempts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "maximumAttempts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "retryable" : {
+            "type" : "boolean"
+          },
+          "errorCode" : {
+            "type" : "string"
+          },
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "documentRevision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "completedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "RetrievalEvaluationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "topK" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1
+          },
+          "samples" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Sample"
+            },
+            "maxItems" : 20,
+            "minItems" : 1
+          }
+        },
+        "required" : [ "samples" ]
+      },
+      "Sample" : {
+        "type" : "object",
+        "properties" : {
+          "query" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "expectedSourceKeys" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 512,
+              "minLength" : 0
+            },
+            "maxItems" : 50,
+            "minItems" : 1,
+            "uniqueItems" : true
+          }
+        },
+        "required" : [ "expectedSourceKeys", "query" ]
+      },
+      "RetrievalEvaluation" : {
+        "type" : "object",
+        "properties" : {
+          "indexRevision" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "topK" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "recallAtK" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "mrrAtK" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "hitRateAtK" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "emptyResultRate" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SampleResult"
+            }
+          }
+        }
+      },
+      "SampleResult" : {
+        "type" : "object",
+        "properties" : {
+          "retrievedChunks" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "expectedSources" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "matchedSources" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "firstRelevantRank" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "recallAtK" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "reciprocalRank" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "Comparison" : {
+        "type" : "object",
+        "properties" : {
+          "embeddingModelId" : {
+            "type" : "string"
+          },
+          "lexical" : {
+            "$ref" : "#/components/schemas/Result"
+          },
+          "hybrid" : {
+            "$ref" : "#/components/schemas/Result"
+          }
+        }
+      },
+      "Result" : {
+        "type" : "object",
+        "properties" : {
+          "metrics" : {
+            "$ref" : "#/components/schemas/RetrievalEvaluation"
+          },
+          "p95Millis" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "sampleLatenciesMillis" : {
+            "type" : "array",
+            "items" : {
+              "type" : "number",
+              "format" : "double"
+            }
+          }
+        }
+      },
+      "KnowledgeIndexActivationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "expectedCurrentRevision" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 1
+          }
+        }
+      },
+      "KnowledgeSpaceView" : {
+        "type" : "object",
+        "properties" : {
+          "spaceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "spaceKey" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "activeIndexRevision" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "KnowledgeDocumentView" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sourceKey" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "sourceUri" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "revision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "contentHash" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "IndexBatch" : {
+        "type" : "object",
+        "properties" : {
+          "modelId" : {
+            "type" : "string"
+          },
+          "processed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inserted" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hasMore" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "KnowledgeDocumentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "sourceKey" : {
+            "type" : "string",
+            "maxLength" : 512,
+            "minLength" : 0
+          },
+          "title" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "sourceUri" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "content" : {
+            "type" : "string",
+            "maxLength" : 1000000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "content", "sourceKey", "title" ]
+      },
+      "KnowledgeSpaceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "spaceKey" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "spaceKey" ]
+      },
+      "EvaluationRunRequest" : {
+        "type" : "object",
+        "properties" : {
+          "datasetKey" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          },
+          "datasetRevision" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "capabilityId" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "minimumScore" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 1.0,
+            "minimum" : 0.0
+          },
+          "timeoutSeconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 5
+          },
+          "bindingRevision" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 1
+          }
+        },
+        "required" : [ "capabilityId", "datasetKey" ]
+      },
+      "EvaluationRunResponse" : {
+        "type" : "object",
+        "properties" : {
+          "evaluationRunId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "datasetKey" : {
+            "type" : "string"
+          },
+          "datasetRevision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "capabilityId" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "bindingRevision" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "contractHash" : {
+            "type" : "string"
+          },
+          "totalCases" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "passedCases" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "failedCases" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightedScore" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "minimumScore" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "eligible" : {
+            "type" : "boolean"
+          },
+          "errorCode" : {
+            "type" : "string"
+          },
+          "errorMessage" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "completedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "EvaluationCaseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "input" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "expectedOutput" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "expectedOutcome" : {
+            "type" : "string"
+          },
+          "weight" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "expectedOutput", "input" ]
+      },
+      "EvaluationDatasetRequest" : {
+        "type" : "object",
+        "properties" : {
+          "datasetKey" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "cases" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EvaluationCaseRequest"
+            },
+            "maxItems" : 500,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "cases", "datasetKey" ]
+      },
+      "EvaluationDatasetView" : {
+        "type" : "object",
+        "properties" : {
+          "datasetId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "datasetKey" : {
+            "type" : "string"
+          },
+          "revision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "caseCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PublishRequest" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "TEXT_GENERATION", "STRUCTURED_EXTRACTION" ]
+          },
+          "inputSchema" : {
+            "type" : "string",
+            "maxLength" : 100000,
+            "minLength" : 0
+          },
+          "outputSchema" : {
+            "type" : "string",
+            "maxLength" : 100000,
+            "minLength" : 0
+          },
+          "executionPlan" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "executionPlan", "inputSchema", "kind", "outputSchema" ]
+      },
+      "CapabilityRelease" : {
+        "type" : "object",
+        "properties" : {
+          "capabilityId" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "TEXT_GENERATION", "STRUCTURED_EXTRACTION" ]
+          },
+          "inputSchema" : {
+            "type" : "string"
+          },
+          "outputSchema" : {
+            "type" : "string"
+          },
+          "executionPlan" : {
+            "type" : "string"
+          },
+          "contentHash" : {
+            "type" : "string"
+          },
+          "releaseDescription" : {
+            "type" : "string"
+          },
+          "releasedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "BindingRollbackRequest" : {
+        "type" : "object",
+        "properties" : {
+          "targetBindingRevision" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 1
+          },
+          "expectedCurrentRevision" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 1
+          }
+        }
+      },
+      "BindingView" : {
+        "type" : "object",
+        "properties" : {
+          "bindingRevision" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "revision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "contractHash" : {
+            "type" : "string"
+          },
+          "textModel" : {
+            "type" : "string"
+          },
+          "extractionModel" : {
+            "type" : "string"
+          },
+          "maximumOutputTokens" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "budgetLimit" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dailyBudgetLimit" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dailyBudgetSpent" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "timeoutSeconds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedBy" : {
+            "type" : "string"
+          }
+        }
+      },
+      "BindingPromotionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "candidateBindingRevision" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 1
+          },
+          "evaluationRunId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "expectedCurrentRevision" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        },
+        "required" : [ "evaluationRunId" ]
+      },
+      "BindingCandidateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "textModel" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 0
+          },
+          "extractionModel" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 0
+          },
+          "systemPrompt" : {
+            "type" : "string",
+            "maxLength" : 24000,
+            "minLength" : 0
+          },
+          "maximumOutputTokens" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 8192,
+            "minimum" : 32
+          },
+          "budgetLimit" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 100000000,
+            "minimum" : 1
+          },
+          "dailyBudgetLimit" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 100000000,
+            "minimum" : 1
+          },
+          "timeoutSeconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 300,
+            "minimum" : 5
+          }
+        },
+        "required" : [ "extractionModel", "systemPrompt", "textModel" ]
+      },
+      "BindingUpdate" : {
+        "type" : "object",
+        "properties" : {
+          "textModel" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 0
+          },
+          "extractionModel" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 0
+          },
+          "systemPrompt" : {
+            "type" : "string",
+            "maxLength" : 24000,
+            "minLength" : 0
+          },
+          "maximumOutputTokens" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 8192,
+            "minimum" : 32
+          },
+          "budgetLimit" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 100000000,
+            "minimum" : 1
+          },
+          "dailyBudgetLimit" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 100000000,
+            "minimum" : 1
+          },
+          "timeoutSeconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 300,
+            "minimum" : 5
+          },
+          "expectedRevision" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        },
+        "required" : [ "extractionModel", "systemPrompt", "textModel" ]
+      },
+      "SseEmitter" : {
+        "type" : "object",
+        "properties" : {
+          "timeout" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "PendingToolProposal" : {
+        "type" : "object",
+        "properties" : {
+          "proposalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "toolKey" : {
+            "type" : "string"
+          },
+          "toolVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requestedBy" : {
+            "type" : "string"
+          },
+          "target" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "RunResponse" : {
+        "type" : "object",
+        "properties" : {
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT" ]
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "traceId" : {
+            "type" : "string"
+          },
+          "capabilityId" : {
+            "type" : "string"
+          },
+          "capabilityVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "bindingRevision" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "contractHash" : {
+            "type" : "string"
+          },
+          "output" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "validation" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "usage" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "effects" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "errorCode" : {
+            "type" : "string"
+          },
+          "errorMessage" : {
+            "type" : "string"
+          },
+          "progressMessage" : {
+            "type" : "string"
+          },
+          "progressPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastEventId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "completedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "CapabilityDescriptor" : {
+        "type" : "object",
+        "properties" : {
+          "capabilityId" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "TEXT_GENERATION", "STRUCTURED_EXTRACTION" ]
+          },
+          "contractHash" : {
+            "type" : "string"
+          },
+          "inputSchema" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "outputSchema" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "outcomes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "maximumOutputTokens" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "maximumInputCharacters" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "timeoutSeconds" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "EvaluationCaseResult" : {
+        "type" : "object",
+        "properties" : {
+          "caseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "ordinal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "score" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "output" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "validation" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "expectedOutput" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "errorCode" : {
+            "type" : "string"
+          },
+          "errorMessage" : {
+            "type" : "string"
+          },
+          "durationMillis" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "CancelResponse" : {
+        "type" : "object",
+        "properties" : {
+          "run" : {
+            "$ref" : "#/components/schemas/RunResponse"
+          },
+          "cancelRequested" : {
+            "type" : "boolean"
+          }
+        }
+      }
+    },
+    "securitySchemes" : {
+      "platformOidc" : {
+        "type" : "http",
+        "description" : "OIDC access token. Webhook and health endpoints use their documented message authentication.",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      }
+    }
+  }
+}

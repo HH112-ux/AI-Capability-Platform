@@ -19,6 +19,12 @@ v0.3.0 的开源发布不包含官方容器镜像、生产注册表推送或正�
 
 RC2 被测应用提交 `e69e052df24dd71ab69b1772ff5bf20c92c6031a` 通过 152 项 `clean verify`、81 项 Python 契约测试、42 条 Prometheus 规则校验与隔离演练，完整证据见[RC2 开源发布候选与部署自验说明](../production-readiness/rc2-candidate.md)。发布前冻结的最终提交已复跑全量验证并通过远端 CI；部署方使用自身构建的镜像时仍须完成目标环境验收。
 
+### 当前开发分支（R0）迁移边界
+
+`codex/v0.4-integration` 的 R0 最小范围在 v0.3.0 的 V1–V16 基础上追加 `V17__generic_object_storage.sql`（通用对象元数据、对象字节与文档修订链接）和 `V18__asynchronous_ingestion.sql`（异步入库任务、租约领取与续租函数）。迁移只向前执行，不提供逆向删除脚本；V17/V18 表保留强制 RLS 和运行账号最小权限。
+
+回滚到 v0.3.0 程序时不能删除 V17/V18 或改写迁移历史。旧程序可以启动在包含新增表的数据库上，但不会读取通用对象路径中由新版写入的原件，也不识别异步上传任务状态；若新版本已通过通用对象路径保存原件，应使用前向修复或恢复与该版本兼容的备份，不应直接把旧程序作为完整回滚方案。
+
 ## 生产配置前置检查
 
 应用默认值仍面向本地联调，`PLATFORM_ENVIRONMENT` 默认 `development`，`PLATFORM_SECURITY_MODE` 默认 `development`，`PLATFORM_MODEL_MODE` 默认 `stub`。当部署设置 `PLATFORM_ENVIRONMENT=production` 时，`ProductionConfigurationValidator` 会在 API 和 Worker 启动阶段校验以下配置；任何一项不满足都会在开始接收流量或领取任务前拒绝启动，并一次性报告所有不合格配置键。错误消息只包含配置键和约束，不回显模型密钥、数据库口令或完整 URL。
