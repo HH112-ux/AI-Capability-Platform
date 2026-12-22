@@ -3,7 +3,7 @@
 [![CI](https://github.com/HH112-ux/AI-Capability-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/HH112-ux/AI-Capability-Platform/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-面向多产品部署的**开源通用 AI 能力平台**。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI OpenAI 适配器、预算账本、租约式 Worker、混合检索与引用问答、只读工具、工具提案审批和固定步骤工作流。当前主线先把这些产品能力、通用接入和内部真实使用做扎实，再根据实际使用补齐运维与生产部署能力。
+面向多产品部署的**开源通用 AI 能力平台**。项目按能力版本、应用绑定和持久化 Run 组织请求，当前包含文本生成、结构化提取、离线模型桩、Spring AI 模型适配器与可恢复文本流、预算账本、租约式 Worker、混合检索与引用问答、只读工具、工具提案审批和固定步骤工作流。当前主线先把这些产品能力、通用接入和内部真实使用做扎实，再根据实际使用补齐运维与生产部署能力。
 
 当前正式开源源码版本为 **v0.3.0**（2026-12-22，tag `v0.3.0`），历史验证记录见 [v0.3.0 Release](https://github.com/HH112-ux/AI-Capability-Platform/releases/tag/v0.3.0)、[RC2 开源发布候选与部署自验说明](docs/production-readiness/rc2-candidate.md)和[发布候选验收与 Go/No-Go](docs/release-readiness.md)。历史上的 v0.2 阶段也已补发为 [v0.2.0 Release](https://github.com/HH112-ux/AI-Capability-Platform/releases/tag/v0.2.0)。
 
@@ -330,7 +330,7 @@ python3 -m unittest discover -s dev -p 'test_*.py'
 python3 dev/check-openapi.py docs/openapi/platform-v1.json
 ```
 
-集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖双应用隔离、生成与结构化提取、检索问答与引用、JWT、租户与应用停用、个人撤权与恢复、SSE 断流、Run/工作流/评测 Worker 在线复核、预算与幂等、租约与恢复、审批和工作流恢复、模型重试与计费、生产配置守卫、V14 聚合函数与心跳、V15/V16 撤权同步、通用对象存储、异步入库任务租约与取消重试、文件扫描、解析子进程、seccomp/AppArmor、clamd、备份与 PITR 等路径。v0.3.0 基于的 RC2 候选代码 `e69e052` 在 JDK 25 与隔离 PostgreSQL 18.6 上通过 152 项 `clean verify`，零失败、零错误、零跳过；Python 契约测试 81 项通过。当前 R0 工作区的验证结果见[工程进度](docs/progress.md)。统一证据与部署方自验矩阵见[RC2 开源发布候选与部署自验说明](docs/production-readiness/rc2-candidate.md)，各工作流补充证据见[身份与权限](docs/production-readiness/identity-access.md)、[模型质量](docs/production-readiness/model-quality.md)、[运维](docs/production-readiness/operations.md)、[稳定性](docs/production-readiness/stability.md)和[发布工程](docs/production-readiness/release-engineering.md)。
+集成测试使用 Testcontainers 启动隔离的 PostgreSQL 18.6 实例和非超级用户运行账号。测试覆盖双应用隔离、生成与结构化提取、检索问答与引用、JWT、租户与应用停用、个人撤权与恢复、SSE 断流、Run/工作流/评测 Worker 在线复核、预算与幂等、租约与恢复、审批和工作流恢复、模型重试与计费、生产配置守卫、V14 聚合函数与心跳、V15/V16 撤权同步、通用对象存储、异步入库任务租约与取消重试、文件扫描、解析子进程、seccomp/AppArmor、clamd、备份与 PITR 等路径。v0.3.0 基于的 RC2 候选代码 `e69e052` 在 JDK 25 与隔离 PostgreSQL 18.6 上通过 152 项 `clean verify`，零失败、零错误、零跳过；Python 契约测试 81 项通过。当前分支的验证结果见[工程进度](docs/progress.md)。统一证据与部署方自验矩阵见[RC2 开源发布候选与部署自验说明](docs/production-readiness/rc2-candidate.md)，各工作流补充证据见[身份与权限](docs/production-readiness/identity-access.md)、[模型质量](docs/production-readiness/model-quality.md)、[运维](docs/production-readiness/operations.md)、[稳定性](docs/production-readiness/stability.md)和[发布工程](docs/production-readiness/release-engineering.md)。
 
 打包产物可以使用 JDK 25 运行 `./mvnw -DskipTests package`。完整验证使用 `./mvnw clean verify`，容器镜像由多阶段 Dockerfile 构建。Compose 默认让 API 进程只处理 HTTP，让 Worker 进程独立领取和执行数据库队列。需要临时合并运行时可设置 `PLATFORM_RUNTIME_WORKER_ENABLED=true`。
 
@@ -348,7 +348,7 @@ python3 dev/check-openapi.py docs/openapi/platform-v1.json
 - 已交付版本化只读工具、HTTPS 主机白名单、输入输出 Schema 校验、幂等调用、响应上限和调用回执。
 - 已交付独立的工具提案、待审列表、审批回执、过期与停用检查、一次性决定及审计。
 - 已交付固定顺序工作流、能力版本与绑定修订固定、持久化步骤结果、租约恢复、截止时间扫描和取消接口。
-- 模型执行当前由内建文本生成和结构化提取执行器处理。可通过配置选择离线桩、Spring AI OpenAI、DeepSeek 或本机 Ollama。
+- 模型执行当前由内建文本生成和结构化提取执行器处理。OpenAI 兼容、DeepSeek 和本机 Ollama 统一通过 Spring AI 接入。应用可绑定获准部署，并沿用 Run 游标恢复文本增量。详见[模型绑定与 Run 增量订阅](docs/model-streaming.md)。
 - R1 将文本生成、结构化提取和抽取式知识问答接入版本化执行器注册表。新发布的单步计划在入库前编译和校验，历史版本保留原执行语义。见[契约、问答发布和首次绑定示例](docs/capability-kernel.md)。
 - 已有版本还包含生产配置启动保护、Worker 心跳与任务队列聚合指标、42 条 Prometheus 规则、监控与发布回滚资料、加密定时备份与 WAL/PITR 恢复脚本、解析隔离与 clamd 演练、分档长稳驱动，以及 SBOM、漏洞扫描和本地摘要签名验证。这些成果保留为后续可复用资产。当前路线不继续把运维和发行能力作为主线，部署方使用生产环境时仍需独立完成目标环境验收。
 
