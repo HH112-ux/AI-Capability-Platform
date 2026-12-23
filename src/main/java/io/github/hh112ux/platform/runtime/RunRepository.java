@@ -776,7 +776,7 @@ public class RunRepository {
                             "lease_owner = null, lease_expires_at = null, completed_at = clock_timestamp(), " +
                             "updated_at = clock_timestamp() where run_id = :runId")
                     .param("status", status.name()).param("code", errorCode).param("message", clip(message, 2000))
-                    .param("usage", write(failureUsage(usage, pending))).param("cost", usage.cost()).param("estimated", usage.estimated())
+                    .param("usage", write(failureUsage(usage, pending, code))).param("cost", usage.cost()).param("estimated", usage.estimated())
                     .param("runId", snapshot.runId()).update();
             jdbc.sql("update ai_work_items set status = 'DONE' where run_id = :runId").param("runId", snapshot.runId()).update();
             jdbc.sql("update ai_run_steps set status = :status where run_id = :runId and status in ('READY', 'RUNNING')")
@@ -801,10 +801,11 @@ public class RunRepository {
         });
     }
 
-    private Map<String, Object> failureUsage(Usage usage, boolean pending) {
+    private Map<String, Object> failureUsage(Usage usage, boolean pending, String cause) {
         if (!pending) return usage.asMap();
         var result = new java.util.LinkedHashMap<>(usage.asMap());
         result.put("usageStatus", "UNKNOWN");
+        result.put("stoppedBy", cause);
         return result;
     }
 
@@ -826,7 +827,8 @@ public class RunRepository {
     }
 
     private void reconcileReceipt(RunSnapshot snapshot, Usage usage) {
-        int changed = jdbc.sql("update ai_runs set actual_cost = :cost, usage_json = cast(:usage as jsonb), " +
+        int changed = jdbc.sql("update ai_runs set actual_cost = :cost, usage_json = cast(:usage as jsonb) || " +
+                        "jsonb_strip_nulls(jsonb_build_object('stoppedBy', usage_json -> 'stoppedBy')), " +
                         "estimated_cost = :estimated, updated_at = clock_timestamp() where run_id = :runId " +
                         "and status in ('FAILED', 'TIMED_OUT', 'CANCELLED') " +
                         "and exists(select 1 from platform_budget_ledger where run_id = :runId and entry_type = 'RECONCILIATION') " +

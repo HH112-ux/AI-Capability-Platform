@@ -76,7 +76,8 @@ def summarize(evaluation, rows, runs, source, billing=(None, {})):
             raise ValueError("Product run is still running.")
         elapsed = datetime.fromisoformat(run["completedAt"]) - datetime.fromisoformat(run["createdAt"])
         tasks.append(dict(runId=run["runId"], status=run["status"], outcome=run.get("outcome"),
-                          error=run.get("errorCode"), durationMillis=round(elapsed.total_seconds() * 1000),
+                          error=run.get("errorCode"), stoppedBy=run.get("usage", {}).get("stoppedBy"),
+                          durationMillis=round(elapsed.total_seconds() * 1000),
                           accounting=cost(run.get("usage", {}))))
     return dict(source=source, evaluation={key: evaluation.get(key) for key in (
         "evaluationRunId", "datasetKey", "datasetRevision", "capabilityId", "version", "bindingRevision",

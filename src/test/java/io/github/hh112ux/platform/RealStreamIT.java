@@ -103,7 +103,7 @@ class RealStreamIT {
                 assertTrue(cursor.parts > 1);
                 await(() -> service.get(other, parallel).status().terminal());
                 var compat = service.get(other, parallel);
-                assertEquals("SUCCEEDED", compat.status().name(), compat.errorCode());
+                assertEquals("SUCCEEDED", compat.status().name(), () -> compat.errorCode() + " " + compat.usage().get("stoppedBy"));
                 for (var run : List.of(done, compat)) {
                     var usage = JSON.valueToTree(run.usage());
                     assertTrue(usage.path("inputTokens").asLong() > 0 && usage.path("outputTokens").asLong() > 0);
@@ -145,6 +145,8 @@ class RealStreamIT {
                 var settled = service.get(OWNER, lost);
                 assertEquals(input + output, JSON.valueToTree(settled.usage()).path("costMicrounits").asLong());
                 assertEquals(interrupted.lastEventId() + 1, settled.lastEventId());
+                assertNotNull(interrupted.usage().get("stoppedBy"));
+                assertEquals(interrupted.usage().get("stoppedBy"), settled.usage().get("stoppedBy"));
                 System.out.println("RECONCILED tokens=" + input + "/" + output + " one settlement");
             }
         } finally {

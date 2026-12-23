@@ -9,7 +9,8 @@ class TrialReportTest(unittest.TestCase):
         binding = dict(capabilityId="text-generation", bindingRevision=3, contractHash="test")
         self.evaluation = dict(binding, version=1, totalCases=2, status="SUCCEEDED")
         self.run = dict(binding, capabilityVersion=1, runId="first", status="FAILED",
-                        errorCode="STREAM_INTERRUPTED", createdAt="2026-10-01T01:00:00+00:00",
+                        errorCode="STREAM_INTERRUPTED", usage={"stoppedBy": "RUN_TIMEOUT"},
+                        createdAt="2026-10-01T01:00:00+00:00",
                         completedAt="2026-10-01T01:00:02+00:00", output={"text": "sensitive"})
         self.usage = dict(providerRequestId="private-id", costMicrounits=40, providerAttempts=1,
                           costStatus="ESTIMATED", usageStatus="CONFIRMED", currency="USD",
@@ -27,6 +28,7 @@ class TrialReportTest(unittest.TestCase):
         self.assertEqual(1, report["qualityPassed"])
         self.assertEqual({"VALID": 1, "INVALID": 1}, report["formatCounts"])
         self.assertEqual({"OUTPUT_INVALID": 1, "REVIEW_REJECTED": 1}, report["failureCounts"])
+        self.assertEqual("RUN_TIMEOUT", report["productRuns"][0]["stoppedBy"])
         self.assertEqual(2000, report["productRuns"][0]["durationMillis"])
         self.assertEqual("BILLED", report["cases"][0]["accounting"]["cost"])
         self.assertEqual(9, report["cases"][0]["accounting"]["varianceMicrounits"])

@@ -175,6 +175,7 @@ class ProviderRevocationIntegrationTest {
         assertEquals("UNKNOWN", usage.path("usageStatus").asString());
         assertEquals("UNKNOWN", usage.path("costStatus").asString());
         assertEquals(stopAfter, usage.path("calls").size());
+        assertEquals("SUBJECT_ACCESS_REVOKED", usage.path("stoppedBy").asString());
         assertEquals(stopAfter, usage.path("failedProviderAttempts").asInt());
         assertEquals(stopAfter, usage.path("failureCodes").size());
         assertEquals("MODEL_HTTP_503", usage.path("failureCodes").get(0).asString());
