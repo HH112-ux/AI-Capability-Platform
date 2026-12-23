@@ -126,7 +126,8 @@ v0.3.0 补充了受控 IdP 撤权 Webhook 连接器。启用 `PLATFORM_IDP_SYNC_
 | `GET` | `/api/v1/apps/{applicationId}/admin/evaluations/datasets` | 列出评测集版本 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/evaluations/runs` | 固定能力和绑定快照并启动评测 |
 | `GET` | `/api/v1/apps/{applicationId}/admin/evaluations/runs/{evaluationRunId}` | 查询评测状态、得分和发布资格 |
-| `GET` | `/api/v1/apps/{applicationId}/admin/evaluations/runs/{evaluationRunId}/results` | 查询逐样本评测结果 |
+| `GET` | `/api/v1/apps/{applicationId}/admin/evaluations/runs/{evaluationRunId}/results` | 查询逐样本评测结果、任务评分与用量 |
+| `POST` | `/api/v1/apps/{applicationId}/admin/evaluations/runs/{evaluationRunId}/results/{caseId}/review` | 提交一次使用者复核 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/knowledge/spaces` | 创建知识空间 |
 | `GET` | `/api/v1/apps/{applicationId}/knowledge/spaces` | 列出知识空间与生效索引代次 |
 | `POST` | `/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/documents` | 新增或更新文本文档修订 |
@@ -352,7 +353,7 @@ python3 dev/check-openapi.py docs/openapi/platform-v1.json
 - R1 将文本生成、结构化提取和抽取式知识问答接入版本化执行器注册表。新发布的单步计划在入库前编译和校验，历史版本保留原执行语义。见[契约、问答发布和首次绑定示例](docs/capability-kernel.md)。
 - 已有版本还包含生产配置启动保护、Worker 心跳与任务队列聚合指标、42 条 Prometheus 规则、监控与发布回滚资料、加密定时备份与 WAL/PITR 恢复脚本、解析隔离与 clamd 演练、分档长稳驱动，以及 SBOM、漏洞扫描和本地摘要签名验证。这些成果保留为后续可复用资产。当前路线不继续把运维和发行能力作为主线，部署方使用生产环境时仍需独立完成目标环境验收。
 
-通知投递、保留期清理、对象生命周期、S3 兼容与本机文件对象存储、模型/嵌入/IdP 事件源 SPI、Helm/Kustomize、正式签名发行流水线和官方多架构镜像仍不在 R0 最小版本中。生成式问答、OCR、历史文件重扫、外部审批凭据核验与写入工具、分支及并行工作流、受限智能体、应用管理界面和真实模型质量验收仍待后续阶段。评测服务当前使用精确输出匹配，人工评分和真实模型质量校准仍待后续阶段。默认 `development` 身份只适用于本地验证。
+通知投递、保留期清理、对象生命周期、S3 兼容与本机文件对象存储、模型/嵌入/IdP 事件源 SPI、Helm/Kustomize、正式签名发行流水线和官方多架构镜像仍不在 R0 最小版本中。生成式问答、OCR、历史文件重扫、外部审批凭据核验与写入工具、分支及并行工作流、受限智能体、应用管理界面和真实模型质量验收仍待后续阶段。评测保留精确匹配门禁，另行记录任务评分与人工复核。实际产品试用待开展，见[内部试用与任务评测](docs/internal-trial.md)。默认 `development` 身份只适用于本地验证。
 
 产品能力优先级见[项目执行计划](docs/roadmap.md)，分阶段架构和目标环境验收要求见[架构与交付状态](docs/architecture.md)。
 
