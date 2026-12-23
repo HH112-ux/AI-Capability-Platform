@@ -5,6 +5,9 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Collectors;
+import tools.jackson.databind.ObjectMapper;
+import io.github.hh112ux.platform.runtime.BillingProperties;
 import java.util.UUID;
 
 import io.github.hh112ux.platform.access.ApplicationAccess;
@@ -33,12 +36,19 @@ public class EvaluationService {
     private final RuntimeProperties runtime;
     private final TransactionTemplate transactions;
     private final JsonSchemaService schemas;
+    private final TaskScorers scorers;
+    private final ObjectMapper mapper;
+    private final BillingProperties billing;
 
     public EvaluationService(EvaluationRepository repository, CapabilityRepository capabilities,
                              ExecutorRegistry registry,
                              TenantScope tenantScope, RuntimeProperties runtime, TransactionTemplate transactions,
                              JsonSchemaService schemas,
-                         ApplicationAccess access, SubjectAccessService subjectAccess) {
+                             ApplicationAccess access, SubjectAccessService subjectAccess,
+                             TaskScorers scorers, ObjectMapper mapper, BillingProperties billing) {
+        this.scorers = scorers;
+        this.mapper = mapper;
+        this.billing = billing;
         this.access = access;
         this.subjectAccess = subjectAccess;
         this.repository = repository;
@@ -86,6 +96,7 @@ public class EvaluationService {
                     throw ApiException.badRequest("INVALID_EVALUATION", "An evaluation input does not match the published input schema.");
                 }
                 executor.validateInput(evaluationCase.input(), runtime.maximumInputCharacters());
+                scorers.validate(executor, evaluationCase);
                 if (!schemas.validate(release.outputSchema(), evaluationCase.expectedOutput()).valid()) {
                     throw ApiException.badRequest("INVALID_EVALUATION", "An expected output does not match the published output schema.");
                 }
@@ -113,9 +124,25 @@ public class EvaluationService {
                 for (var result : results) {
                     var sample = cases.stream().filter(c -> c.caseId().equals(result.caseId())).findFirst().orElseThrow();
                     executor.authorizeRead(caller, sample.input(), result.output());
+                    executor.authorizeRead(caller, sample.input(), result.expectedOutput());
                 }
             }
             return results;
+        });
+    }
+
+    public void review(Caller caller, UUID runId, UUID caseId, EvaluationReview review) {
+        caller.require("platform.catalog.manage");
+        transactions.executeWithoutResult(tx -> {
+            tenantScope.activate(caller);
+            if (!"SUCCEEDED".equals(repository.requireRun(caller, runId).status())) {
+                throw ApiException.conflict("REVIEW_UNAVAILABLE", "Evaluation has not completed.");
+            }
+            // Reuse the same scope and live evidence checks as the results endpoint.
+            if (results(caller, runId).stream().noneMatch(row -> row.caseId().equals(caseId))) {
+                throw ApiException.notFound("EVALUATION_CASE_NOT_FOUND", "The result is unavailable.");
+            }
+            repository.review(caller, runId, caseId, review);
         });
     }
 
@@ -124,10 +151,14 @@ public class EvaluationService {
         EvaluationRepository.EvaluationExecution execution;
         try {
             execution = repository.execution(work);
+        } catch (ApiException exception) {
+            repository.fail(work, exception.code(), exception.getMessage());
+            return;
         } catch (RuntimeException exception) {
             repository.fail(work, "EVALUATION_EXECUTION_FAILED", "The evaluation snapshot could not be loaded.");
             return;
         }
+        var completed = execution.completed().stream().collect(Collectors.toMap(EvaluationCaseResult::caseId, row -> row));
         int passed = 0;
         int failed = 0;
         BigDecimal weighted = BigDecimal.ZERO;
@@ -138,7 +169,15 @@ public class EvaluationService {
                 repository.fail(work, "EVALUATION_TIMEOUT", "The evaluation deadline expired before all cases completed.");
                 return;
             }
+            var previous = completed.get(evaluationCase.caseId());
+            if (previous != null) {
+                if ("PASSED".equals(previous.status())) passed++;
+                else failed++;
+                weighted = weighted.add(BigDecimal.valueOf(previous.score()).multiply(BigDecimal.valueOf(evaluationCase.weight())));
+                continue;
+            }
             Instant started = Instant.now();
+            var usage = new EvaluationUsage(mapper, billing.currency());
             try {
                 var executor = registry.resolve(execution.release());
                 var caller = new Caller(work.tenantId(), work.applicationId(), execution.createdBy(),
@@ -154,18 +193,27 @@ public class EvaluationService {
                 var output = executor.execute(new CapabilityExecutor.Context(caller, execution.release(),
                         execution.binding(), evaluationCase.input(), execution.deadlineAt(),
                         execution.binding().budgetLimit(), checkpoint, null,
-                        dispatch -> checkpoint.run(), ignored -> {}));
+                        dispatch -> {
+                            checkpoint.run();
+                            if (dispatch.provider() != null) {
+                                usage.dispatch(dispatch);
+                                // Persist the route before sending. A lost worker cannot imply free inference.
+                                repository.markDispatched(work, evaluationCase.caseId(), usage.snapshot());
+                            }
+                        }, usage::receive));
                 boolean matches = executor.matches(evaluationCase.expectedOutcome(), evaluationCase.expectedOutput(), output);
+                var assessment = scorers.assess(executor, evaluationCase, output, matches);
                 BigDecimal score = matches ? BigDecimal.ONE : BigDecimal.ZERO;
+                repository.saveResult(work, evaluationCase, matches ? "PASSED" : "FAILED", output.outcome(), score,
+                        output.output(), output.validation(), matches ? null : "OUTPUT_MISMATCH",
+                        matches ? null : "The output did not match the expected evaluation result.", elapsedMillis(started),
+                        assessment, usage.snapshot());
                 if (matches) {
                     passed++;
                 } else {
                     failed++;
                 }
                 weighted = weighted.add(score.multiply(BigDecimal.valueOf(evaluationCase.weight())));
-                repository.saveResult(work, evaluationCase, matches ? "PASSED" : "FAILED", output.outcome(), score,
-                        output.output(), output.validation(), matches ? null : "OUTPUT_MISMATCH",
-                        matches ? null : "The output did not match the expected evaluation result.", elapsedMillis(started));
             } catch (ApiException exception) {
                 if (List.of("APPLICATION_INACTIVE", "SUBJECT_ACCESS_REVOKED", "SUBJECT_ACCESS_STALE", "EVALUATION_TIMEOUT")
                         .contains(exception.code())) {
@@ -174,11 +222,13 @@ public class EvaluationService {
                 }
                 failed++;
                 repository.saveResult(work, evaluationCase, "ERROR", null, BigDecimal.ZERO, null, null,
-                        exception.code(), exception.getMessage(), elapsedMillis(started));
+                        exception.code(), exception.getMessage(), elapsedMillis(started),
+                        TaskScorers.error(exception), usage.snapshot());
             } catch (RuntimeException exception) {
                 failed++;
                 repository.saveResult(work, evaluationCase, "ERROR", null, BigDecimal.ZERO, null, null,
-                        "EVALUATION_CASE_FAILED", "The evaluation case could not be completed.", elapsedMillis(started));
+                        "EVALUATION_CASE_FAILED", "The evaluation case could not be completed.", elapsedMillis(started),
+                        TaskScorers.error("EVALUATION_CASE_FAILED"), usage.snapshot());
             }
         }
         BigDecimal score = totalWeight == 0 ? BigDecimal.ZERO : weighted.divide(BigDecimal.valueOf(totalWeight), 5, RoundingMode.HALF_UP);

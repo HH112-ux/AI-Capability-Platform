@@ -50,7 +50,18 @@ class OutputValidationServiceTest {
                 {"fields":{"amount":25},"validation":{"valid":true,"errors":[]}}
                 """;
 
-        assertThrows(io.github.hh112ux.platform.common.ApiException.class,
+        assertThrows(io.github.hh112ux.platform.kernel.UnsupportedEvidence.class,
                 () -> service.extraction(release, output, input));
+        var source = input.deepCopy();
+        for (String number : java.util.List.of("25.", "25, next", "25.00.")) {
+            ((tools.jackson.databind.node.ObjectNode) source).put("text", "Total: " + number);
+            var result = service.extraction(release, output, source);
+            assertEquals(7, result.fieldEvidence().path(0).path("startOffset").asInt());
+        }
+        for (String number : java.util.List.of("-25.", "25.99", "25,500.", "25,00", "25.5.2")) {
+            ((tools.jackson.databind.node.ObjectNode) source).put("text", "Total: " + number);
+            assertThrows(io.github.hh112ux.platform.kernel.UnsupportedEvidence.class,
+                    () -> service.extraction(release, output, source));
+        }
     }
 }

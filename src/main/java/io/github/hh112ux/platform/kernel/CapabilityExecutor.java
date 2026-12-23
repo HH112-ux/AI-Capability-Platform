@@ -28,7 +28,8 @@ public interface CapabilityExecutor {
         contract().authorize(caller);
     }
 
-    record Dispatch(String resource, int number) {
+    record Dispatch(String resource, int number, String provider, String modelVersion) {
+        public Dispatch(String resource, int number) { this(resource, number, null, null); }
         public boolean first() { return number == 1; }
     }
 

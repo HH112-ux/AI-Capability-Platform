@@ -172,6 +172,9 @@ class ProviderRevocationIntegrationTest {
         assertTrue(usage.path("estimated").asBoolean());
         assertEquals(MODEL, usage.path("model").asString());
         assertEquals(stopAfter, usage.path("providerAttempts").asInt());
+        assertEquals("UNKNOWN", usage.path("usageStatus").asString());
+        assertEquals("UNKNOWN", usage.path("costStatus").asString());
+        assertEquals(stopAfter, usage.path("calls").size());
         assertEquals(stopAfter, usage.path("failedProviderAttempts").asInt());
         assertEquals(stopAfter, usage.path("failureCodes").size());
         assertEquals("MODEL_HTTP_503", usage.path("failureCodes").get(0).asString());
@@ -236,6 +239,13 @@ class ProviderRevocationIntegrationTest {
         var usage = mapper.valueToTree(result.usage());
         assertEquals("backup", usage.path("model").asString());
         assertEquals(3, usage.path("providerAttempts").asInt());
+        assertEquals(3, usage.path("calls").size());
+        for (int i = 0; i < dispatched.size(); i++) {
+            var call = usage.path("calls").path(i);
+            assertEquals(dispatched.get(i), call.path("modelVersion").asString());
+            assertEquals(i + 1, call.path("number").asInt());
+            assertEquals("ollama", call.path("provider").asString());
+        }
         assertEquals(List.of("SUCCEEDED"), attempts(run));
         assertEquals(List.of("RESERVATION", "SETTLEMENT"), ledger(run));
     }
@@ -257,6 +267,9 @@ class ProviderRevocationIntegrationTest {
         assertEquals(List.of(MODEL), dispatched);
         assertEquals("SUBJECT_ACCESS_STALE", evaluationRepository.requireRun(ADMIN, work.evaluationRunId()).errorCode());
         assertTrue(evaluationRepository.results(ADMIN, work.evaluationRunId()).isEmpty());
+        var pending = evaluationRepository.requireRun(ADMIN, work.evaluationRunId()).pendingUsage().path("usage");
+        assertEquals("UNKNOWN", pending.path("costStatus").asString());
+        assertEquals(MODEL, pending.path("calls").path(0).path("modelVersion").asString());
     }
 
     @Test

@@ -66,7 +66,7 @@ public class ModelGateway implements PlatformModel {
         }
         checkBudget(request, route);
         if (!named && properties.stub()) {
-            guard.accept(new Dispatch(requestedModel, 1));
+            guard.accept(new Dispatch(requestedModel, 1, properties.mode(), requestedModel));
             return new Completion(requestedModel, deterministic(userPrompt, request.schema()),
                     Math.max(1, Math.ceilDiv(userPrompt.length(), 4)),
                     Math.max(1, Math.ceilDiv(userPrompt.length(), 8)), 0, true, false, requestedModel);
@@ -79,7 +79,11 @@ public class ModelGateway implements PlatformModel {
             if (health != null && health.isAfter(Instant.now()) && route.fallback() == null) {
                 throw ApiException.unavailable("MODEL_UNAVAILABLE", "The deployment is cooling down.");
             }
-            var execution = route.calls().execute(requestedModel, remaining, guard::accept, checkpoint, (target, timeout) -> {
+            var execution = route.calls().execute(requestedModel, remaining, attempt -> {
+                String id = attempt.resource();
+                guard.accept(new Dispatch(id, attempt.number(), named ? routes.provider(id) : properties.mode(),
+                        named ? routes.model(id) : id));
+            }, checkpoint, (target, timeout) -> {
                 var adapter = named ? routes.client(target) : client;
                 String model = named ? routes.model(target) : target;
                 if (!stream) return completeWithin(adapter, model, request, timeout, checkpoint);

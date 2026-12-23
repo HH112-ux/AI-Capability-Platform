@@ -118,9 +118,9 @@ public class RunService {
                         if (!metered) {
                             repository.guardRead(snapshot, workerId);
                         } else if (dispatch.first()) {
-                            repository.markAttemptSubmitted(snapshot, workerId, step, attempt, dispatch.resource());
+                            repository.markAttemptSubmitted(snapshot, workerId, step, attempt, dispatch);
                         } else {
-                            repository.verifyAttemptRetry(snapshot, workerId, step, attempt, dispatch.resource());
+                            repository.verifyAttemptRetry(snapshot, workerId, step, attempt, dispatch);
                         }
                     }, completion -> {
                         var usage = RunRepository.Usage.from(completion, snapshot.currency());

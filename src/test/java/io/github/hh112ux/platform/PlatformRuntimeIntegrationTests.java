@@ -376,6 +376,41 @@ class PlatformRuntimeIntegrationTests {
     }
 
     @Test
+    void ruleQualityAndAuthenticatedReviewDoNotRewriteTheExactGate() throws Exception {
+        var owner = callerWithRunRead();
+        var dataset = evaluations.createDataset(owner, new EvaluationDatasetRequest("rule-" + UUID.randomUUID(),
+                "synthetic rule check", List.of(new io.github.hh112ux.platform.evaluation.EvaluationCaseRequest(
+                mapper.readTree("{\"text\":\"return ABC\"}"), mapper.readTree("{\"text\":\"ABC\"}"),
+                "COMPLETE", 1, mapper.readTree("{\"requiredTerms\":[\"ABC\"],\"forbiddenTerms\":[\"XYZ\"]}")))));
+        var run = evaluations.start(owner, new EvaluationRunRequest(dataset.datasetKey(), 1, "text-generation", 1, 1, 60));
+        var id = run.evaluationRunId();
+        evaluations.execute(evaluationRepository.claim("rule-worker", 30).orElseThrow(), "rule-worker");
+        var sample = evaluations.results(owner, id).getFirst();
+        assertEquals("FAILED", sample.status());
+        assertEquals("VALID", sample.assessment().path("formatStatus").asString());
+        assertTrue(sample.assessment().path("qualityPassed").asBoolean());
+        assertEquals(2, sample.assessment().path("counts").path("passedRules").asInt());
+        assertEquals("stub", sample.usage().path("calls").path(0).path("provider").asString());
+        assertNull(sample.review());
+        assertNull(evaluations.get(owner, id).pendingUsage());
+        var review = new io.github.hh112ux.platform.evaluation.EvaluationReview(
+                io.github.hh112ux.platform.evaluation.EvaluationReview.Verdict.REJECT, "unwanted prefix");
+        assertThrows(ApiException.class, () -> evaluations.review(
+                new Caller(TENANT, "product-a", "reader", Set.of("runs.read")), id, sample.caseId(), review));
+        assertThrows(ApiException.class, () -> evaluations.review(
+                new Caller(TENANT, "product-b", "manager", Set.of("platform.catalog.manage")), id, sample.caseId(), review));
+        var url = uri("/api/v1/apps/product-a/admin/evaluations/runs/" + id + "/results/" + sample.caseId() + "/review");
+        var post = HttpRequest.newBuilder(url).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(review))).build();
+        assertEquals(204, HTTP.send(post, HttpResponse.BodyHandlers.ofString()).statusCode());
+        assertEquals(409, HTTP.send(post, HttpResponse.BodyHandlers.ofString()).statusCode());
+        var reviewed = evaluations.results(owner, id).getFirst();
+        assertEquals("REJECT", reviewed.review().path("verdict").asString());
+        assertEquals("local-development:product-a", reviewed.review().path("reviewer").asString());
+        assertFalse(evaluations.get(owner, id).eligible());
+    }
+
+    @Test
     void evaluationDatasetRunsThroughWorkerAndStoresPerCaseResults() throws Exception {
         var caller = callerWithRunRead();
         var request = new EvaluationDatasetRequest("text-smoke-" + UUID.randomUUID(), "text generation smoke",

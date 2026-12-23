@@ -53,12 +53,12 @@ public class EvaluationRepository {
                     .param("count", request.cases().size()).param("actor", caller.subject()).update();
             int ordinal = 0;
             for (EvaluationCaseRequest evaluationCase : request.cases()) {
-                jdbc.sql("insert into platform_evaluation_cases (dataset_id, tenant_id, application_id, ordinal, input_json, expected_output_json, expected_outcome, weight) "
-                                + "values (:datasetId, :tenantId, :applicationId, :ordinal, cast(:input as jsonb), cast(:expected as jsonb), :outcome, :weight)")
+                jdbc.sql("insert into platform_evaluation_cases (dataset_id, tenant_id, application_id, ordinal, input_json, expected_output_json, expected_outcome, weight, quality_rules) "
+                                + "values (:datasetId, :tenantId, :applicationId, :ordinal, cast(:input as jsonb), cast(:expected as jsonb), :outcome, :weight, cast(:rules as jsonb))")
                         .param("datasetId", datasetId).param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId())
                         .param("ordinal", ++ordinal).param("input", write(evaluationCase.input()))
                         .param("expected", write(evaluationCase.expectedOutput())).param("outcome", evaluationCase.expectedOutcome())
-                        .param("weight", evaluationCase.weight()).update();
+                        .param("weight", evaluationCase.weight()).param("rules", json(evaluationCase.qualityRules())).update();
             }
             jdbc.sql("insert into platform_audit_events (tenant_id, application_id, actor, action, resource_type, resource_id, detail) "
                             + "values (:tenantId, :applicationId, :actor, 'EVALUATION_DATASET_CREATED', 'EVALUATION_DATASET', :id, "
@@ -84,7 +84,7 @@ public class EvaluationRepository {
         return transactions.execute(status -> {
             tenantScope.activate(caller);
             return jdbc.sql("select d.dataset_id, d.dataset_key, d.revision, d.description, d.case_count, d.created_by, d.created_at, "
-                            + "c.case_id, c.ordinal, c.input_json::text, c.expected_output_json::text, c.expected_outcome, c.weight "
+                            + "c.case_id, c.ordinal, c.input_json::text, c.expected_output_json::text, c.expected_outcome, c.weight, c.quality_rules::text "
                             + "from platform_evaluation_datasets d join platform_evaluation_cases c on c.dataset_id = d.dataset_id "
                             + "where d.tenant_id = :tenantId and d.application_id = :applicationId and d.dataset_key = :key and d.revision = :revision "
                             + "order by c.ordinal")
@@ -94,7 +94,7 @@ public class EvaluationRepository {
                             row.getString("description"), row.getInt("case_count"), row.getString("created_by"),
                             row.getObject("created_at", OffsetDateTime.class).toInstant(), row.getObject("case_id", UUID.class),
                             row.getInt("ordinal"), read(row.getString("input_json")), read(row.getString("expected_output_json")),
-                            row.getString("expected_outcome"), row.getInt("weight"))).list().stream().collect(
+                            row.getString("expected_outcome"), row.getInt("weight"), nullable(row.getString("quality_rules")))).list().stream().collect(
                             java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), rows -> rows.isEmpty()
                                     ? Optional.empty() : Optional.of(snapshot(rows))));
         });
@@ -134,7 +134,7 @@ public class EvaluationRepository {
     public EvaluationRunResponse requireRun(Caller caller, UUID runId) {
         return transactions.execute(status -> {
             tenantScope.activate(caller);
-            return jdbc.sql("select r.evaluation_run_id, d.dataset_key, d.revision, r.capability_id, r.capability_version, r.binding_revision, r.contract_hash, r.status, r.total_cases, r.passed_cases, r.failed_cases, coalesce(r.weighted_score, 0), r.minimum_score, r.error_code, r.error_message, r.created_at, r.completed_at from platform_evaluation_runs r join platform_evaluation_datasets d on d.dataset_id = r.dataset_id where r.tenant_id = :tenantId and r.application_id = :applicationId and r.evaluation_run_id = :id")
+            return jdbc.sql("select r.evaluation_run_id, d.dataset_key, d.revision, r.capability_id, r.capability_version, r.binding_revision, r.contract_hash, r.status, r.total_cases, r.passed_cases, r.failed_cases, coalesce(r.weighted_score, 0), r.minimum_score, r.error_code, r.error_message, r.created_at, r.completed_at, r.pending_usage::text from platform_evaluation_runs r join platform_evaluation_datasets d on d.dataset_id = r.dataset_id where r.tenant_id = :tenantId and r.application_id = :applicationId and r.evaluation_run_id = :id")
                     .param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId()).param("id", runId)
                     .query((row, index) -> runRow(row, runId)).optional().orElseThrow(() ->
                             ApiException.notFound("EVALUATION_RUN_NOT_FOUND", "The evaluation run does not exist or has expired."));
@@ -144,9 +144,11 @@ public class EvaluationRepository {
     public List<EvaluationCaseResult> results(Caller caller, UUID runId) {
         return transactions.execute(status -> {
             tenantScope.activate(caller);
-            return jdbc.sql("select r.case_id, c.ordinal, r.status, r.outcome, r.score, r.output_json::text, r.validation_json::text, r.expected_output_json::text, r.error_code, r.error_message, r.duration_millis from platform_evaluation_results r join platform_evaluation_cases c on c.case_id = r.case_id where r.tenant_id = :tenantId and r.application_id = :applicationId and r.evaluation_run_id = :id order by c.ordinal")
+            return jdbc.sql("select r.case_id, c.ordinal, r.status, r.outcome, r.score, r.output_json::text, r.validation_json::text, r.expected_output_json::text, r.error_code, r.error_message, r.duration_millis, r.assessment::text, r.usage_json::text, r.review::text, c.quality_rules::text from platform_evaluation_results r join platform_evaluation_cases c on c.case_id = r.case_id where r.tenant_id = :tenantId and r.application_id = :applicationId and r.evaluation_run_id = :id order by c.ordinal")
                     .param("tenantId", caller.tenantId()).param("applicationId", caller.applicationId()).param("id", runId)
-                    .query((row, index) -> new EvaluationCaseResult(row.getObject("case_id", UUID.class), row.getInt("ordinal"), row.getString("status"), row.getString("outcome"), row.getBigDecimal("score").doubleValue(), nullable(row.getString("output_json")), nullable(row.getString("validation_json")), read(row.getString("expected_output_json")), row.getString("error_code"), row.getString("error_message"), row.getObject("duration_millis", Long.class))).list();
+                    .query((row, index) -> new EvaluationCaseResult(row.getObject("case_id", UUID.class), row.getInt("ordinal"), row.getString("status"), row.getString("outcome"), row.getBigDecimal("score").doubleValue(), nullable(row.getString("output_json")), nullable(row.getString("validation_json")), read(row.getString("expected_output_json")), row.getString("error_code"), row.getString("error_message"), row.getObject("duration_millis", Long.class),
+                            nullable(row.getString("assessment")), nullable(row.getString("usage_json")),
+                            nullable(row.getString("review")), nullable(row.getString("quality_rules")))).list();
         });
     }
 
@@ -171,12 +173,15 @@ public class EvaluationRepository {
                             row.getString("created_by"), row.getObject("created_at", OffsetDateTime.class).toInstant(),
                             row.getTimestamp("subject_issued_at") == null ? null : row.getTimestamp("subject_issued_at").toInstant(),
                             row.getTimestamp("subject_expires_at") == null ? null : row.getTimestamp("subject_expires_at").toInstant())).single();
+            if (requireRun(caller, work.evaluationRunId()).pendingUsage() != null) {
+                throw ApiException.conflict("EXTERNAL_OUTCOME_UNKNOWN", "A previous model call has no recorded outcome.");
+            }
             CapabilityRelease release = capabilities.release(work.tenantId(), run.capabilityId(), run.version()).orElseThrow();
             ApplicationCapability binding = capabilities.bindingRevision(work.tenantId(), work.applicationId(),
                     run.capabilityId(), run.version(), run.bindingRevision());
             DatasetSnapshot dataset = dataset(caller, run.datasetKey(), run.datasetRevision()).orElseThrow();
             return new EvaluationExecution(release, binding, dataset.cases(), run.deadlineAt(),
-                    run.createdBy(), run.createdAt(), run.issuedAt(), run.expiresAt());
+                    run.createdBy(), run.createdAt(), run.issuedAt(), run.expiresAt(), results(caller, work.evaluationRunId()));
         });
     }
 
@@ -190,7 +195,7 @@ public class EvaluationRepository {
     public void fail(EvaluationWork work, String code, String message) {
         transactions.executeWithoutResult(status -> {
             tenantScope.activate(work.tenantId(), work.applicationId());
-            jdbc.sql("update platform_evaluation_runs set status = 'FAILED', error_code = :code, error_message = :message, lease_owner = null, lease_expires_at = null, completed_at = clock_timestamp() where evaluation_run_id = :id and status = 'RUNNING' and lease_owner = :workerId and lease_epoch = :epoch")
+            jdbc.sql("update platform_evaluation_runs set status = 'FAILED', error_code = :code, error_message = :message, lease_owner = null, lease_expires_at = null, completed_at = clock_timestamp() where evaluation_run_id = :id and status = 'RUNNING' and lease_owner = :workerId and lease_epoch = :epoch and lease_expires_at > clock_timestamp()")
                     .param("code", code).param("message", message).param("id", work.evaluationRunId())
                     .param("workerId", work.workerId()).param("epoch", work.leaseEpoch()).update();
         });
@@ -203,20 +208,72 @@ public class EvaluationRepository {
     public void complete(EvaluationWork work, int passed, int failed, BigDecimal score) {
         transactions.executeWithoutResult(status -> {
             tenantScope.activate(work.tenantId(), work.applicationId());
-            jdbc.sql("update platform_evaluation_runs set status = 'SUCCEEDED', passed_cases = :passed, failed_cases = :failed, weighted_score = :score, lease_owner = null, lease_expires_at = null, completed_at = clock_timestamp() where evaluation_run_id = :id and status = 'RUNNING' and lease_owner = :workerId and lease_epoch = :epoch")
+            jdbc.sql("update platform_evaluation_runs set status = 'SUCCEEDED', passed_cases = :passed, failed_cases = :failed, weighted_score = :score, lease_owner = null, lease_expires_at = null, completed_at = clock_timestamp() where evaluation_run_id = :id and status = 'RUNNING' and lease_owner = :workerId and lease_epoch = :epoch and lease_expires_at > clock_timestamp() and deadline_at > clock_timestamp() and pending_usage is null")
                     .param("passed", passed).param("failed", failed).param("score", score).param("id", work.evaluationRunId()).param("workerId", work.workerId()).param("epoch", work.leaseEpoch()).update();
         });
     }
 
-    public void saveResult(EvaluationWork work, EvaluationCase evaluationCase, String status, String outcome,
-                           BigDecimal score, JsonNode output, JsonNode validation, String errorCode,
-                           String errorMessage, long durationMillis) {
-        transactions.executeWithoutResult(transaction -> {
+    void review(Caller caller, UUID runId, UUID caseId, EvaluationReview review) {
+        int changed = jdbc.sql("""
+                update platform_evaluation_results
+                set review = jsonb_build_object('verdict', :verdict, 'reason', :reason,
+                                                'reviewer', :reviewer, 'at', clock_timestamp())
+                where tenant_id=:tenant and application_id=:app and evaluation_run_id=:run and case_id=:sample
+                    and output_json is not null and review is null
+                """).param("verdict", review.verdict().name()).param("reason", review.reason())
+                .param("reviewer", caller.subject()).param("tenant", caller.tenantId()).param("app", caller.applicationId())
+                .param("run", runId).param("sample", caseId).update();
+        if (changed != 1) throw ApiException.conflict("REVIEW_UNAVAILABLE", "No unreviewed output is available.");
+    }
+
+    void markDispatched(EvaluationWork work, UUID caseId, Map<String, Object> usage) {
+        transactions.executeWithoutResult(tx -> {
             tenantScope.activate(work.tenantId(), work.applicationId());
-            jdbc.sql("insert into platform_evaluation_results (evaluation_run_id, case_id, tenant_id, application_id, status, outcome, score, output_json, validation_json, expected_output_json, error_code, error_message, duration_millis) values (:runId, :caseId, :tenantId, :applicationId, :status, :outcome, :score, cast(:output as jsonb), cast(:validation as jsonb), cast(:expected as jsonb), :errorCode, :errorMessage, :duration) on conflict (evaluation_run_id, case_id) do update set status = excluded.status, outcome = excluded.outcome, score = excluded.score, output_json = excluded.output_json, validation_json = excluded.validation_json, error_code = excluded.error_code, error_message = excluded.error_message, duration_millis = excluded.duration_millis")
-                    .param("runId", work.evaluationRunId()).param("caseId", evaluationCase.caseId()).param("tenantId", work.tenantId()).param("applicationId", work.applicationId()).param("status", status).param("outcome", outcome).param("score", score).param("output", output == null ? null : write(output)).param("validation", validation == null ? null : write(validation)).param("expected", write(evaluationCase.expectedOutput())).param("errorCode", errorCode).param("errorMessage", errorMessage).param("duration", durationMillis).update();
+            int changed = jdbc.sql("""
+                    update platform_evaluation_runs set pending_usage = cast(:pending as jsonb)
+                    where evaluation_run_id=:runId and status='RUNNING' and lease_owner=:worker
+                        and lease_epoch=:epoch and lease_expires_at > clock_timestamp() and deadline_at > clock_timestamp()
+                    """).param("pending", write(Map.of("caseId", caseId, "usage", usage)))
+                    .param("runId", work.evaluationRunId()).param("worker", work.workerId())
+                    .param("epoch", work.leaseEpoch()).update();
+            if (changed != 1) throw ApiException.unavailable("EVALUATION_TIMEOUT", "Evaluation lease or deadline expired.");
         });
     }
+
+    void saveResult(EvaluationWork work, EvaluationCase evaluationCase, String status, String outcome,
+                    BigDecimal score, JsonNode output, JsonNode validation, String errorCode,
+                    String errorMessage, long durationMillis, Map<String, Object> assessment, Map<String, Object> usage) {
+        transactions.executeWithoutResult(transaction -> {
+            tenantScope.activate(work.tenantId(), work.applicationId());
+            int saved = jdbc.sql("""
+                    with owned as (
+                        update platform_evaluation_runs set pending_usage=null
+                        where evaluation_run_id=:runId and status='RUNNING' and lease_owner=:worker
+                        and lease_epoch=:epoch and lease_expires_at > clock_timestamp() and deadline_at > clock_timestamp()
+                        returning evaluation_run_id
+                    )
+                    insert into platform_evaluation_results
+                        (evaluation_run_id, case_id, tenant_id, application_id, status, outcome, score, output_json,
+                         validation_json, expected_output_json, error_code, error_message, duration_millis, assessment, usage_json)
+                    select evaluation_run_id, :caseId, :tenantId, :applicationId, :status, :outcome, :score,
+                        cast(:output as jsonb), cast(:validation as jsonb), cast(:expected as jsonb), :errorCode, :errorMessage,
+                        :duration, cast(:assessment as jsonb), cast(:usage as jsonb) from owned
+                    on conflict (evaluation_run_id, case_id) do update set
+                        status=excluded.status, outcome=excluded.outcome, score=excluded.score, output_json=excluded.output_json,
+                        validation_json=excluded.validation_json, error_code=excluded.error_code, error_message=excluded.error_message,
+                        duration_millis=excluded.duration_millis, assessment=excluded.assessment, usage_json=excluded.usage_json
+                    """).param("runId", work.evaluationRunId()).param("worker", work.workerId()).param("epoch", work.leaseEpoch())
+                    .param("caseId", evaluationCase.caseId()).param("tenantId", work.tenantId())
+                    .param("applicationId", work.applicationId()).param("status", status).param("outcome", outcome)
+                    .param("score", score).param("output", json(output)).param("validation", json(validation))
+                    .param("expected", write(evaluationCase.expectedOutput())).param("errorCode", errorCode)
+                    .param("errorMessage", errorMessage).param("duration", durationMillis)
+                    .param("assessment", write(assessment)).param("usage", write(usage)).update();
+            if (saved != 1) throw ApiException.unavailable("EVALUATION_TIMEOUT", "Evaluation lease or deadline expired.");
+        });
+    }
+
+    private String json(JsonNode node) { return node == null || node.isNull() ? null : write(node); }
 
     public record EvaluationWork(UUID evaluationRunId, String tenantId, String applicationId, long leaseEpoch, String workerId) {
         public EvaluationWork(UUID evaluationRunId, String tenantId, String applicationId, long leaseEpoch) {
@@ -224,20 +281,21 @@ public class EvaluationRepository {
         }
         public EvaluationWork withWorker(String workerId) { return new EvaluationWork(evaluationRunId, tenantId, applicationId, leaseEpoch, workerId); }
     }
-    public record EvaluationCase(UUID caseId, int ordinal, JsonNode input, JsonNode expectedOutput, String expectedOutcome, int weight) {}
+    public record EvaluationCase(UUID caseId, int ordinal, JsonNode input, JsonNode expectedOutput, String expectedOutcome, int weight, JsonNode rules) {}
     public record DatasetSnapshot(UUID datasetId, String datasetKey, int revision, String description, int caseCount, String createdBy, Instant createdAt, List<EvaluationCase> cases) {}
     public record EvaluationExecution(CapabilityRelease release, ApplicationCapability binding,
                                       List<EvaluationCase> cases, Instant deadlineAt,
-                                      String createdBy, Instant createdAt, Instant issuedAt, Instant expiresAt) {}
+                                      String createdBy, Instant createdAt, Instant issuedAt, Instant expiresAt,
+                                      List<EvaluationCaseResult> completed) {}
 
-    private DatasetSnapshot snapshot(List<CaseRow> rows) { CaseRow first = rows.get(0); return new DatasetSnapshot(first.datasetId(), first.datasetKey(), first.revision(), first.description(), first.caseCount(), first.createdBy(), first.createdAt(), rows.stream().map(r -> new EvaluationCase(r.caseId(), r.ordinal(), r.input(), r.expectedOutput(), r.expectedOutcome(), r.weight())).toList()); }
+    private DatasetSnapshot snapshot(List<CaseRow> rows) { CaseRow first = rows.get(0); return new DatasetSnapshot(first.datasetId(), first.datasetKey(), first.revision(), first.description(), first.caseCount(), first.createdBy(), first.createdAt(), rows.stream().map(r -> new EvaluationCase(r.caseId(), r.ordinal(), r.input(), r.expectedOutput(), r.expectedOutcome(), r.weight(), r.rules())).toList()); }
     private Optional<EvaluationDatasetView> dataset(Caller caller, UUID id) { tenantScope.activate(caller); return jdbc.sql("select dataset_id, dataset_key, revision, description, case_count, created_by, created_at from platform_evaluation_datasets where dataset_id = :id").param("id", id).query(this::datasetRow).optional(); }
     private EvaluationDatasetView datasetRow(java.sql.ResultSet row, int index) throws java.sql.SQLException { return new EvaluationDatasetView(row.getObject("dataset_id", UUID.class), row.getString("dataset_key"), row.getInt("revision"), row.getString("description"), row.getInt("case_count"), row.getString("created_by"), row.getObject("created_at", OffsetDateTime.class).toInstant()); }
-    private EvaluationRunResponse runRow(java.sql.ResultSet row, UUID runId) throws java.sql.SQLException { double score = row.getBigDecimal(12).doubleValue(); double minimum = row.getBigDecimal(13).doubleValue(); return new EvaluationRunResponse(runId, row.getString(8), row.getString(2), row.getInt(3), row.getString(4), row.getInt(5), row.getLong(6), row.getString(7), row.getInt(9), row.getInt(10), row.getInt(11), score, minimum, "SUCCEEDED".equals(row.getString(8)) && score >= minimum, row.getString(14), row.getString(15), row.getObject(16, OffsetDateTime.class).toInstant(), row.getObject(17, OffsetDateTime.class) == null ? null : row.getObject(17, OffsetDateTime.class).toInstant()); }
-    private record CaseRow(UUID datasetId, String datasetKey, int revision, String description, int caseCount, String createdBy, Instant createdAt, UUID caseId, int ordinal, JsonNode input, JsonNode expectedOutput, String expectedOutcome, int weight) {}
+    private EvaluationRunResponse runRow(java.sql.ResultSet row, UUID runId) throws java.sql.SQLException { double score = row.getBigDecimal(12).doubleValue(); double minimum = row.getBigDecimal(13).doubleValue(); return new EvaluationRunResponse(runId, row.getString(8), row.getString(2), row.getInt(3), row.getString(4), row.getInt(5), row.getLong(6), row.getString(7), row.getInt(9), row.getInt(10), row.getInt(11), score, minimum, "SUCCEEDED".equals(row.getString(8)) && score >= minimum, row.getString(14), row.getString(15), row.getObject(16, OffsetDateTime.class).toInstant(), row.getObject(17, OffsetDateTime.class) == null ? null : row.getObject(17, OffsetDateTime.class).toInstant(), nullable(row.getString("pending_usage"))); }
+    private record CaseRow(UUID datasetId, String datasetKey, int revision, String description, int caseCount, String createdBy, Instant createdAt, UUID caseId, int ordinal, JsonNode input, JsonNode expectedOutput, String expectedOutcome, int weight, JsonNode rules) {}
     private record EvaluationRunRow(String capabilityId, int version, long bindingRevision, Instant deadlineAt,
                                     String datasetKey, int datasetRevision, String createdBy, Instant createdAt, Instant issuedAt, Instant expiresAt) {}
     private JsonNode read(String value) { try { return mapper.readTree(value); } catch (Exception exception) { throw new IllegalStateException("Evaluation JSON is invalid.", exception); } }
     private JsonNode nullable(String value) { return value == null ? null : read(value); }
-    private String write(JsonNode value) { try { return mapper.writeValueAsString(value); } catch (Exception exception) { throw new IllegalStateException("Evaluation JSON could not be serialized.", exception); } }
+    private String write(Object value) { try { return mapper.writeValueAsString(value); } catch (Exception exception) { throw new IllegalStateException("Evaluation JSON could not be serialized.", exception); } }
 }

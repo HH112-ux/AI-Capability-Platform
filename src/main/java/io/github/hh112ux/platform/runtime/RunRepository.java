@@ -2,6 +2,7 @@ package io.github.hh112ux.platform.runtime;
 
 import java.time.Instant;
 import io.github.hh112ux.platform.kernel.CapabilityContract.Meter;
+import io.github.hh112ux.platform.kernel.CapabilityExecutor.Dispatch;
 import io.github.hh112ux.platform.kernel.ExecutorRegistry;
 import io.github.hh112ux.platform.kernel.DispatchDenied;
 import java.util.List;
@@ -259,7 +260,7 @@ public class RunRepository {
         tenantScope.activate(caller);
         return jdbc.sql("select run_id, tenant_id, application_id, submitted_by, trace_id, input_json::text, mode, status, " +
                         "capability_id, capability_version, binding_revision, deadline_at, lease_epoch, lease_owner, " +
-                        "output_json::text, validation_json::text, usage_json::text, effects_json::text, outcome, " +
+                        "output_json::text, validation_json::text, usage_json::text, model_calls::text, effects_json::text, outcome, " +
                         "error_code, error_message, progress_message, progress_percent, event_seq, created_at, completed_at, " +
                         "budget_reserved, budget_currency, subject_issued_at, subject_expires_at, last_delta_seq " +
                         "from ai_runs where tenant_id = :tenantId and application_id = :applicationId and run_id = :runId " +
@@ -280,7 +281,7 @@ public class RunRepository {
                             RunMode.valueOf(row.getString("mode")), runStatus, release, binding,
                             row.getObject("deadline_at", OffsetDateTime.class).toInstant(), row.getLong("lease_epoch"), row.getString("lease_owner"),
                             nullableTree(row.getString("output_json")), nullableTree(row.getString("validation_json")),
-                            objectMap(row.getString("usage_json")), objectMap(row.getString("effects_json")),
+                            ModelUsage.describe(objectMap(row.getString("usage_json")), nullableTree(row.getString("model_calls"))), objectMap(row.getString("effects_json")),
                             row.getString("outcome"), row.getString("error_code"), row.getString("error_message"),
                             row.getString("progress_message"), row.getInt("progress_percent"), row.getLong("event_seq"),
                             row.getObject("created_at", OffsetDateTime.class).toInstant(), row.getTimestamp("completed_at") == null ? null : row.getTimestamp("completed_at").toInstant(),
@@ -401,10 +402,11 @@ public class RunRepository {
     }
 
     public void markAttemptSubmitted(RunSnapshot snapshot, String workerId, String stepKey, int attemptNumber) {
-        markAttemptSubmitted(snapshot, workerId, stepKey, attemptNumber, registry.resolve(snapshot.release()).resourceId(snapshot.binding()));
+        markAttemptSubmitted(snapshot, workerId, stepKey, attemptNumber, new Dispatch(
+                registry.resolve(snapshot.release()).resourceId(snapshot.binding()), 1));
     }
 
-    void markAttemptSubmitted(RunSnapshot snapshot, String workerId, String stepKey, int attemptNumber, String resource) {
+    void markAttemptSubmitted(RunSnapshot snapshot, String workerId, String stepKey, int attemptNumber, Dispatch dispatch) {
         transactions.executeWithoutResult(transaction -> {
             tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
             verifyLease(snapshot, workerId, "PREPARE_CALL");
@@ -412,17 +414,18 @@ public class RunRepository {
             int submitted = jdbc.sql("update ai_run_attempts set status = 'SUBMITTED', model_id=:resource where run_id = :runId " +
                             "and tenant_id = :tenantId and application_id = :applicationId and step_key = :stepKey " +
                             "and attempt_number = :attempt and lease_epoch = :epoch and status = 'PREPARED'")
-                    .param("resource", resource)
+                    .param("resource", dispatch.resource())
                     .param("runId", snapshot.runId()).param("tenantId", snapshot.tenantId())
                     .param("applicationId", snapshot.applicationId()).param("stepKey", stepKey)
                     .param("attempt", attemptNumber).param("epoch", snapshot.leaseEpoch()).update();
             if (submitted != 1) {
                 throw ApiException.unavailable("ATTEMPT_NOT_PREPARED", "The provider attempt is no longer ready for submission.");
             }
+            recordDispatch(snapshot, dispatch);
         });
     }
 
-    void verifyAttemptRetry(RunSnapshot snapshot, String workerId, String stepKey, int attemptNumber, String resource) {
+    void verifyAttemptRetry(RunSnapshot snapshot, String workerId, String stepKey, int attemptNumber, Dispatch dispatch) {
         transactions.executeWithoutResult(transaction -> {
             tenantScope.activate(snapshot.tenantId(), snapshot.applicationId());
             // Lock the run before reading its attempt, in the same order as late receipt handling.
@@ -436,7 +439,7 @@ public class RunRepository {
                        where run_id = :runId and tenant_id = :tenantId and application_id = :applicationId
                          and step_key = :stepKey and attempt_number = :attempt and lease_epoch = :epoch
                          and status = 'SUBMITTED'
-                    """).param("resource", resource)
+                    """).param("resource", dispatch.resource())
                     .param("runId", snapshot.runId()).param("tenantId", snapshot.tenantId())
                     .param("applicationId", snapshot.applicationId()).param("stepKey", stepKey)
                     .param("attempt", attemptNumber).param("epoch", snapshot.leaseEpoch())
@@ -445,7 +448,14 @@ public class RunRepository {
                 throw ApiException.unavailable("ATTEMPT_NOT_SUBMITTED", "The model attempt is no longer pending.");
             }
             requireSubmitterAccess(snapshot);
+            recordDispatch(snapshot, dispatch);
         });
+    }
+
+    private void recordDispatch(RunSnapshot snapshot, Dispatch dispatch) {
+        if (dispatch.provider() == null) return;
+        jdbc.sql("update ai_runs set model_calls=coalesce(model_calls, '[]'::jsonb) || cast(:call as jsonb) where run_id=:id")
+                .param("call", write(dispatch)).param("id", snapshot.runId()).update();
     }
 
     void guardRead(RunSnapshot snapshot, String workerId) {

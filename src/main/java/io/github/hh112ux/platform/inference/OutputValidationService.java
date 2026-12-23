@@ -1,6 +1,7 @@
 package io.github.hh112ux.platform.inference;
 
 import io.github.hh112ux.platform.runtime.JsonSchemaService;
+import io.github.hh112ux.platform.kernel.UnsupportedEvidence;
 
 import java.math.BigDecimal;
 import java.util.Set;
@@ -42,7 +43,13 @@ public class OutputValidationService {
     public ValidatedOutput extraction(CapabilityRelease release, String modelText, JsonNode sourceInput) {
         requireText(modelText);
         JsonNode output = parseJson(modelText);
-        JsonNode evidence = validateExtractionEvidence(output, sourceInput);
+        JsonNode evidence;
+        try {
+            evidence = validateExtractionEvidence(output, sourceInput);
+        } catch (UnsupportedEvidence failure) {
+            if (schemas.validate(release.outputSchema(), output).valid()) throw failure;
+            throw new ApiException(failure.status(), failure.code(), failure.getMessage());
+        }
         var errors = mapper.createArrayNode();
         boolean optionalEvidencePresent = true;
         for (JsonNode item : evidence) {
@@ -148,8 +155,7 @@ public class OutputValidationService {
             }
             SourceMatch match = locateSourceValue(source, value);
             if (match == null) {
-                throw new ApiException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
-                        "OUTPUT_INVALID", "The extracted field could not be verified against its source text.");
+                throw new UnsupportedEvidence("The extracted field could not be verified against its source text.");
             }
             validatedEvidence.add(mapper.createObjectNode().put("field", name).put("status", "FOUND")
                     .put("inputRevision", "submitted-input").put("startOffset", match.start())

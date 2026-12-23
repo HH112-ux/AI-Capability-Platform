@@ -1188,6 +1188,51 @@
         }
       }
     },
+    "/api/v1/apps/{applicationId}/admin/evaluations/runs/{evaluationRunId}/results/{caseId}/review" : {
+      "post" : {
+        "tags" : [ "evaluation-controller" ],
+        "operationId" : "review",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "evaluationRunId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "caseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EvaluationReview"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/apps/{applicationId}/admin/evaluations/datasets" : {
       "get" : {
         "tags" : [ "evaluation-controller" ],
@@ -3641,8 +3686,26 @@
           "completedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "pendingUsage" : {
+            "$ref" : "#/components/schemas/JsonNode"
           }
         }
+      },
+      "EvaluationReview" : {
+        "type" : "object",
+        "properties" : {
+          "verdict" : {
+            "type" : "string",
+            "enum" : [ "ACCEPT", "REJECT" ]
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "reason", "verdict" ]
       },
       "EvaluationCaseRequest" : {
         "type" : "object",
@@ -3661,6 +3724,9 @@
             "format" : "int32",
             "maximum" : 100,
             "minimum" : 1
+          },
+          "qualityRules" : {
+            "$ref" : "#/components/schemas/JsonNode"
           }
         },
         "required" : [ "expectedOutput", "input" ]
@@ -4165,6 +4231,18 @@
           "durationMillis" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "assessment" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "usage" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "review" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "qualityRules" : {
+            "$ref" : "#/components/schemas/JsonNode"
           }
         }
       },

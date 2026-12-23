@@ -171,12 +171,20 @@ class KnowledgeAnswerIntegrationTest {
         assertThrows(ApiException.class, () -> runs.submit(noScope, contract.id(), 1, "qa", request));
 
         var dataset = evaluations.createDataset(caller, new EvaluationDatasetRequest("qa-policy", "policy",
-                List.of(new EvaluationCaseRequest(input, result.output(), "COMPLETE", 1))));
+                List.of(new EvaluationCaseRequest(input, result.output(), "COMPLETE", 1),
+                        new EvaluationCaseRequest(input.deepCopy().put("question", "zzzzunmatched"),
+                                mapper.readTree("{\"outcome\":\"INSUFFICIENT_EVIDENCE\",\"citations\":[]}"),
+                                "INSUFFICIENT_EVIDENCE", 1))));
         var evalRequest = new EvaluationRunRequest(dataset.datasetKey(), 1, contract.id(), 1, 1, 60);
         assertThrows(ApiException.class, () -> evaluations.start(noScope, evalRequest));
         var eval = evaluations.start(caller, evalRequest);
         evaluations.execute(evaluationQueue.claim("qa-eval", 30).orElseThrow(), "qa-eval");
-        assertEquals(1, evaluations.get(caller, eval.evaluationRunId()).passedCases());
+        assertEquals(2, evaluations.get(caller, eval.evaluationRunId()).passedCases());
+        var scored = evaluations.results(caller, eval.evaluationRunId());
+        assertTrue(scored.getFirst().assessment().path("counts").path("matchedCitations").asInt() > 0);
+        assertTrue(scored.getLast().assessment().path("qualityPassed").asBoolean());
+        assertEquals(1, scored.getLast().assessment().path("counts").path("refused").asInt());
+        assertEquals("NOT_APPLICABLE", scored.getFirst().usage().path("costStatus").asString());
         assertEquals(result.output(), evaluations.results(caller, eval.evaluationRunId()).getFirst().output());
 
         var outsider = new Caller(caller.tenantId(), caller.applicationId(), "outsider",
@@ -190,6 +198,11 @@ class KnowledgeAnswerIntegrationTest {
         knowledge.replaceAcl(ADMIN, space, doc.documentId(), new KnowledgeAcl(false, Set.of()));
         assertThrows(ApiException.class, () -> runs.get(caller, queued.runId()));
         assertThrows(ApiException.class, () -> evaluations.results(caller, eval.evaluationRunId()));
+        // The new answer has no citations, but the stored expected answer still contains a revoked quote.
+        var rerun = evaluations.start(caller, evalRequest);
+        evaluations.execute(evaluationQueue.claim("qa-recheck", 30).orElseThrow(), "qa-recheck");
+        assertEquals(1, evaluations.get(caller, rerun.evaluationRunId()).failedCases());
+        assertThrows(ApiException.class, () -> evaluations.results(caller, rerun.evaluationRunId()));
     }
 
     @Test

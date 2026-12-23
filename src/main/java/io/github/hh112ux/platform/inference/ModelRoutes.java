@@ -102,5 +102,6 @@ public final class ModelRoutes {
     }
 
     ChatCompletionClient client(String id) { return endpoints.get(id).client(); }
+    String provider(String id) { return endpoints.get(id).spec().provider(); }
     String model(String id) { return endpoints.get(id).spec().model(); }
 }

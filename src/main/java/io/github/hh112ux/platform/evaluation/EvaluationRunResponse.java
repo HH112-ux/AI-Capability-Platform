@@ -8,5 +8,6 @@ public record EvaluationRunResponse(UUID evaluationRunId, String status, String 
                                     long bindingRevision, String contractHash, int totalCases,
                                     int passedCases, int failedCases, double weightedScore,
                                     double minimumScore, boolean eligible, String errorCode,
-                                    String errorMessage, Instant createdAt, Instant completedAt) {
+                                    String errorMessage, Instant createdAt, Instant completedAt,
+                                    tools.jackson.databind.JsonNode pendingUsage) {
 }
