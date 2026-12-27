@@ -69,7 +69,8 @@ public class WorkerService {
             }
         } catch (RuntimeException exception) {
             workerPermits.release();
-            log.error("Run worker could not claim a task", exception);
+            log.error("Run worker could not claim a task errorCategory=internal exceptionClass={}",
+                    safeExceptionClass(exception));
         }
     }
 
@@ -82,7 +83,8 @@ public class WorkerService {
                 }
             } catch (RuntimeException exception) {
                 leaseLost.set(true);
-                log.warn("Unable to renew run lease {}", snapshot.runId(), exception);
+                log.warn("Unable to renew run lease runId={} errorCategory=internal exceptionClass={}",
+                        snapshot.runId(), safeExceptionClass(exception));
             }
         }, properties.leaseRenewInterval().toMillis(), properties.leaseRenewInterval().toMillis(), TimeUnit.MILLISECONDS);
         try {
@@ -90,12 +92,14 @@ public class WorkerService {
                 runs.execute(snapshot, workerId);
             }
         } catch (RuntimeException exception) {
-            log.error("Worker execution failed for run {}", snapshot.runId(), exception);
+            log.error("Worker execution failed runId={} errorCategory=internal exceptionClass={}",
+                    snapshot.runId(), safeExceptionClass(exception));
             try {
                 repository.fail(snapshot, workerId, "RUN_EXECUTION_FAILED",
                         "The worker could not finish the published execution plan.");
             } catch (RuntimeException persistenceException) {
-                log.error("Worker could not persist failure for run {}", snapshot.runId(), persistenceException);
+                log.error("Worker could not persist failure runId={} errorCategory=internal exceptionClass={}",
+                        snapshot.runId(), safeExceptionClass(persistenceException));
             }
         } finally {
             heartbeat.cancel(false);
@@ -111,7 +115,8 @@ public class WorkerService {
         try {
             repository.expireRuns();
         } catch (RuntimeException exception) {
-            log.error("Run deadline processing failed", exception);
+            log.error("Run deadline processing failed errorCategory=internal exceptionClass={}",
+                    safeExceptionClass(exception));
         }
     }
 
@@ -133,5 +138,10 @@ public class WorkerService {
             renewer.shutdownNow();
             heartbeat.unregister(workerId);
         }
+    }
+
+    private static String safeExceptionClass(Throwable exception) {
+        String name = exception.getClass().getSimpleName();
+        return name.isBlank() ? "UnknownException" : name;
     }
 }

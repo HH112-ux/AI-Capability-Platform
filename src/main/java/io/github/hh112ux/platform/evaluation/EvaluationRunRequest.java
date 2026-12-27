@@ -7,11 +7,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record EvaluationRunRequest(@NotBlank @Size(max = 128) String datasetKey,
-                                   @Min(1) int datasetRevision,
+                                   @Min(1) Integer datasetRevision,
                                    @NotBlank @Size(max = 128) String capabilityId,
                                    @Min(1) int version,
                                    @DecimalMin("0.0") @DecimalMax("1.0") Double minimumScore,
-                                   @Min(5) int timeoutSeconds,
+                                   @Min(5) Integer timeoutSeconds,
                                    @Min(1) Long bindingRevision) {
     public EvaluationRunRequest(String datasetKey, int datasetRevision, String capabilityId, int version,
                                 double minimumScore, int timeoutSeconds) {
@@ -19,10 +19,10 @@ public record EvaluationRunRequest(@NotBlank @Size(max = 128) String datasetKey,
     }
 
     public EvaluationRunRequest {
-        datasetRevision = datasetRevision <= 0 ? 1 : datasetRevision;
+        datasetRevision = datasetRevision == null || datasetRevision <= 0 ? 1 : datasetRevision;
         if (minimumScore == null) {
             minimumScore = 0.8;
         }
-        timeoutSeconds = timeoutSeconds <= 0 ? 300 : Math.min(timeoutSeconds, 3600);
+        timeoutSeconds = timeoutSeconds == null || timeoutSeconds <= 0 ? 300 : Math.min(timeoutSeconds, 3600);
     }
 }

@@ -30,7 +30,8 @@ class EvaluationWorkerServiceTest {
         var evaluations = mock(EvaluationService.class);
         var work = mock(EvaluationRepository.EvaluationWork.class);
         var properties = new RuntimeProperties(Duration.ofMinutes(1), Duration.ofSeconds(30), Duration.ofSeconds(1),
-                Duration.ofDays(1), Duration.ofDays(1), Duration.ofSeconds(1), 1000, 2, Duration.ofSeconds(8));
+                Duration.ofDays(1), Duration.ofDays(1), Duration.ofSeconds(1), 1000, 2, Duration.ofSeconds(8),
+                Duration.ofSeconds(15));
         var started = new CountDownLatch(1);
         var release = new CountDownLatch(1);
         when(repository.claim(anyString(), anyInt())).thenReturn(Optional.of(work));

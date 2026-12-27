@@ -1,0 +1,417 @@
+{
+  "catalog": {
+    "method": "GET",
+    "path": "/api/v1/apps/product-a/capabilities",
+    "status": 200,
+    "body": [
+      {
+        "capabilityId": "structured-extraction",
+        "version": 1,
+        "name": "Structured extraction",
+        "kind": "STRUCTURED_EXTRACTION",
+        "contractHash": "ff5904d77a63cc4b6fb9cd6222e90f7f5ef0b228ffa2fde9cc389e105833a127",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "required": [
+            "text",
+            "fields"
+          ],
+          "properties": {
+            "text": {
+              "type": "string",
+              "maxLength": 48000,
+              "minLength": 1
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "description",
+                  "type"
+                ],
+                "properties": {
+                  "enum": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "maxItems": 50
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                  },
+                  "type": {
+                    "enum": [
+                      "string",
+                      "number",
+                      "integer",
+                      "boolean"
+                    ]
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "maxItems": 50,
+              "minItems": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "required": [
+            "fields",
+            "validation"
+          ],
+          "properties": {
+            "fields": {
+              "type": "object"
+            },
+            "validation": {
+              "type": "object",
+              "required": [
+                "valid",
+                "errors"
+              ],
+              "properties": {
+                "valid": {
+                  "type": "boolean"
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "outcomes": [
+          "COMPLETE",
+          "PARTIAL",
+          "INSUFFICIENT_EVIDENCE"
+        ],
+        "maximumOutputTokens": 2048,
+        "maximumInputCharacters": 48000,
+        "timeoutSeconds": 90
+      },
+      {
+        "capabilityId": "text-generation",
+        "version": 1,
+        "name": "Text generation",
+        "kind": "TEXT_GENERATION",
+        "contractHash": "74419b4f5f36591b585c91693896984a252c22129434a77d01ad22643453f3b0",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string",
+              "maxLength": 48000,
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string",
+              "maxLength": 120000,
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "outcomes": [
+          "COMPLETE"
+        ],
+        "maximumOutputTokens": 2048,
+        "maximumInputCharacters": 48000,
+        "timeoutSeconds": 90
+      }
+    ]
+  },
+  "contract": {
+    "method": "GET",
+    "path": "/api/v1/apps/product-a/capabilities/text-generation/versions/1",
+    "status": 200,
+    "body": {
+      "capabilityId": "text-generation",
+      "version": 1,
+      "name": "Text generation",
+      "kind": "TEXT_GENERATION",
+      "contractHash": "74419b4f5f36591b585c91693896984a252c22129434a77d01ad22643453f3b0",
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 48000,
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 120000,
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outcomes": [
+        "COMPLETE"
+      ],
+      "maximumOutputTokens": 2048,
+      "maximumInputCharacters": 48000,
+      "timeoutSeconds": 90
+    }
+  },
+  "accepted": {
+    "method": "POST",
+    "path": "/api/v1/apps/product-a/capabilities/text-generation/versions/1/runs",
+    "status": 202,
+    "body": {
+      "runId": "00000000-0000-4000-8000-000000000001",
+      "status": "QUEUED",
+      "location": "/api/v1/apps/product-a/runs/00000000-0000-4000-8000-000000000001",
+      "events": "/api/v1/apps/product-a/runs/00000000-0000-4000-8000-000000000001/events",
+      "createdAt": "2026-01-01T00:00:00Z"
+    },
+    "request": {
+      "headers": {
+        "Content-Type": "application/json",
+        "Idempotency-Key": "p01-demo-001"
+      },
+      "body": {
+        "input": {
+          "text": "为一笔订单生成简短确认语"
+        },
+        "mode": "ASYNC"
+      }
+    },
+    "headers": {
+      "Location": "/api/v1/apps/product-a/runs/00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "terminal": {
+    "method": "GET",
+    "path": "/api/v1/apps/product-a/runs/00000000-0000-4000-8000-000000000001",
+    "status": 200,
+    "body": {
+      "runId": "00000000-0000-4000-8000-000000000001",
+      "status": "SUCCEEDED",
+      "outcome": "COMPLETE",
+      "traceId": "00000000000000000000000000000001",
+      "capabilityId": "text-generation",
+      "capabilityVersion": 1,
+      "bindingRevision": 1,
+      "contractHash": "74419b4f5f36591b585c91693896984a252c22129434a77d01ad22643453f3b0",
+      "output": {
+        "text": "离线模型桩已收到请求：为一笔订单生成简短确认语"
+      },
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "schemaDialect": "2020-12"
+      },
+      "usage": {
+        "fallbackUsed": false,
+        "inputTokens": 3,
+        "model": "local-deterministic",
+        "providerRequestId": "local-deterministic",
+        "costMicrounits": 0,
+        "providerAttempts": 1,
+        "failureCodes": [],
+        "currency": "USD",
+        "degraded": false,
+        "outputTokens": 2,
+        "requestedModel": "local-deterministic",
+        "failedProviderAttempts": 0,
+        "estimated": true,
+        "pricingConfigured": false,
+        "calls": [
+          {
+            "number": 1,
+            "provider": "stub",
+            "resource": "local-deterministic",
+            "modelVersion": "local-deterministic"
+          }
+        ],
+        "usageStatus": "ESTIMATED",
+        "costStatus": "UNKNOWN"
+      },
+      "effects": {},
+      "progressMessage": "Completed successfully",
+      "progressPercent": 100,
+      "lastEventId": 6,
+      "createdAt": "2026-01-01T00:00:00Z",
+      "completedAt": "2026-01-01T00:00:01Z"
+    }
+  },
+  "retry": {
+    "method": "POST",
+    "path": "/api/v1/apps/product-a/capabilities/text-generation/versions/1/runs",
+    "status": 202,
+    "body": {
+      "runId": "00000000-0000-4000-8000-000000000001",
+      "status": "SUCCEEDED",
+      "location": "/api/v1/apps/product-a/runs/00000000-0000-4000-8000-000000000001",
+      "events": "/api/v1/apps/product-a/runs/00000000-0000-4000-8000-000000000001/events",
+      "createdAt": "2026-01-01T00:00:00Z"
+    },
+    "request": {
+      "headers": {
+        "Content-Type": "application/json",
+        "Idempotency-Key": "p01-demo-001"
+      },
+      "body": {
+        "input": {
+          "text": "为一笔订单生成简短确认语"
+        },
+        "mode": "ASYNC"
+      }
+    },
+    "headers": {
+      "Location": "/api/v1/apps/product-a/runs/00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "conflict": {
+    "method": "POST",
+    "path": "/api/v1/apps/product-a/capabilities/text-generation/versions/1/runs",
+    "status": 409,
+    "body": {
+      "detail": "This idempotency key already exists for a different request.",
+      "status": 409,
+      "title": "IDEMPOTENCY_CONFLICT",
+      "code": "IDEMPOTENCY_CONFLICT",
+      "traceId": "00000000000000000000000000000001",
+      "timestamp": "2026-01-01T00:00:02Z"
+    },
+    "request": {
+      "headers": {
+        "Content-Type": "application/json",
+        "Idempotency-Key": "p01-demo-001"
+      },
+      "body": {
+        "input": {
+          "text": "为另一笔订单生成简短确认语"
+        },
+        "mode": "ASYNC"
+      }
+    }
+  },
+  "recent": {
+    "method": "GET",
+    "path": "/api/v1/apps/product-a/runs?limit=20",
+    "status": 200,
+    "body": [
+      {
+        "runId": "00000000-0000-4000-8000-000000000001",
+        "status": "SUCCEEDED",
+        "outcome": "COMPLETE",
+        "traceId": "00000000000000000000000000000001",
+        "capabilityId": "text-generation",
+        "capabilityVersion": 1,
+        "bindingRevision": 1,
+        "contractHash": "74419b4f5f36591b585c91693896984a252c22129434a77d01ad22643453f3b0",
+        "output": {
+          "text": "离线模型桩已收到请求：为一笔订单生成简短确认语"
+        },
+        "validation": {
+          "valid": true,
+          "errors": [],
+          "schemaDialect": "2020-12"
+        },
+        "usage": {
+          "fallbackUsed": false,
+          "inputTokens": 3,
+          "model": "local-deterministic",
+          "providerRequestId": "local-deterministic",
+          "costMicrounits": 0,
+          "providerAttempts": 1,
+          "failureCodes": [],
+          "currency": "USD",
+          "degraded": false,
+          "outputTokens": 2,
+          "requestedModel": "local-deterministic",
+          "failedProviderAttempts": 0,
+          "estimated": true,
+          "pricingConfigured": false,
+          "calls": [
+            {
+              "number": 1,
+              "provider": "stub",
+              "resource": "local-deterministic",
+              "modelVersion": "local-deterministic"
+            }
+          ],
+          "usageStatus": "ESTIMATED",
+          "costStatus": "UNKNOWN"
+        },
+        "effects": {},
+        "progressMessage": "Completed successfully",
+        "progressPercent": 100,
+        "lastEventId": 6,
+        "createdAt": "2026-01-01T00:00:00Z",
+        "completedAt": "2026-01-01T00:00:01Z"
+      }
+    ]
+  },
+  "cross_app_detail": {
+    "method": "GET",
+    "path": "/api/v1/apps/product-b/runs/00000000-0000-4000-8000-000000000001",
+    "status": 404,
+    "body": {
+      "detail": "The run does not exist or has expired.",
+      "status": 404,
+      "title": "RUN_NOT_FOUND",
+      "code": "RUN_NOT_FOUND",
+      "traceId": "00000000000000000000000000000001",
+      "timestamp": "2026-01-01T00:00:02Z"
+    }
+  },
+  "cross_app_recent": {
+    "method": "GET",
+    "path": "/api/v1/apps/product-b/runs?limit=20",
+    "status": 200,
+    "body": []
+  }
+}

@@ -64,6 +64,14 @@ public class EvaluationController {
         return service.results(caller(applicationId, authentication), evaluationRunId);
     }
 
+    @PostMapping("/runs/{evaluationRunId}/results/{caseId}/review")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void review(@PathVariable String applicationId, @PathVariable UUID evaluationRunId,
+                       @PathVariable UUID caseId, @Valid @RequestBody EvaluationReview review,
+                       Authentication authentication) {
+        service.review(caller(applicationId, authentication), evaluationRunId, caseId, review);
+    }
+
     private Caller caller(String applicationId, Authentication authentication) {
         return callerResolver.require(applicationId, authentication);
     }

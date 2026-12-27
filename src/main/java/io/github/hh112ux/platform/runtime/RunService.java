@@ -1,41 +1,39 @@
 package io.github.hh112ux.platform.runtime;
 
-import java.time.Duration;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import io.github.hh112ux.platform.access.Caller;
-import io.github.hh112ux.platform.catalog.CapabilityKind;
+import io.github.hh112ux.platform.kernel.CapabilityContract.Meter;
+import io.github.hh112ux.platform.kernel.CapabilityExecutor;
+import io.github.hh112ux.platform.kernel.ExecutorRegistry;
+import io.github.hh112ux.platform.kernel.DispatchDenied;
+import io.github.hh112ux.platform.common.FailureCode;
 import io.github.hh112ux.platform.common.ApiException;
-import io.github.hh112ux.platform.inference.ModelGateway;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.NullNode;
 
 @Service
 public class RunService {
 
     private static final Logger log = LoggerFactory.getLogger(RunService.class);
     private final RunRepository repository;
-    private final OutputValidationService validation;
-    private final ModelGateway gateway;
-    private final ObjectMapper mapper;
+    private final ExecutorRegistry registry;
     private final RuntimeProperties properties;
     private final BillingProperties billing;
     private final QuotaService quotas;
     private final TransactionTemplate transactions;
 
-    public RunService(RunRepository repository, OutputValidationService validation,
-                      ModelGateway gateway, ObjectMapper mapper, RuntimeProperties properties,
+    public RunService(RunRepository repository, ExecutorRegistry registry, RuntimeProperties properties,
                       BillingProperties billing, QuotaService quotas, TransactionTemplate transactions) {
         this.repository = repository;
-        this.validation = validation;
-        this.gateway = gateway;
-        this.mapper = mapper;
+        this.registry = registry;
         this.properties = properties;
         this.billing = billing;
         this.quotas = quotas;
@@ -57,9 +55,13 @@ public class RunService {
                                                String idempotencyKey, RunRequest request,
                                                Long expectedBindingRevision) {
         caller.require("runs.create");
-        String text = request.input() == null ? "" : request.input().path("text").asString("");
-        if (request.input() == null || request.input().isNull()
-                || text.codePointCount(0, text.length()) > properties.maximumInputCharacters()) {
+        if (request.input() == null || request.input().isNull()) {
+            if ("course-profile".equals(capabilityId) || "text-candidates".equals(capabilityId)) {
+                var errors = JsonNodeFactory.instance.arrayNode();
+                errors.addObject().put("field", "input").put("code", "MISSING_FIELD")
+                        .put("rule", "required").put("message", "Capability input is required.");
+                throw ApiException.unprocessable("INVALID_INPUT", "Capability input is required.", errors);
+            }
             throw ApiException.badRequest("INVALID_INPUT", "The request input is missing or exceeds the capability limit.");
         }
         validateOptions(request.options());
@@ -93,41 +95,59 @@ public class RunService {
     }
 
     public RunResponse response(RunSnapshot snapshot) {
+        var output = snapshot.output();
+        if (output == null && "OUTPUT_INVALID".equals(snapshot.errorCode()) && snapshot.validation() != null) {
+            output = NullNode.getInstance();
+        }
         return new RunResponse(snapshot.runId(), snapshot.status(), snapshot.outcome(), snapshot.traceId(),
                 snapshot.release().capabilityId(), snapshot.release().version(), snapshot.binding().bindingRevision(),
-                snapshot.binding().contractHash(), snapshot.output(), snapshot.validation(), snapshot.usage(),
+                snapshot.binding().contractHash(), output, snapshot.validation(), snapshot.usage(),
                 snapshot.effects(), snapshot.errorCode(), snapshot.errorMessage(), snapshot.progressMessage(),
-                snapshot.progressPercent(), snapshot.lastEventId(), snapshot.createdAt(), snapshot.completedAt());
+                snapshot.progressPercent(), snapshot.lastEventId(), snapshot.createdAt(), snapshot.completedAt(), snapshot.lastDeltaEventId());
     }
 
     public boolean execute(RunSnapshot snapshot, String workerId) {
-        String step = snapshot.release().kind() == CapabilityKind.STRUCTURED_EXTRACTION ? "extract" : "generate";
-        ModelGateway.Completion completion = null;
+        var receipt = new AtomicReference<RunRepository.Usage>();
         try {
             if (!repository.renewLease(snapshot, workerId)) {
                 return false;
             }
-            int attemptNumber = repository.beginAttempt(snapshot, workerId, step);
-            repository.progress(snapshot, workerId, "Preparing published model input", 20);
-            String modelInput = modelInput(snapshot);
-            repository.progress(snapshot, workerId, "Calling the published model binding", 40);
-            completion = gateway.complete(snapshot.release(), snapshot.binding(),
-                    snapshot.binding().systemPrompt(), modelInput,
-                    snapshot.release().kind() == CapabilityKind.STRUCTURED_EXTRACTION
-                            ? schemaForModel(snapshot) : null,
-                    Duration.between(java.time.Instant.now(), snapshot.deadlineAt()),
-                    firstCall -> {
-                        if (firstCall) {
-                            repository.markAttemptSubmitted(snapshot, workerId, step, attemptNumber);
+            var executor = registry.resolve(snapshot.release());
+            var contract = executor.contract();
+            String step = contract.plan().step();
+            boolean metered = contract.plan().meter() != Meter.NONE;
+            int attempt = metered ? repository.beginAttempt(snapshot, workerId, step) : 0;
+            var caller = new Caller(snapshot.tenantId(), snapshot.applicationId(), snapshot.submittedBy(),
+                    contract.scopes(), snapshot.expiresAt(), snapshot.issuedAt());
+            repository.progress(snapshot, workerId, executor.prepareMessage(), 20);
+            repository.progress(snapshot, workerId, executor.dispatchMessage(), 40);
+            var deltas = new DeltaBuffer(text -> repository.appendDelta(snapshot, workerId, step, attempt, text));
+            var structuredDeltas = new StructuredDeltaBuffer((candidateIndex, text) ->
+                    repository.appendStructuredDelta(snapshot, workerId, step, attempt, candidateIndex, text));
+            var result = executor.execute(new CapabilityExecutor.Context(caller, snapshot.release(), snapshot.binding(),
+                    snapshot.input(), snapshot.deadlineAt(), snapshot.reservation(),
+                    () -> {
+                        repository.guardRead(snapshot, workerId);
+                        deltas.flush();
+                        structuredDeltas.flush();
+                    }, deltas, structuredDeltas, dispatch -> {
+                        if (!metered) {
+                            repository.guardRead(snapshot, workerId);
+                        } else if (dispatch.first()) {
+                            repository.markAttemptSubmitted(snapshot, workerId, step, attempt, dispatch);
                         } else {
-                            repository.verifyAttemptRetry(snapshot, workerId, step, attemptNumber);
+                            repository.verifyAttemptRetry(snapshot, workerId, step, attempt, dispatch);
                         }
-                    });
-            repository.updateAttemptResponse(snapshot, workerId, step, attemptNumber, completion);
-            repository.progress(snapshot, workerId, "Validating model output against the published contract", 80);
-            OutputValidationService.ValidatedOutput result = validation.validate(
-                    snapshot.release(), completion.text(), snapshot.input());
-            RunRepository.Usage usage = RunRepository.Usage.from(completion, billing.currency());
+                    }, completion -> {
+                        var usage = RunRepository.Usage.from(completion, snapshot.currency());
+                        receipt.set(usage);
+                        repository.recordReceipt(snapshot, step, attempt, usage);
+                        deltas.flush();
+                        structuredDeltas.flush();
+                        repository.progress(snapshot, workerId, "Validating model output against the published contract", 80);
+                    }));
+            var usage = metered ? java.util.Objects.requireNonNull(receipt.get())
+                    : RunRepository.Usage.empty(snapshot.currency());
             if (repository.cancellationRequested(snapshot)) {
                 repository.applyRequestedCancellation(snapshot);
                 return true;
@@ -138,25 +158,29 @@ public class RunService {
                 repository.applyRequestedCancellation(snapshot);
                 return true;
             }
-            if (exception instanceof ModelGateway.RetryBlocked blocked) {
+            String code = FailureCode.safe(exception.code());
+            log.warn("Run execution failed runId={} errorCode={} exceptionClass={}",
+                    snapshot.runId(), code, safeExceptionClass(exception));
+            if (exception instanceof DispatchDenied blocked) {
                 repository.failAfterDispatch(snapshot, workerId, blocked);
-            } else if (completion != null) {
-                repository.failWithUsage(snapshot, workerId, exception.code(), exception.getMessage(),
-                        RunRepository.Usage.from(completion, billing.currency()));
+            } else if (receipt.get() != null) {
+                repository.failWithUsage(snapshot, workerId, code, "The capability execution failed.",
+                        exception.validation(), receipt.get());
             } else {
-                repository.fail(snapshot, workerId, exception.code(), exception.getMessage());
+                repository.fail(snapshot, workerId, code, "The capability execution failed.", exception.validation());
             }
             return true;
         } catch (RuntimeException exception) {
-            log.error("Run execution failed for run {}", snapshot.runId(), exception);
+            log.error("Run execution failed runId={} errorCode=RUN_EXECUTION_FAILED exceptionClass={}",
+                    snapshot.runId(), safeExceptionClass(exception));
             if (repository.cancellationRequested(snapshot)) {
                 repository.applyRequestedCancellation(snapshot);
                 return true;
             }
-            if (completion != null) {
+            if (receipt.get() != null) {
                 repository.failWithUsage(snapshot, workerId, "RUN_EXECUTION_FAILED",
                         "The run failed while applying its published execution plan.",
-                        RunRepository.Usage.from(completion, billing.currency()));
+                        receipt.get());
             } else {
                 repository.fail(snapshot, workerId, "RUN_EXECUTION_FAILED", "The run failed while applying its published execution plan.");
             }
@@ -164,51 +188,14 @@ public class RunService {
         }
     }
 
-    private String modelInput(RunSnapshot snapshot) {
-        if (snapshot.release().kind() == CapabilityKind.TEXT_GENERATION) {
-            return snapshot.input().path("text").asString("");
-        }
-        // The published system prompt carries the extraction instruction. Keep the user
-        // message as canonical JSON so deterministic and provider-backed adapters receive
-        // the same request shape and can validate it without guessing delimiters.
-        return snapshot.input().toString();
-    }
-
-    private String schemaForModel(RunSnapshot snapshot) {
-        var mutable = mapper.createObjectNode().put("type", "object").put("additionalProperties", false);
-        var fieldProperties = mapper.createObjectNode();
-        var requiredFields = mapper.createArrayNode();
-        for (JsonNode field : snapshot.input().path("fields")) {
-            String name = field.path("name").asString("");
-            tools.jackson.databind.node.ObjectNode fieldSchema = mapper.createObjectNode();
-            String fieldType = field.path("type").asString("string");
-            fieldSchema.set("type", mapper.createArrayNode().add(fieldType).add("null"));
-            if (field.has("enum")) {
-                var allowedValues = (tools.jackson.databind.node.ArrayNode) field.path("enum").deepCopy();
-                allowedValues.addNull();
-                fieldSchema.set("enum", allowedValues);
-            }
-            fieldProperties.set(name, fieldSchema);
-            requiredFields.add(name);
-        }
-        var fieldsSchema = mapper.createObjectNode().put("type", "object");
-        fieldsSchema.set("properties", fieldProperties);
-        fieldsSchema.set("required", requiredFields);
-        fieldsSchema.put("additionalProperties", false);
-        mutable.withObject("properties").set("fields", fieldsSchema);
-        mutable.withArray("required").add("fields").add("validation");
-        var validationSchema = mapper.createObjectNode().put("type", "object").put("additionalProperties", false);
-        validationSchema.withArray("required").add("valid").add("errors");
-        validationSchema.withObject("properties").set("valid", mapper.createObjectNode().put("type", "boolean"));
-        validationSchema.withObject("properties").set("errors", mapper.createObjectNode()
-                .put("type", "array").set("items", mapper.createObjectNode().put("type", "string")));
-        mutable.withObject("properties").set("validation", validationSchema);
-        return mutable.toString();
-    }
-
     private void validateOptions(Map<String, String> options) {
         if (!options.isEmpty()) {
             throw ApiException.badRequest("INVALID_OPTIONS", "This capability release does not publish client-adjustable options.");
         }
+    }
+
+    private static String safeExceptionClass(Throwable exception) {
+        String name = exception.getClass().getSimpleName();
+        return name.isBlank() ? "UnknownException" : name;
     }
 }

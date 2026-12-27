@@ -1,30 +1,33 @@
 package io.github.hh112ux.platform.catalog;
 
-import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import io.github.hh112ux.platform.common.ApiException;
 import io.github.hh112ux.platform.access.TenantScope;
+import io.github.hh112ux.platform.common.ApiException;
+import io.github.hh112ux.platform.inference.ModelRoutes;
+import io.github.hh112ux.platform.kernel.CapabilityContract;
+import io.github.hh112ux.platform.kernel.ExecutorRegistry;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class CapabilityRepository {
 
     private static final RowMapper<CapabilityRelease> RELEASE_MAPPER = (row, index) -> new CapabilityRelease(
             row.getString("capability_id"), row.getInt("version"), row.getString("name"),
-            CapabilityKind.valueOf(row.getString("kind")), row.getString("input_schema"),
+            row.getString("kind"), row.getString("input_schema"),
             row.getString("output_schema"), row.getString("execution_plan"),
             row.getString("content_hash"), row.getString("release_description"),
-            row.getObject("released_at", OffsetDateTime.class).toInstant());
+            row.getObject("released_at", OffsetDateTime.class).toInstant(), row.getInt("contract_version"));
     private static final RowMapper<ApplicationCapability> BINDING_MAPPER = (row, index) ->
             new ApplicationCapability(row.getString("application_id"), row.getString("capability_id"),
                     row.getInt("version"), row.getLong("binding_revision"), row.getString("status"),
@@ -35,14 +38,55 @@ public class CapabilityRepository {
                     row.getInt("timeout_seconds"), row.getInt("revision"),
                     row.getObject("activated_at", OffsetDateTime.class).toInstant(), row.getString("activated_by"));
 
+    private final ExecutorRegistry registry;
+    private final ModelRoutes routes;
     private final JdbcClient jdbc;
     private final ObjectMapper objectMapper;
     private final TenantScope tenantScope;
 
-    public CapabilityRepository(JdbcClient jdbc, ObjectMapper objectMapper, TenantScope tenantScope) {
+    public CapabilityRepository(JdbcClient jdbc, ObjectMapper objectMapper, TenantScope tenantScope, ExecutorRegistry registry, ModelRoutes routes) {
+        this.routes = routes;
+        this.registry = registry;
         this.jdbc = jdbc;
         this.objectMapper = objectMapper;
         this.tenantScope = tenantScope;
+    }
+
+    public void requireTarget(String tenant, String app) {
+        boolean active = jdbc.sql("""
+                select active from platform_applications
+                where tenant_id = :tenant and application_id = :app
+                """).param("tenant", tenant).param("app", app).query(Boolean.class).optional()
+                .orElseThrow(() -> ApiException.notFound("APPLICATION_NOT_FOUND", "The target application is unavailable."));
+        if (!active) throw new ApiException(HttpStatus.FORBIDDEN,
+                "APPLICATION_INACTIVE", "The target application is inactive.");
+    }
+
+    public List<ModelRoutes.DeploymentSummary> deployments(String tenant, String app) {
+        return routes.grantedDeployments(tenant, app);
+    }
+
+    public BindingHistory bindings(String tenant, String app, String capability) {
+        var receipts = jdbc.sql("""
+                select version, binding_revision, revision, status, contract_hash, text_model, extraction_model,
+                       maximum_output_tokens, budget_limit, daily_budget_limit, timeout_seconds, activated_at
+                from application_capability_bindings
+                where tenant_id = :tenant and application_id = :app and capability_id = :capability
+                order by version, binding_revision
+                """).param("tenant", tenant).param("app", app).param("capability", capability)
+                .query((row, index) -> new BindingHistory.Receipt(
+                        row.getInt("version"), row.getString("binding_revision"), row.getInt("revision"),
+                        row.getString("status"), row.getString("contract_hash"),
+                        visibleModel(tenant, app, row.getString("text_model")),
+                        visibleModel(tenant, app, row.getString("extraction_model")),
+                        row.getInt("maximum_output_tokens"), row.getLong("budget_limit"),
+                        row.getLong("daily_budget_limit"), row.getInt("timeout_seconds"),
+                        row.getObject("activated_at", OffsetDateTime.class).toInstant())).list();
+        return BindingHistory.from(receipts);
+    }
+
+    private String visibleModel(String tenant, String app, String ref) {
+        return routes.selectable(tenant, app, ref) ? ref : null;
     }
 
     public Map<String, Object> catalogLimits() {
@@ -117,41 +161,18 @@ public class CapabilityRepository {
     }
 
     @Transactional
-    public CapabilityRelease publish(String tenantId, String actor, CapabilityKind kind,
+    public CapabilityRelease publish(String tenantId, String actor, String kind,
                                      String inputSchema, String outputSchema,
                                      Map<String, Object> executionPlan, String description) {
-        String name = kind == CapabilityKind.TEXT_GENERATION ? "Text generation" : "Structured extraction";
-        String id = kind == CapabilityKind.TEXT_GENERATION ? "text-generation" : "structured-extraction";
+        var definition = registry.compile(kind, inputSchema, outputSchema, executionPlan);
+        String name = definition.name();
+        String id = definition.id();
         jdbc.sql("select pg_advisory_xact_lock(hashtextextended(:lockKey, 0))")
                 .param("lockKey", tenantId + "\u001f" + id).query().singleRow();
-        String errors;
-        try {
-            tools.jackson.databind.ObjectMapper jackson3 = tools.jackson.databind.json.JsonMapper.builder().build();
-            var inputNode = jackson3.readTree(inputSchema);
-            var outputNode = jackson3.readTree(outputSchema);
-            String inputDialect = inputNode.has("$schema") ? inputNode.get("$schema").asString("") : "";
-            String outputDialect = outputNode.has("$schema") ? outputNode.get("$schema").asString("") : "";
-            errors = inputDialect.endsWith("2020-12/schema") && outputDialect.endsWith("2020-12/schema")
-                    ? "" : "unsupported dialect";
-        } catch (Exception exception) {
-            throw ApiException.badRequest("INVALID_SCHEMA", "A capability schema must be valid JSON.");
-        }
-        var schemaRegistry = com.networknt.schema.SchemaRegistry.withDefaultDialect(
-                com.networknt.schema.SpecificationVersion.DRAFT_2020_12);
-        try {
-            schemaRegistry.getSchema(inputSchema);
-            schemaRegistry.getSchema(outputSchema);
-        } catch (Exception exception) {
-            throw ApiException.badRequest("INVALID_SCHEMA", "The input or output schema is invalid: " + exception.getMessage());
-        }
-        if (!errors.isEmpty()) {
-            throw ApiException.badRequest("INVALID_SCHEMA", "Published capability schemas must use JSON Schema 2020-12.");
-        }
-
-        String plan = serialize(executionPlan);
+        String plan = serialize(definition.plan());
         String contract = serialize(Map.of("capabilityId", id, "name", name, "kind", kind,
-                "inputSchema", inputSchema, "outputSchema", outputSchema, "executionPlan", executionPlan));
-        String contentHash = sha256(contract);
+                "inputSchema", definition.inputSchema(), "outputSchema", definition.outputSchema(), "executionPlan", definition.plan()));
+        String contentHash = sha256(canonicalJson(objectMapper.readTree(contract)));
         try {
             int version = jdbc.sql("select coalesce(max(version), 0) + 1 from capability_releases " +
                             "where tenant_id = :tenantId and capability_id = :capabilityId")
@@ -161,7 +182,7 @@ public class CapabilityRepository {
                             "values (:tenantId, :capabilityId, :version, :name, :kind, cast(:inputSchema as jsonb), " +
                             "cast(:outputSchema as jsonb), cast(:executionPlan as jsonb), :contentHash, :description, :actor)")
                     .param("tenantId", tenantId).param("capabilityId", id).param("version", version)
-                    .param("name", name).param("kind", kind.name()).param("inputSchema", inputSchema)
+                    .param("name", name).param("kind", kind).param("inputSchema", inputSchema)
                     .param("outputSchema", outputSchema).param("executionPlan", plan).param("contentHash", contentHash)
                     .param("description", description).param("actor", actor).update();
             return release(tenantId, id, version).orElseThrow();
@@ -187,13 +208,32 @@ public class CapabilityRepository {
                 request.dailyBudgetLimit(), request.timeoutSeconds(), active.revision(), "CANDIDATE", actor);
     }
 
+    private CapabilityRelease checkDeployments(String tenant, String app, String capability, int version, String... references) {
+        requireTarget(tenant, app);
+        CapabilityRelease release = release(tenant, capability, version).orElseThrow(() ->
+                ApiException.notFound("VERSION_NOT_FOUND", "The capability version is not published."));
+        var meter = registry.resolve(release).contract().plan().meter();
+        for (String ref : references) {
+            if (meter == CapabilityContract.Meter.MODEL || ref.startsWith("@")) routes.validate(tenant, app, ref);
+        }
+        return release;
+    }
+
     private BindingView insertBinding(String tenantId, String applicationId, String capabilityId,
                                       int version, String textModel, String extractionModel, String systemPrompt,
                                       int maximumOutputTokens, long budgetLimit, long dailyBudgetLimit,
                                       int timeoutSeconds, int expectedRevision, String status, String actor) {
         tenantScope.activateTenantWide(tenantId);
-        CapabilityRelease release = release(tenantId, capabilityId, version).orElseThrow(() ->
-                ApiException.notFound("VERSION_NOT_FOUND", "The capability version is not published."));
+        CapabilityRelease release = checkDeployments(tenantId, applicationId, capabilityId, version,
+                textModel, extractionModel);
+        // A missing active row does not imply a first activation.
+        if ("ACTIVE".equals(status) && expectedRevision == 0 && jdbc.sql("""
+                select exists(select 1 from application_capability_bindings
+                    where tenant_id = :tenant and application_id = :app and capability_id = :capability)
+                """).param("tenant", tenantId).param("app", applicationId)
+                .param("capability", capabilityId).query(Boolean.class).single()) {
+            throw ApiException.conflict("BINDING_REVISION_CONFLICT", "Binding history exists. Read it before updating.");
+        }
         long revision = jdbc.sql("select coalesce(max(binding_revision), 0) + 1 " +
                         "from application_capability_bindings where tenant_id = :tenantId " +
                         "and application_id = :applicationId and capability_id = :capabilityId and version = :version")
@@ -214,12 +254,12 @@ public class CapabilityRepository {
             throw ApiException.conflict("BINDING_REVISION_CONFLICT", "The active binding changed. Read it again before updating.");
         }
 
-        jdbc.sql("insert into application_capability_bindings (tenant_id, application_id, capability_id, version, " +
+        int inserted = jdbc.sql("insert into application_capability_bindings (tenant_id, application_id, capability_id, version, " +
                         "binding_revision, status, text_model, extraction_model, system_prompt, maximum_output_tokens, " +
                         "budget_limit, daily_budget_limit, timeout_seconds, contract_hash, revision, activated_by, updated_by) " +
                         "values (:tenantId, :applicationId, :capabilityId, :version, :bindingRevision, :status, " +
                         ":textModel, :extractionModel, :systemPrompt, :maximumOutputTokens, :budgetLimit, " +
-                        ":dailyBudgetLimit, :timeoutSeconds, :contractHash, :revision, :actor, :actor)")
+                        ":dailyBudgetLimit, :timeoutSeconds, :contractHash, :revision, :actor, :actor) on conflict do nothing")
                 .param("tenantId", tenantId).param("applicationId", applicationId)
                 .param("capabilityId", capabilityId).param("version", version).param("bindingRevision", revision)
                 .param("status", status).param("textModel", textModel).param("extractionModel", extractionModel)
@@ -227,6 +267,9 @@ public class CapabilityRepository {
                 .param("budgetLimit", budgetLimit).param("dailyBudgetLimit", dailyBudgetLimit)
                 .param("timeoutSeconds", timeoutSeconds).param("contractHash", contractHash)
                 .param("revision", expectedRevision + 1).param("actor", actor).update();
+        if (inserted == 0) {
+            throw ApiException.conflict("BINDING_REVISION_CONFLICT", "A binding changed. Read it again before updating.");
+        }
         jdbc.sql("insert into platform_audit_events (tenant_id, application_id, actor, action, resource_type, resource_id, detail) " +
                         "values (:tenantId, :applicationId, :actor, :action, 'CAPABILITY', :resourceId, " +
                         "jsonb_build_object('version', :version, 'bindingRevision', :bindingRevision, 'contractHash', :contractHash))")
@@ -244,6 +287,7 @@ public class CapabilityRepository {
                                         int expectedCurrentRevision, String actor) {
         tenantScope.activateTenantWide(tenantId);
         ApplicationCapability candidate = bindingRevision(tenantId, applicationId, capabilityId, version, candidateRevision);
+        checkDeployments(tenantId, applicationId, capabilityId, version, candidate.textModel(), candidate.extractionModel());
         if (!"CANDIDATE".equals(candidate.status())) {
             throw ApiException.conflict("BINDING_NOT_CANDIDATE", "Only a candidate binding can be promoted.");
         }
@@ -296,6 +340,10 @@ public class CapabilityRepository {
                 .param("targetBindingRevision", targetBindingRevision)
                 .query(BINDING_MAPPER).optional().orElseThrow(() ->
                         ApiException.notFound("BINDING_REVISION_NOT_FOUND", "The requested binding revision is unavailable."));
+        if (!"SUPERSEDED".equals(target.status())) {
+            throw ApiException.conflict("BINDING_NOT_HISTORICAL", "Only a superseded binding can be restored.");
+        }
+        checkDeployments(tenantId, applicationId, capabilityId, version, target.textModel(), target.extractionModel());
         int changed = jdbc.sql("update application_capability_bindings set status = 'SUPERSEDED' " +
                         "where tenant_id = :tenantId and application_id = :applicationId " +
                         "and capability_id = :capabilityId and status = 'ACTIVE' and revision = :expectedRevision")
@@ -304,7 +352,7 @@ public class CapabilityRepository {
         if (changed != 1) {
             throw ApiException.conflict("BINDING_REVISION_CONFLICT", "The active binding changed. Read it again before rolling back.");
         }
-        jdbc.sql("insert into application_capability_bindings (tenant_id, application_id, capability_id, version, " +
+        int inserted = jdbc.sql("insert into application_capability_bindings (tenant_id, application_id, capability_id, version, " +
                         "binding_revision, status, text_model, extraction_model, system_prompt, maximum_output_tokens, " +
                         "budget_limit, daily_budget_limit, timeout_seconds, contract_hash, revision, activated_by, updated_by) " +
                         "values (:tenantId, :applicationId, :capabilityId, :version, " +
@@ -312,7 +360,7 @@ public class CapabilityRepository {
                         "where tenant_id = :tenantId and application_id = :applicationId " +
                         "and capability_id = :capabilityId and version = :version), 'ACTIVE', " +
                         ":textModel, :extractionModel, :systemPrompt, :maximumOutputTokens, :budgetLimit, " +
-                        ":dailyBudgetLimit, :timeoutSeconds, :contractHash, :revision, :actor, :actor)")
+                        ":dailyBudgetLimit, :timeoutSeconds, :contractHash, :revision, :actor, :actor) on conflict do nothing")
                 .param("tenantId", tenantId).param("applicationId", applicationId)
                 .param("capabilityId", capabilityId).param("version", version).param("textModel", target.textModel())
                 .param("extractionModel", target.extractionModel()).param("systemPrompt", target.systemPrompt())
@@ -320,6 +368,9 @@ public class CapabilityRepository {
                 .param("dailyBudgetLimit", target.dailyBudgetLimit()).param("timeoutSeconds", target.timeoutSeconds())
                 .param("contractHash", target.contractHash()).param("revision", expectedCurrentRevision + 1)
                 .param("actor", actor).update();
+        if (inserted == 0) {
+            throw ApiException.conflict("BINDING_REVISION_CONFLICT", "A binding changed. Read it again before updating.");
+        }
         jdbc.sql("insert into platform_audit_events (tenant_id, application_id, actor, action, resource_type, resource_id, detail) " +
                         "values (:tenantId, :applicationId, :actor, 'BINDING_ROLLED_BACK', 'CAPABILITY', :resourceId, " +
                         "jsonb_build_object('version', :version, 'targetBindingRevision', :targetBindingRevision))")

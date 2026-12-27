@@ -28,7 +28,6 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.client.RestClientResponseException;
 
@@ -172,24 +171,15 @@ class ModelGatewayTest {
     private static ModelGateway gateway(ModelProperties properties, BillingProperties billing,
                                         SimpleMeterRegistry registry, AtomicLong clock,
                                         List<Duration> sleeps, FakeChatModel chatModel) {
-        ObjectProvider<ChatModel> provider = new ObjectProvider<>() {
-            @Override
-            public ChatModel getObject() {
-                return chatModel;
-            }
-
-            @Override
-            public ChatModel getIfAvailable() {
-                return chatModel;
-            }
-        };
         var executor = new ModelCallExecutor(properties, new Semaphore(4, true), registry, duration -> {
             sleeps.add(duration);
             clock.addAndGet(duration.toNanos());
         }, clock::get);
-        var client = new ChatCompletionClient(properties,
-                tools.jackson.databind.json.JsonMapper.builder().build());
-        return new ModelGateway(client, properties, billing, provider, executor);
+        var mapper = tools.jackson.databind.json.JsonMapper.builder().build();
+        var client = new ChatCompletionClient(properties, mapper, chatModel, properties.baseUrl());
+        var routes = new ModelRoutes(new ModelRouting(null, null), properties, new Semaphore(4), registry,
+                mapper, billing, "development");
+        return new ModelGateway(client, properties, billing, routes, executor);
     }
 
     private static ModelProperties properties(String mode, int retries, String fallback, List<String> allowed) {

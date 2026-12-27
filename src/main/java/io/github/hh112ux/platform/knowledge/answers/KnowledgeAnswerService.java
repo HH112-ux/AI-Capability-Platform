@@ -12,7 +12,7 @@ import io.github.hh112ux.platform.knowledge.KnowledgeSpaceView;
 import org.springframework.stereotype.Service;
 
 @Service
-public class KnowledgeAnswerService {
+public class KnowledgeAnswerService implements KnowledgeAnswerPort {
     private final KnowledgeService knowledge;
 
     private final LocalEvidenceSelector selector;
@@ -22,6 +22,15 @@ public class KnowledgeAnswerService {
         this.knowledge = knowledge;
     }
 
+    @Override
+    public void requireVisible(Caller caller, String spaceKey, KnowledgeAnswer answer) {
+        caller.require("knowledge.read");
+        if (answer.citations().isEmpty()) return;
+        var chunks = answer.citations().stream().map(KnowledgeAnswer.Citation::chunkId).distinct().toList();
+        knowledge.requireVisible(caller, spaceKey, answer.citations().getFirst().indexRevision(), chunks);
+    }
+
+    @Override
     public KnowledgeAnswer answer(Caller caller, String spaceKey, KnowledgeAnswerRequest request) {
         caller.require("knowledge.read");
         var query = new KnowledgeSearchRequest(request.question(), request.topK());

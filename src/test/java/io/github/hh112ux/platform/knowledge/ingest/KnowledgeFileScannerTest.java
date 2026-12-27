@@ -210,12 +210,14 @@ class KnowledgeFileScannerTest {
     void unavailableScannerStopsBeforeParsingOrStorage() {
         var parser = mock(IsolatedFileParser.class);
         var objects = mock(KnowledgeObjectStore.class);
+        var genericObjects = mock(io.github.hh112ux.platform.storage.ObjectStorageService.class);
         var knowledge = mock(KnowledgeService.class);
-        var service = new KnowledgeFileService(knowledge, parser, objects, null, null, null, scanner(Duration.ofSeconds(1)));
+        var service = new KnowledgeFileService(knowledge, parser, objects, null, null, null,
+                scanner(Duration.ofSeconds(1)), genericObjects);
         var caller = new Caller("tenant", "app", "editor", Set.of("knowledge.manage"));
         var file = new MockMultipartFile("file", "doc.txt", "text/plain", new byte[]{65});
         var error = assertThrows(ApiException.class, () -> service.upload(caller, "docs", "doc", "", file, true));
         assertEquals("FILE_SCAN_UNAVAILABLE", error.code());
-        verifyNoInteractions(parser, objects, knowledge);
+        verifyNoInteractions(parser, objects, knowledge, genericObjects);
     }
 }

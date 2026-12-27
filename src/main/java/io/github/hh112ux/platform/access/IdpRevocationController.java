@@ -1,5 +1,6 @@
 package io.github.hh112ux.platform.access;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,6 +19,7 @@ public class IdpRevocationController {
     }
 
     @PostMapping
+    @SecurityRequirements
     public ResponseEntity<IdpRevocationEventResponse> receive(
             @RequestHeader(value = "X-IdP-Key-Id", required = false) String keyId,
             @RequestHeader(value = "X-IdP-Timestamp", required = false) String timestamp,

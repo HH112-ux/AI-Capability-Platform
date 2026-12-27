@@ -60,7 +60,7 @@ public class WorkflowWorkerService {
             }
         } catch (RuntimeException exception) {
             permits.release();
-            log.error("Workflow worker could not claim a run", exception);
+            log.error("Workflow worker could not claim a run errorCategory=internal");
         }
     }
 
@@ -68,7 +68,7 @@ public class WorkflowWorkerService {
         try {
             workflows.execute(work);
         } catch (RuntimeException exception) {
-            log.error("Workflow worker failed workflow run {}", work.workflowRunId(), exception);
+            log.error("Workflow worker failed workflowRunId={} errorCategory=internal", work.workflowRunId());
         } finally {
             permits.release();
         }
@@ -82,7 +82,7 @@ public class WorkflowWorkerService {
         try {
             workflows.expireRuns();
         } catch (RuntimeException exception) {
-            log.error("Workflow deadline processing failed", exception);
+            log.error("Workflow deadline processing failed errorCategory=internal");
         }
     }
 

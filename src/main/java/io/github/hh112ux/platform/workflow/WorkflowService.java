@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import io.github.hh112ux.platform.common.FailureCode;
 import io.github.hh112ux.platform.access.ApplicationAccess;
 import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.access.SubjectAccessService;
@@ -209,7 +210,7 @@ public class WorkflowService {
             if (exception.code().equals("WORKFLOW_LEASE_LOST")) {
                 return;
             }
-            failSafely(work, exception.code(), exception.getMessage());
+            failSafely(work, FailureCode.safe(exception.code()), "The workflow could not be completed.");
         } catch (RuntimeException exception) {
             failSafely(work, "WORKFLOW_EXECUTION_FAILED", "The workflow stopped while applying its published step plan.");
         }
@@ -246,8 +247,8 @@ public class WorkflowService {
     private void finishStep(WorkflowRepository.Work work, WorkflowRepository.WorkSnapshot snapshot,
                             WorkflowView definition, WorkflowStepView step, RunSnapshot current) {
         if (current.status() != io.github.hh112ux.platform.runtime.RunStatus.SUCCEEDED) {
-            repository.fail(work, current.errorCode() == null ? "WORKFLOW_STEP_FAILED" : current.errorCode(),
-                    current.errorMessage() == null ? "A workflow step did not succeed." : current.errorMessage());
+            repository.fail(work, current.errorCode() == null ? "WORKFLOW_STEP_FAILED" : FailureCode.safe(current.errorCode()),
+                    "A workflow step did not succeed.");
             return;
         }
         Map<String, Object> completedSteps = merge(snapshot.stepResults(), step.stepKey(), current.output());
@@ -255,7 +256,7 @@ public class WorkflowService {
             var resultValue = resolveWorkflowOutput(definition.outputSchema(), completedSteps, current.output());
             JsonSchemaService.ValidationResult validation = schemas.validate(definition.outputSchema().toString(), resultValue);
             if (!validation.valid()) {
-                repository.fail(work, "WORKFLOW_OUTPUT_INVALID", String.join(" ", validation.errors()));
+                repository.fail(work, "WORKFLOW_OUTPUT_INVALID", "The workflow output did not satisfy its contract.");
                 return;
             }
             repository.advance(work, step.stepKey(), resultValue, snapshot.currentStep() + 1, true);

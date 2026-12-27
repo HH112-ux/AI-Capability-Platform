@@ -61,10 +61,13 @@ public record BillingProperties(String currency, long inputMicrounitsPerMillionT
         models.add(binding.extractionModel());
         long pricedBound = 0;
         try {
-            for (String model : models) {
+            for (String reference : models) {
+                String[] deployment = reference.startsWith("@") ? reference.split("[|]", -1) : new String[]{reference};
+                String model = deployment[0];
+                String candidate = reference.startsWith("@") ? (deployment.length == 2 ? deployment[1] : null) : fallback;
                 long primary = cost(model, inputBound, binding.maximumOutputTokens());
-                long alternate = fallback == null || fallback.equals(model) ? 0
-                        : cost(fallback, inputBound, binding.maximumOutputTokens());
+                long alternate = candidate == null || candidate.equals(model) ? 0
+                        : cost(candidate, inputBound, binding.maximumOutputTokens());
                 long total = Math.addExact(Math.multiplyExact(primary, retries + 1L), alternate);
                 pricedBound = Math.max(pricedBound, total);
             }

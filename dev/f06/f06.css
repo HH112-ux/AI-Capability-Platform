@@ -1,0 +1,62 @@
+.f06-nav {display:flex;align-items:center;gap:25px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+.f06-nav a,.ledgerLink {color:var(--teal);font-weight:550;text-decoration:none}
+.f06-nav a {padding:14px 0 11px;color:var(--muted);border-bottom:3px solid transparent}
+.f06-nav a:hover,.f06-nav a[aria-current] {color:var(--teal);border-color:currentColor}
+#filters #actor {font-weight:500}
+.ledgerLink {display:block;margin-top:4px}
+.ledgerLink:hover {text-decoration:underline}
+#submitError span {display:block;margin-top:6px}
+.bill,.bill #workspace {min-width:0;overflow-wrap:anywhere}
+.bill .filters {display:grid;grid-template-columns:minmax(150px,1fr) repeat(2,minmax(145px,180px)) auto;align-items:end;padding:0;margin-bottom:20px}
+.bill #workspace {display:grid;gap:18px}
+.bill .head {flex-wrap:wrap;padding-block:10px}
+#lookup {display:flex;gap:10px;padding:15px 22px}
+#lookup input {flex:1}
+#balances,.money,#receipt:not(:empty),.note,#warning {padding:0 22px 17px}
+#warning,#conflict,.bill .problem {color:#944815}
+#warning {padding-top:14px}
+.money {padding-top:14px}
+.money+.money {border-top:1px solid var(--border)}
+.money h3 {font-size:15px}
+.note {color:var(--muted)}
+.values {display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:14px;margin:12px 0}
+.values small {margin-bottom:3px}
+.values strong {font-size:17px;letter-spacing:-.2px}
+.values strong.known {color:var(--teal)}
+#receipt h3,#receipt p,#receipt code {margin:0 0 7px}
+#receipt code {word-break:break-all}
+.balance {display:grid;grid-template-columns:1.7fr repeat(4,1fr) 100px;align-items:center;gap:12px;border-bottom:1px solid #edf1f2;padding:14px 0}
+.balance:last-child {border:none;padding-bottom:0}
+.balance strong {font-size:15px}
+.balance button {color:var(--teal);font-size:13px;padding:0 7px}
+.balance b {display:block;margin-top:2px}
+#change {border:0;box-shadow:none}
+#change .check {align-items:flex-start}
+#change input[type=checkbox] {flex:none;margin-top:5px}
+dialog {overflow-wrap:anywhere}
+@media(max-width:980px) {
+  #filters:has(#actor) {display:flex}
+  #filters:has(#actor) label {flex:1;min-width:200px}
+  #filters:has(#actor) .dates {width:100%;margin:0}
+  .balance {grid-template-columns:repeat(4,1fr)}
+  .balance>div:first-child {grid-column:1/-1}
+  .balance button {grid-column:1/-1;justify-self:start}
+}
+@media(max-width:760px) {
+  .f06-nav {justify-content:space-between;gap:4px;font-size:12px}
+  .bill .filters {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .bill .filters label:first-child {grid-column:1/-1}
+  .bill .filters button {grid-column:1/-1}
+  .bill .filters input {font-size:13px;padding:6px}
+  .bill .title {flex-wrap:wrap}
+  .balance {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .values {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .values strong {font-size:15px}
+  .bill .head,#lookup,.money,#balances,#receipt:not(:empty),.note,#warning {padding-inline:14px}
+  #lookup {display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .bill label {font-size:13px}
+}
+@media(max-width:380px) {
+  .f06-nav {font-size:11px}
+  .bill .filters input {font-size:12px;padding:3px}
+}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import secrets
 import copy
 import importlib.util
 import io
@@ -254,7 +255,7 @@ class SecretInjectionAndCliTest(unittest.TestCase):
         ("SPRING_FLYWAY_PASSWORD", "SyntheticMigratorPassword-0002"),
         ("PLATFORM_MODEL_API_KEY", "SYNTHETIC-TEST-MODEL-KEY-0001"),
         ("PLATFORM_IDP_SYNC_ACTIVE_SECRET", "SyntheticIdpActiveSecret-0004-abcdefghijklmnop"),
-        ("PLATFORM_IDP_SYNC_PREVIOUS_SECRET", "SyntheticIdpPreviousSecret-0005-abcdefghijklmnop"),
+        ("PLATFORM_IDP_SYNC_PREVIOUS_SECRET", secrets.token_hex(24)),
     )
 
     def secret_text(self):

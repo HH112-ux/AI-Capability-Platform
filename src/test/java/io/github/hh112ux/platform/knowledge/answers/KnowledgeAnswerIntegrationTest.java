@@ -1,6 +1,19 @@
 package io.github.hh112ux.platform.knowledge.answers;
 
 import java.net.URI;
+import java.util.Map;
+import io.github.hh112ux.platform.catalog.BindingUpdate;
+import io.github.hh112ux.platform.catalog.PublishRequest;
+import io.github.hh112ux.platform.common.ApiException;
+import io.github.hh112ux.platform.evaluation.EvaluationCaseRequest;
+import io.github.hh112ux.platform.evaluation.EvaluationDatasetRequest;
+import io.github.hh112ux.platform.evaluation.EvaluationRepository;
+import io.github.hh112ux.platform.evaluation.EvaluationRunRequest;
+import io.github.hh112ux.platform.evaluation.EvaluationService;
+import io.github.hh112ux.platform.runtime.RunMode;
+import io.github.hh112ux.platform.runtime.RunRepository;
+import io.github.hh112ux.platform.runtime.RunRequest;
+import io.github.hh112ux.platform.runtime.RunService;
 import java.sql.DriverManager;
 import java.nio.charset.StandardCharsets;
 import org.flywaydb.core.Flyway;
@@ -25,6 +38,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import io.github.hh112ux.platform.access.Caller;
+import io.github.hh112ux.platform.TestPostgresContainers;
 import io.github.hh112ux.platform.knowledge.KnowledgeDocumentRequest;
 import io.github.hh112ux.platform.knowledge.KnowledgeService;
 import io.github.hh112ux.platform.knowledge.KnowledgeSpaceRequest;
@@ -51,7 +65,7 @@ class KnowledgeAnswerIntegrationTest {
     private static final HttpClient HTTP = HttpClient.newHttpClient();
 
     @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(
+    static final PostgreSQLContainer POSTGRES = TestPostgresContainers.create(
             DockerImageName.parse(System.getProperty("knowledge.test.image", "postgres:18.6"))
                     .asCompatibleSubstituteFor("postgres"))
             .withDatabaseName("ai_platform")
@@ -110,6 +124,86 @@ class KnowledgeAnswerIntegrationTest {
     @Autowired ObjectMapper mapper;
 
     @Autowired HybridRetrievalService retrieval;
+
+    @Autowired RunService runs;
+    @Autowired RunRepository queue;
+    @Autowired EvaluationService evaluations;
+    @Autowired EvaluationRepository evaluationQueue;
+
+    @Test
+    void publishedAnswersUseTheOriginalSubjectForRunsAndEvaluation() throws Exception {
+        var contract = KnowledgeAnswerExecutor.CONTRACT;
+        var caller = new Caller(ADMIN.tenantId(), ADMIN.applicationId(), ADMIN.subject(),
+                Set.of("platform.catalog.manage", "knowledge.read", "runs.create", "runs.read"));
+        var declaration = new PublishRequest(contract.kind(), contract.inputSchema(), contract.outputSchema(),
+                Map.of("executor", "extractive-answer", "executorVersion", 1), "Policy lookup");
+        var published = post("product-a/admin/capabilities/releases", mapper.writeValueAsString(declaration));
+        assertEquals(201, published.statusCode(), published.body());
+        var release = mapper.readTree(published.body());
+        assertEquals(1, release.path("version").asInt());
+        assertEquals(mapper.valueToTree(contract.plan()), mapper.readTree(release.path("executionPlan").asString()));
+        var binding = post("product-a/admin/apps/product-a/capabilities/knowledge-answer/versions/1/activate",
+                mapper.writeValueAsString(new BindingUpdate("unused", "unused", "unused", 32, 1, 1, 30, 0)));
+        assertEquals(200, binding.statusCode(), binding.body());
+
+        String space = "qa-" + UUID.randomUUID();
+        knowledge.createSpace(ADMIN, new KnowledgeSpaceRequest(space, "policy"));
+        var doc = knowledge.upsertDocument(ADMIN, space,
+                new KnowledgeDocumentRequest("policy", "Policy", "", "退款期限为7天。"), true);
+        var input = mapper.createObjectNode().put("spaceKey", space).put("question", "退款");
+        var request = new RunRequest(input, Map.of(), RunMode.ASYNC);
+        var noScope = new Caller(caller.tenantId(), caller.applicationId(), caller.subject(),
+                Set.of("runs.create", "runs.read", "platform.catalog.manage"));
+        assertThrows(ApiException.class, () -> runs.submit(noScope, contract.id(), 1, "qa", request));
+        assertThrows(ApiException.class, () -> runs.submit(caller, contract.id(), 1, "invalid",
+                new RunRequest(input.deepCopy().put("localSelection", true), Map.of(), RunMode.ASYNC)));
+        var queued = runs.submit(caller, contract.id(), 1, "qa", request).snapshot();
+        assertEquals(0, queued.reservation());
+        assertTrue(runs.execute(queue.claim("qa-worker").orElseThrow(), "qa-worker"));
+        var result = runs.get(caller, queued.runId());
+        assertNull(result.errorCode(), result.errorMessage());
+        assertEquals("COMPLETE", result.outcome());
+        assertEquals(0, mapper.valueToTree(result.usage()).path("providerAttempts").asInt(-1));
+        assertEquals(0, mapper.valueToTree(result.usage()).path("costMicrounits").asLong(-1));
+        var direct = post("product-a/knowledge/" + space + "/answers", "{\"question\":\"退款\"}");
+        assertEquals(mapper.readTree(direct.body()), result.output());
+        assertTrue(runs.submit(caller, contract.id(), 1, "qa", request).existing());
+        assertThrows(ApiException.class, () -> runs.submit(noScope, contract.id(), 1, "qa", request));
+
+        var dataset = evaluations.createDataset(caller, new EvaluationDatasetRequest("qa-policy", "policy",
+                List.of(new EvaluationCaseRequest(input, result.output(), "COMPLETE", 1),
+                        new EvaluationCaseRequest(input.deepCopy().put("question", "zzzzunmatched"),
+                                mapper.readTree("{\"outcome\":\"INSUFFICIENT_EVIDENCE\",\"citations\":[]}"),
+                                "INSUFFICIENT_EVIDENCE", 1))));
+        var evalRequest = new EvaluationRunRequest(dataset.datasetKey(), 1, contract.id(), 1, 1, 60);
+        assertThrows(ApiException.class, () -> evaluations.start(noScope, evalRequest));
+        var eval = evaluations.start(caller, evalRequest);
+        evaluations.execute(evaluationQueue.claim("qa-eval", 30).orElseThrow(), "qa-eval");
+        assertEquals(2, evaluations.get(caller, eval.evaluationRunId()).passedCases());
+        var scored = evaluations.results(caller, eval.evaluationRunId());
+        assertTrue(scored.getFirst().assessment().path("counts").path("matchedCitations").asInt() > 0);
+        assertTrue(scored.getLast().assessment().path("qualityPassed").asBoolean());
+        assertEquals(1, scored.getLast().assessment().path("counts").path("refused").asInt());
+        assertEquals("NOT_APPLICABLE", scored.getFirst().usage().path("costStatus").asString());
+        assertEquals(result.output(), evaluations.results(caller, eval.evaluationRunId()).getFirst().output());
+
+        var outsider = new Caller(caller.tenantId(), caller.applicationId(), "outsider",
+                Set.of("knowledge.read", "runs.create", "runs.read", "runs.read.all"));
+        assertThrows(ApiException.class, () -> runs.get(outsider, queued.runId()));
+        assertTrue(runs.recent(outsider, 10).isEmpty());
+        var hidden = runs.submit(outsider, contract.id(), 1, "qa", request).snapshot();
+        assertTrue(runs.execute(queue.claim("qa-worker").orElseThrow(), "qa-worker"));
+        assertEquals("INSUFFICIENT_EVIDENCE", runs.get(outsider, hidden.runId()).outcome());
+
+        knowledge.replaceAcl(ADMIN, space, doc.documentId(), new KnowledgeAcl(false, Set.of()));
+        assertThrows(ApiException.class, () -> runs.get(caller, queued.runId()));
+        assertThrows(ApiException.class, () -> evaluations.results(caller, eval.evaluationRunId()));
+        // The new answer has no citations, but the stored expected answer still contains a revoked quote.
+        var rerun = evaluations.start(caller, evalRequest);
+        evaluations.execute(evaluationQueue.claim("qa-recheck", 30).orElseThrow(), "qa-recheck");
+        assertEquals(1, evaluations.get(caller, rerun.evaluationRunId()).failedCases());
+        assertThrows(ApiException.class, () -> evaluations.results(caller, rerun.evaluationRunId()));
+    }
 
     @Test
     void upgradePreservesApplicationIsolationAndActiveChunksAcrossWrites() {

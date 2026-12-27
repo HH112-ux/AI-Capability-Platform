@@ -53,10 +53,19 @@ public class EvaluationWorkerService {
                 }
                 Optional<EvaluationRepository.EvaluationWork> claimed = repository.claim(workerId,
                         (int) Math.min(Integer.MAX_VALUE, properties.leaseDuration().toSeconds()));
-                claimed.ifPresent(work -> executor.execute(() -> evaluations.execute(work, workerId)));
+                claimed.ifPresent(work -> executor.execute(() -> execute(work)));
             }
         } catch (RuntimeException exception) {
-            log.error("Evaluation worker could not claim a run", exception);
+            log.error("Evaluation worker could not claim a run errorCategory=internal");
+        }
+    }
+
+    private void execute(EvaluationRepository.EvaluationWork work) {
+        try {
+            evaluations.execute(work, workerId);
+        } catch (RuntimeException exception) {
+            // Do not let persistence failures reach the virtual thread's uncaught exception handler.
+            log.error("Evaluation worker failed evaluationRunId={} errorCategory=internal", work.evaluationRunId());
         }
     }
 

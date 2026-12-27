@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Course profile input",
+  "description": "Public course information used to generate a course profile. The executor caps the sum of all string values, including nested values, at 4,000 Unicode code points. Description is capped at 1,200 Unicode code points. Required text fields must contain a nonblank value.",
+  "type": "object",
+  "required": [
+    "title",
+    "categoryName",
+    "level",
+    "instructorName",
+    "chapters",
+    "lessons"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "courseId": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "subtitle": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1200
+    },
+    "categoryName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "level": {
+      "type": "integer",
+      "enum": [1, 2, 3]
+    },
+    "instructorName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "chapters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title"],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "lessons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title"],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "intro": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

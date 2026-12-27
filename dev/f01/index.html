@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文本生成 · AI 能力平台</title>
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.8 2.8 0 1 1 4.5 2.3Q12 12.4 12 14M12 17h.01"/></symbol>
+  <symbol id="box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></symbol>
+  <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+  <symbol id="result" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M10 5c.8 6 2 7 8 8-6 .8-7.2 2-8 8-.8-6-2-7.2-8-8 6-1 7.2-2 8-8ZM19 2v6m-3-3h6"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4q0-1.4 1.3-.7l13 8q1.2.7 0 1.4l-13 8Q6 21.4 6 20Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+  <symbol id="history" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.5 7M3 4v6h6M12 7v5l3 2"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</svg>
+<header>
+  <div class="wrap line">
+    <div class="brand">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#0a776c" d="M1 23 18 13 35 23 18 33Z"/><path fill="#34b8a3" stroke="white" d="M1 17 18 7 35 17 18 27Z"/><path fill="#008675" stroke="white" d="M1 11 18 1 35 11 18 21Z"/><path fill="white" d="m12 11 6-3.6 6 3.6-6 3.6Z"/></svg>
+      AI 能力平台 <span>管理后台</span>
+    </div>
+    <div class="tools">
+      <span id="mode" class="badge">正在连接</span>
+      <a href="/admin" class="manage">管理</a>
+      <button id="helpBtn" class="plain" aria-label="使用说明"><svg><use href="#help"/></svg><span>使用说明</span></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="line title">
+    <h1 id="title">文本生成</h1>
+    <label class="app"><span>当前应用</span><span class="select"><svg><use href="#box"/></svg>
+      <select id="application" aria-label="当前应用"><option>product-a</option><option>product-b</option><option>demo-orders</option></select>
+    </span></label>
+  </div>
+  <div id="catalogError" class="alert" role="alert" hidden></div>
+  <div class="panels">
+    <form id="editor" class="panel" autocomplete="off">
+      <div class="line head">
+        <h2><svg><use href="#tune"/></svg>新建任务</h2><small>异步模式 · ASYNC</small>
+      </div>
+      <div class="content">
+        <div class="options">
+          <label>能力<span class="select"><select id="capability" disabled></select></span></label>
+          <label>版本<span class="select"><select id="version" disabled></select></span></label>
+        </div>
+        <div class="spec line">
+          <button type="button" class="link" id="schema" disabled>输入规范</button>
+          <span id="hash"></span>
+        </div>
+        <div class="line promptHead">
+          <label for="prompt"><span id="promptLabel">用户输入</span> <small>input.text · 必填</small></label>
+          <button type="button" class="link" id="example"><svg><use href="#spark"/></svg>填入示例</button>
+        </div>
+        <div class="inputbox">
+          <textarea id="prompt" aria-describedby="counter" placeholder="描述希望生成的内容，仅填写合成数据…" rows="3"></textarea>
+          <small id="counter"></small>
+        </div>
+        <section id="extraction" hidden>
+          <div class="line"><strong>提取字段 <small id="fieldCount"></small></strong>
+            <button type="button" class="link" id="addField">＋ 添加字段</button>
+          </div>
+          <div id="fields"></div>
+          <small id="fieldHint" role="status"></small>
+        </section>
+        <div class="actions">
+          <button class="primary" id="submit" disabled><svg><use href="#play"/></svg><span id="submitLabel">开始生成</span></button>
+          <button type="button" id="retry" disabled><svg><use href="#refresh"/></svg>原键重试</button>
+        </div>
+        <div class="line changed" hidden id="changed"><small>输入已修改，提交将使用新键。</small><button type="button" class="link" id="reuse">用原键提交修改</button></div>
+        <div id="submitError" role="alert" class="alert" hidden></div>
+      </div>
+    </form>
+    <section class="panel" id="details" tabindex="-1" aria-labelledby="detailTitle">
+      <div class="line head">
+        <h2 id="detailTitle"><svg><use href="#result"/></svg>运行结果</h2>
+        <div class="tools" id="state" aria-live="polite"></div>
+      </div>
+      <div id="detail" class="content"></div>
+    </section>
+  </div>
+  <section class="panel recent" aria-labelledby="historyTitle">
+    <div class="line head">
+      <h2 id="historyTitle"><svg><use href="#history"/></svg>近期任务</h2>
+      <form id="lookup" class="tools" autocomplete="off">
+        <div class="searchbox">
+          <input type="search" id="runId" aria-label="输入 Run ID 查询" placeholder="输入 Run ID 查询" required>
+          <button class="plain" aria-label="查询任务"><svg><use href="#search"/></svg></button>
+        </div>
+        <button type="button" id="refreshBtn" aria-label="刷新近期任务"><svg><use href="#refresh"/></svg>刷新</button>
+      </form>
+    </div>
+    <div id="listError" class="alert" role="alert" hidden></div>
+    <div id="list"></div>
+    <footer>仅显示当前应用下有权查看的最近 20 条任务</footer>
+  </section>
+</main>
+<dialog id="modal">
+  <div class="head line"><h2 id="modalTitle"></h2><button id="dismiss" class="plain" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+  <div id="modalBody" class="content"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

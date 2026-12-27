@@ -1,3 +1,8 @@
+# Spring AI otherwise prints the complete provider exception before ModelGateway handles it.
+logging:
+  level:
+    org.springframework.ai.chat.model.MessageAggregator: "OFF"
+
 spring:
   servlet:
     multipart:
@@ -29,6 +34,14 @@ spring:
         size: 2
   lifecycle:
     timeout-per-shutdown-phase: 30s
+springdoc:
+  api-docs:
+    enabled: ${PLATFORM_OPENAPI_ENABLED:true}
+    path: /v3/api-docs
+    version: OPENAPI_3_1
+    server-url: /
+  swagger-ui:
+    enabled: false
 server:
   port: ${PORT:8080}
   shutdown: graceful
@@ -109,6 +122,7 @@ platform:
       product-a:
         tenant-id: local-development-tenant
         admin: true
+        scopes: [platform.applications.manage]
       product-b:
         tenant-id: local-development-tenant
         admin: false
@@ -149,5 +163,12 @@ platform:
     idempotency-retention: P30D
     maximum-input-characters: 48000
     synchronous-wait: PT3S
+    sse-heartbeat-interval: ${PLATFORM_SSE_HEARTBEAT_INTERVAL:PT15S}
     maximum-parallel-runs: ${PLATFORM_RUNTIME_MAXIMUM_PARALLEL_RUNS:8}
     worker-enabled: ${PLATFORM_RUNTIME_WORKER_ENABLED:true}
+  ingestion:
+    enabled: ${PLATFORM_INGESTION_ENABLED:false}
+    poll-interval: PT1S
+    lease-duration: PT1M
+    maximum-parallel-tasks: ${PLATFORM_INGESTION_MAXIMUM_PARALLEL_TASKS:2}
+    maximum-parallel-tasks-per-tenant: ${PLATFORM_INGESTION_MAXIMUM_PARALLEL_TASKS_PER_TENANT:2}

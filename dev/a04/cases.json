@@ -1,0 +1,110 @@
+{
+  "PROFILE-grounded": {
+    "input": {
+      "title": "Java 后端实战",
+      "subtitle": "从基础到项目",
+      "description": "面向初学者的 Java 课程",
+      "categoryName": "后端开发",
+      "level": 2,
+      "instructorName": "合成讲师",
+      "chapters": [
+        {
+          "title": "第一章 基础语法"
+        },
+        {
+          "title": "第二章 项目实战"
+        }
+      ],
+      "lessons": [
+        {
+          "title": "课时一 变量与类型",
+          "intro": "介绍基础变量"
+        },
+        {
+          "title": "课时二 流程控制",
+          "intro": "介绍分支循环"
+        },
+        {
+          "title": "课时三 综合练习",
+          "intro": "完成小练习"
+        }
+      ]
+    }
+  },
+  "BANNER-m4-control": {
+    "input": {
+      "scene": "BANNER",
+      "fields": {
+        "activityName": "纸上观鸟",
+        "sellingPoints": [
+          "轮廓速写",
+          "动作记录"
+        ],
+        "ctaText": "看看练习"
+      },
+      "candidateCount": 3,
+      "maxCharacters": 30
+    },
+    "fixedResponse": {
+      "candidates": [
+        {
+          "text": "第一条候选文案内容甲",
+          "length": 10
+        },
+        {
+          "text": "第二条候选文案内容乙",
+          "length": 10
+        },
+        {
+          "text": "第三条候选文案内容丙",
+          "length": 10
+        }
+      ]
+    }
+  },
+  "BANNER-m4-wrong-length": {
+    "input": {
+      "scene": "BANNER",
+      "fields": {
+        "activityName": "纸上观鸟",
+        "sellingPoints": [
+          "轮廓速写",
+          "动作记录"
+        ],
+        "ctaText": "看看练习"
+      },
+      "candidateCount": 3,
+      "maxCharacters": 30
+    },
+    "fixedResponse": {
+      "candidates": [
+        {
+          "text": "第一条候选文案内容甲",
+          "length": 11
+        },
+        {
+          "text": "第二条候选文案内容乙",
+          "length": 11
+        },
+        {
+          "text": "第三条候选文案内容丙",
+          "length": 11
+        }
+      ]
+    }
+  },
+  "BANNER-missing-input": {
+    "input": {
+      "scene": "BANNER",
+      "fields": {
+        "sellingPoints": [
+          "轮廓速写",
+          "动作记录"
+        ],
+        "ctaText": "看看练习"
+      },
+      "candidateCount": 3,
+      "maxCharacters": 30
+    }
+  }
+}

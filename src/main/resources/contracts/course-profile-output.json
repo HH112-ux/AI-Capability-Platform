@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Course profile output",
+  "description": "Structured course profile generated from public course information. Lengths are Unicode code points. Forbidden promise/absolute terms and contact/price patterns are additionally enforced by the executor.",
+  "type": "object",
+  "required": [
+    "summary",
+    "audience",
+    "objectives",
+    "outline",
+    "difficulty"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "summary": {
+      "type": "string",
+      "minLength": 80,
+      "maxLength": 300
+    },
+    "audience": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 150
+    },
+    "objectives": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 5,
+      "items": {
+        "type": "string",
+        "minLength": 6,
+        "maxLength": 60
+      }
+    },
+    "outline": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 8,
+      "items": {
+        "type": "string",
+        "minLength": 4,
+        "maxLength": 60
+      }
+    },
+    "difficulty": {
+      "type": "integer",
+      "enum": [1, 2, 3]
+    }
+  }
+}

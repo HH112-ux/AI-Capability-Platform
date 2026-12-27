@@ -12,5 +12,5 @@ public record RunResponse(UUID runId, RunStatus status, String outcome, String t
                           Map<String, Object> usage, Map<String, Object> effects,
                           String errorCode, String errorMessage,
                           String progressMessage, int progressPercent, long lastEventId,
-                          Instant createdAt, Instant completedAt) {
+                          Instant createdAt, Instant completedAt, Long lastDeltaEventId) {
 }

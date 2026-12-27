@@ -69,7 +69,7 @@ public class CallerResolver {
             }
             Caller caller = new Caller(application.tenantId(), requestedApplication,
                     "local-development:" + requestedApplication, scopes);
-            subjectAccess.requireAvailable(caller.tenantId(), caller.applicationId(), caller.subject(), null);
+            requireStillAllowed(caller);
             return caller;
         }
 

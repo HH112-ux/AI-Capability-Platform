@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>应用与能力管理 · AI 能力平台</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/admin.css">
+<script type="module" src="/admin.js"></script>
+</head>
+<body>
+<header><div class="wrap line">
+  <a href="/" class="manage">← 返回任务</a>
+  <strong>AI 能力平台</strong><a class="manage" href="/knowledge">知识库</a>
+  <span id="mode" class="badge">正在连接</span>
+</div></header>
+<main class="wrap">
+  <div class="title line"><h1>应用与能力管理</h1>
+    <label>管理身份 <select id="identity"><option>product-a</option><option>product-b</option><option>demo-orders</option></select></label>
+  </div>
+  <nav aria-label="管理功能">
+    <button data-page="apps">应用登记</button><button data-page="access">个人访问</button>
+    <button data-page="release">能力发布</button><button data-page="binding">部署与绑定</button>
+    <button data-page="lab">提示词评测</button>
+  </nav>
+  <div id="notice" role="status" hidden></div>
+  <div id="view"></div>
+</main>
+<template id="lab">
+  <aside>
+    <form id="draft" class="panel" autocomplete="off">
+      <div class="line"><h2>系统提示词</h2><a class="manage" href="/">用户输入试跑 ↗</a></div>
+      <label>当前应用的能力<select id="labCap">
+        <option value="text-generation">文本生成</option>
+        <option value="structured-extraction">结构化提取</option>
+      </select></label>
+      <div id="baseline"></div>
+      <label>完整新提示词<textarea id="system" required maxlength="24000" placeholder="例如：请用一句话确认订单，不添加未提供的信息。"></textarea></label>
+      <small>仅用合成数据。沿用活动模型与限额，不读取原提示词，不激活候选。</small>
+      <button id="saveCandidate" class="go" disabled>创建候选修订</button>
+    </form>
+    <form id="sample" class="panel" autocomplete="off" hidden>
+      <h2>隔离样本 <span class="badge">预期 COMPLETE</span></h2>
+      <label>合成输入<input id="sampleText" maxlength="2000" required></label>
+      <label><span id="expectLabel">预期文本</span><input id="expected" maxlength="4000" required></label>
+      <small>创建独立评测集并运行一次。离线桩按固定规则响应，无法判断提示词质量。</small>
+      <button id="evaluate" class="go">运行候选评测</button>
+    </form>
+  </aside>
+  <section class="panel pad" aria-live="polite">
+    <div class="line"><h2>评测结果</h2><span class="badge" id="phase">待创建</span></div>
+    <div id="candidateInfo">创建候选后，可核对编号和契约哈希。</div>
+    <div id="evaluation"></div>
+    <div id="cases"></div>
+    <button id="refreshEval" hidden>刷新本次评测</button>
+    <button id="another" hidden>编辑新草稿</button>
+  </section>
+</template>
+<template id="apps">
+  <section class="panel">
+    <div class="head line"><h2>应用目录</h2><button id="refresh">刷新</button></div>
+    <div id="list"></div>
+  </section>
+  <aside>
+    <form id="register" class="panel" autocomplete="off">
+      <h2>登记应用</h2>
+      <label>应用 ID<input name="id" required pattern="[a-z0-9][a-z0-9\-]{0,127}" placeholder="例如 demo-orders"></label>
+      <label>显示名称<input name="name" maxlength="200" required placeholder="例如 合成订单助手"></label>
+      <small>初始状态为停用。启用后仍需单独绑定能力。</small>
+      <button class="go" disabled>登记为停用</button>
+    </form>
+    <section class="panel pad"><h2>变更审计</h2><div id="audit">选择应用查看最近 20 条记录。</div></section>
+  </aside>
+</template>
+<template id="access">
+  <form id="person" class="panel" autocomplete="off">
+    <h2>查询个人访问状态</h2>
+    <p>仅作用于当前管理身份所属应用。查询不会验证身份是否存在。</p>
+    <label>合成主体 ID<input id="subject" required pattern="[a-zA-Z0-9_\-][a-zA-Z0-9_.@\-]{0,255}" placeholder="例如 demo-user"></label>
+    <button class="go">查询状态</button>
+  </form>
+  <form id="decision" class="panel" hidden autocomplete="off">
+    <h2>访问决定</h2><div id="state"></div>
+    <label>原因<input id="reason" maxlength="500" required placeholder="仅填写合成演练原因"></label>
+    <small>恢复后，旧凭据仍失效，须重新认证。</small>
+    <button class="go"></button>
+  </form>
+</template>
+<template id="release">
+  <form id="publish" class="panel" autocomplete="off">
+    <h2>发布能力版本</h2><label>基于已注册的执行器<select id="base"></select></label>
+    <label>输入 Schema<textarea required id="inputSchema" maxlength="100000"></textarea></label>
+    <label>输出 Schema<textarea required id="outputSchema" maxlength="100000"></textarea></label>
+    <label>发布说明<input id="description" maxlength="2000" required></label>
+    <small>版本由平台分配。发布不改变任何应用的活动绑定。</small>
+    <button class="go">发布新版本</button>
+  </form>
+  <section class="panel pad"><h2>已发布版本</h2><div id="versions"></div></section>
+</template>
+<template id="binding">
+  <div class="wide choices">
+    <label>目标应用<select id="target"></select></label>
+    <label>能力<select id="cap"><option value="text-generation">文本生成</option><option value="structured-extraction">结构化提取</option></select></label>
+    <button id="refresh">重新查询</button>
+  </div>
+  <form class="panel" id="activate" autocomplete="off">
+    <h2>激活配置</h2>
+    <div id="gate"></div>
+    <fieldset disabled>
+      <label>已发布版本<select id="versionId" required></select></label>
+      <label>文本部署<select id="textModel" required></select></label>
+      <label>提取部署<select id="extractionModel" required></select></label>
+      <div class="pair">
+        <label>最大输出 token<input id="maximumOutputTokens" type="number" required min="32" max="8192"></label>
+        <label>超时（秒）<input id="timeoutSeconds" type="number" required min="5" max="300"></label>
+        <label>单次预算（微单位）<input id="budgetLimit" type="number" required min="1" max="100000000"></label>
+        <label>每日预算（微单位）<input id="dailyBudgetLimit" type="number" required min="1" max="100000000"></label>
+      </div>
+      <label>完整系统提示词<textarea id="prompt" maxlength="24000" required placeholder="查询不返回原提示词。请填写本次完整配置。"></textarea></label>
+      <label class="check"><input type="checkbox" id="confirm" required><span id="confirmLabel"></span></label>
+      <button class="go">激活绑定</button>
+    </fieldset>
+  </form>
+  <aside>
+    <section class="panel pad"><h2>当前绑定</h2><div id="current"></div></section>
+    <section class="panel pad"><h2>历史修订</h2><div id="history"></div></section>
+    <section class="panel pad"><h2>获准部署</h2><div id="models"></div></section>
+  </aside>
+</template>
+</body></html>

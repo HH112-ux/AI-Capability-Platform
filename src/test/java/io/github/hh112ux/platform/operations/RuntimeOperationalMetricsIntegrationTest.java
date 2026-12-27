@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import io.github.hh112ux.platform.TestPostgresContainers;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ class RuntimeOperationalMetricsIntegrationTest {
     private static final HttpClient HTTP = HttpClient.newHttpClient();
 
     @Container
-    static final PostgreSQLContainer DB = new PostgreSQLContainer("postgres:18.6")
+    static final PostgreSQLContainer DB = TestPostgresContainers.create("postgres:18.6")
             .withDatabaseName("ai_platform").withUsername("ai_platform_owner")
             .withPassword("owner-test-password").withInitScript("db/test-roles.sql");
 
@@ -224,10 +225,10 @@ class RuntimeOperationalMetricsIntegrationTest {
                     insert into capability_releases
                         (tenant_id, capability_id, version, name, kind, status, input_schema,
                          output_schema, execution_plan, content_hash, release_description,
-                         published_by, released_at)
+                         published_by, released_at, contract_version)
                     select 'metrics-tenant', capability_id, version, name, kind, status, input_schema,
                            output_schema, execution_plan, content_hash, release_description,
-                           published_by, released_at
+                           published_by, released_at, contract_version
                       from capability_releases
                      where tenant_id = 'local-development-tenant'
                        and capability_id = 'text-generation' and version = 1

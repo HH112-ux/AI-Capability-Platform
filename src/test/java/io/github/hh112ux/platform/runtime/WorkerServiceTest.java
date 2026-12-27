@@ -29,7 +29,8 @@ class WorkerServiceTest {
         var runs = mock(RunService.class);
         var snapshot = mock(RunSnapshot.class);
         var properties = new RuntimeProperties(Duration.ofMinutes(1), Duration.ofMillis(300), Duration.ofMillis(10),
-                Duration.ofDays(1), Duration.ofDays(1), Duration.ofMillis(100), 1000, 2, Duration.ofMillis(40));
+                Duration.ofDays(1), Duration.ofDays(1), Duration.ofMillis(100), 1000, 2, Duration.ofMillis(40),
+                Duration.ofSeconds(15));
         var started = new CountDownLatch(1);
         var release = new CountDownLatch(1);
         var renewals = new AtomicInteger();
@@ -73,7 +74,8 @@ class WorkerServiceTest {
         var repository = mock(RunRepository.class);
         var runs = mock(RunService.class);
         var properties = new RuntimeProperties(Duration.ofMinutes(1), Duration.ofSeconds(30), Duration.ofSeconds(1),
-                Duration.ofDays(1), Duration.ofDays(1), Duration.ofSeconds(1), 1000, 2, Duration.ofSeconds(8));
+                Duration.ofDays(1), Duration.ofDays(1), Duration.ofSeconds(1), 1000, 2, Duration.ofSeconds(8),
+                Duration.ofSeconds(15));
         var heartbeat = mock(WorkerHeartbeat.class);
         var service = new WorkerService(repository, runs, properties, heartbeat, "test-worker");
         service.shutdown();

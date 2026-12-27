@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数据看板 · AI 能力平台</title>
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/dashboard.css">
+  <script type="module" src="/dashboard.js"></script>
+</head>
+<body>
+<header><!--brand-->
+    <div class="tools"><span class="badge replay" id="mode">合成样例 · 未联调</span></div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="line title">
+    <h1>数据看板</h1>
+    <button class="plain" id="explain"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.2"/></svg>统计口径</button>
+  </div>
+  <form id="filters" autocomplete="off">
+    <label>应用<span class="select"><select id="app" aria-label="授权应用"><option value="">全部授权应用</option></select></span></label>
+    <div class="dates">
+      <span>日期 (UTC)</span>
+      <input type="date" id="from" aria-label="开始日期" value="2026-12-13" required min="0001-01-01" max="9999-12-31">
+      至
+      <input type="date" id="to" aria-label="结束日期" value="2026-12-26" required min="0001-01-01" max="9999-12-31">
+    </div>
+    <button id="query">查询</button>
+    <button type="button" id="resetFilters">重置</button>
+  </form>
+  <div id="notice" class="panel" role="status" hidden>
+    <h2 id="message"></h2><p id="hint"></p><button id="retry">重新查询</button>
+  </div>
+  <div id="results" hidden>
+    <div class="kpis"></div>
+    <div class="charts">
+      <section class="panel">
+        <div class="line">
+          <h2 id="activityTitle">调用量趋势</h2>
+          <div class="switch" id="activity"><button aria-pressed="true">调用量</button><button aria-pressed="false">成功率</button></div>
+        </div>
+        <div class="legend" id="callLegend"></div>
+        <div class="plot" id="calls"></div>
+      </section>
+      <section class="panel">
+        <div class="line"><h2>模型使用占比</h2><small>按已归属调用数</small></div>
+        <div id="models"></div>
+        <small id="modelNote"></small>
+      </section>
+      <section class="panel">
+        <div class="line">
+          <h2>Token 趋势</h2>
+          <div class="switch" id="usage"><button aria-pressed="true">已确认</button><button aria-pressed="false">估算</button></div>
+        </div>
+        <div class="legend" id="tokenLegend"></div>
+        <div class="plot" id="tokens"></div>
+        <small id="tokenNote"></small>
+      </section>
+      <section class="panel">
+        <div class="line"><h2>费用趋势</h2><span class="select"><select id="currency" aria-label="币种"></select></span></div>
+        <div class="legend" id="costLegend"></div>
+        <div class="plot" id="cost"></div>
+        <small id="costNote"></small>
+      </section>
+    </div>
+    <p class="foot">按 Run 创建日统计（UTC）。悬停、轻触或用方向键查看每日数值。</p>
+  </div>
+</main>
+<dialog aria-labelledby="guide">
+  <div class="line head"><h2 id="guide">统计口径</h2><button class="plain" id="close">关闭</button></div>
+  <div class="content">
+    <p><b>数据范围</b>　独立合成样例覆盖 2026-12-01 至 12-26，与文本生成回放分开。日期按 UTC 含首尾，最多 93 天。可查授权应用的历史数据。</p>
+    <p><b>调用量</b>　每个已受理 Run 按创建日记一次。幂等重放、租约接管、内部重试与回退不增量，新 Run 另计。排除受理前拒绝、独立评测与工作流父记录。</p>
+    <p><b>成功率</b>　成功数除以终态数。终态含成功、失败、取消和超时，排队和执行中不计入分母。无终态时无比率。</p>
+    <p><b>模型占比</b>　每个 Run 只归给最后一次分派的配置模型，同名合并。该模型调用数除以全部已归属调用数。无快照或末次缺名不归属，不回溯推断。分派含首次及重试、回退，首次之后的尝试计入重试。图例仅列有归属调用的模型，分派数包含该模型的全部尝试。</p>
+    <p><b>Token</b>　每个 Run 按回执计一次，已确认和估算分列。无有效回执或待核对记未知，不推算重试的额外消耗。</p>
+    <p><b>费用</b>　按预算币种分别显示原币单位，精确到百万分之一。费率估算与内部账本已结算金额有重叠，不能相加，均不代表供应商最终账单。结算排除预留、释放与待核对项。缺定价或用量时只展示已知部分。迟到回执更新原创建日。</p>
+  </div>
+</dialog>
+</body>
+</html>

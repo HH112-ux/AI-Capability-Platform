@@ -101,28 +101,49 @@ public class RunController {
         return new CancelResponse(service.response(service.get(caller, runId)), accepted);
     }
 
+    @io.swagger.v3.oas.annotations.Operation(description = """
+            Resume after Last-Event-ID. Idle streams send a keepalive comment every 15 seconds by default.
+            Generation delta carries text. For text-candidates, append textDelta in order by candidateIndex
+            (1-based, 1..3, possibly interleaved). Only a successful completed event carries validated
+            candidates, validation and usage. The final snapshot is a full RunResponse without an event ID.
+            Discard previews on failure, cancellation or timeout. cancelOnDisconnect defaults to false.
+            """)
     @GetMapping(value = "/runs/{runId}/events", produces = "text/event-stream")
     public SseEmitter events(@PathVariable String applicationId, @PathVariable UUID runId,
                              @RequestHeader(value = "Last-Event-ID", defaultValue = "0")
                              @Min(0) @Max(Long.MAX_VALUE) long lastEventId,
+                             @RequestParam(defaultValue = "false") boolean cancelOnDisconnect,
                              Authentication authentication) {
         Caller caller = callerResolver.require(applicationId, authentication);
+        if (cancelOnDisconnect) caller.require("runs.create");
         List<RunEvent> firstPage = service.events(caller, runId, lastEventId);
         SseEmitter emitter = new SseEmitter(Duration.ofMinutes(5).toMillis());
         var connected = new java.util.concurrent.atomic.AtomicBoolean(true);
-        emitter.onCompletion(() -> connected.set(false));
-        emitter.onTimeout(() -> connected.set(false));
-        emitter.onError(error -> connected.set(false));
-        executor.submit(() -> streamEvents(caller, runId, lastEventId, firstPage, emitter, connected));
+        Runnable disconnect = () -> {
+            if (connected.getAndSet(false) && cancelOnDisconnect) {
+                executor.submit(() -> {
+                    if (callerResolver.stillAllowed(caller)) service.cancel(caller, runId);
+                });
+            }
+        };
+        emitter.onCompletion(disconnect);
+        emitter.onTimeout(disconnect);
+        emitter.onError(error -> disconnect.run());
+        executor.submit(() -> streamEvents(caller, runId, lastEventId, firstPage, emitter, connected, cancelOnDisconnect, disconnect));
         return emitter;
     }
 
-    private void streamEvents(Caller caller, UUID runId, long lastEventId, List<RunEvent> events,
-                              SseEmitter emitter, java.util.concurrent.atomic.AtomicBoolean connected) {
+    void streamEvents(Caller caller, UUID runId, long lastEventId, List<RunEvent> events,
+                      SseEmitter emitter, java.util.concurrent.atomic.AtomicBoolean connected,
+                      boolean cancelOnDisconnect, Runnable disconnect) {
         long cursor = lastEventId;
+        long lastSent = System.nanoTime();
+        long heartbeatNanos = properties.sseHeartbeatInterval().toNanos();
+        boolean connectedSent = false;
         try {
             while (connected.get() && !Thread.currentThread().isInterrupted()) {
                 if (!callerResolver.stillAllowed(caller)) {
+                    connected.set(false);
                     emitter.complete();
                     return;
                 }
@@ -134,17 +155,28 @@ public class RunController {
                     cursor = event.sequence();
                     emitter.send(SseEmitter.event().id(Long.toString(event.sequence()))
                             .name(event.type()).data(event.data()));
+                    lastSent = System.nanoTime();
                 }
                 RunSnapshot snapshot = service.get(caller, runId);
                 if (snapshot.status().terminal() && cursor >= snapshot.lastEventId()) {
                     if (connected.get() && callerResolver.stillAllowed(caller)) {
                         emitter.send(SseEmitter.event().name("snapshot").data(service.response(snapshot)));
                     }
+                    connected.set(false);
                     emitter.complete();
                     return;
                 }
                 if (cursor >= snapshot.lastEventId()) {
-                    Thread.sleep(400);
+                    long now = System.nanoTime();
+                    if (!connectedSent && cancelOnDisconnect) {
+                        emitter.send(SseEmitter.event().comment("connected"));
+                        connectedSent = true;
+                        lastSent = now;
+                    } else if (now - lastSent >= heartbeatNanos) {
+                        emitter.send(SseEmitter.event().comment("keepalive"));
+                        lastSent = now;
+                    }
+                    Thread.sleep(120);
                 }
                 events = service.events(caller, runId, cursor);
             }
@@ -152,6 +184,7 @@ public class RunController {
             Thread.currentThread().interrupt();
             emitter.complete();
         } catch (Exception exception) {
+            disconnect.run();
             emitter.completeWithError(exception);
         }
     }

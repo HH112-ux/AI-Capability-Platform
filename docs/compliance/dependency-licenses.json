@@ -3,11 +3,11 @@
   "project": {
     "groupId": "io.github.hh112ux",
     "artifactId": "ai-capability-platform",
-    "version": "0.3.0",
-    "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.3.0?type=jar",
+    "version": "0.4.0-beta.1",
+    "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.4.0-beta.1?type=jar",
     "license": "MIT"
   },
-  "snapshotTimestamp": "2026-12-22T05:54:56Z",
+  "snapshotTimestamp": "2026-12-27T03:32:23Z",
   "generator": {
     "sbom": "org.cyclonedx:cyclonedx-maven-plugin:2.9.3",
     "dependencyTree": "org.apache.maven.plugins:maven-dependency-plugin:3.11.0",
@@ -29,16 +29,16 @@
     ]
   },
   "summary": {
-    "totalComponents": 190,
-    "directComponents": 18,
-    "transitiveComponents": 172,
+    "totalComponents": 198,
+    "directComponents": 20,
+    "transitiveComponents": 178,
     "scopeCounts": {
-      "compile": 139,
+      "compile": 150,
       "runtime": 9,
-      "test": 42
+      "test": 39
     },
     "licenseCounts": {
-      "Apache-2.0": 159,
+      "Apache-2.0": 167,
       "BSD-2-Clause": 2,
       "BSD-3-Clause": 8,
       "CC0-1.0": 1,
@@ -2083,11 +2083,11 @@
       ]
     },
     {
-      "coordinate": "io.swagger.core.v3:swagger-annotations:2.2.31",
+      "coordinate": "io.swagger.core.v3:swagger-annotations:3.0.0",
       "group": "io.swagger.core.v3",
       "artifact": "swagger-annotations",
-      "version": "2.2.31",
-      "purl": "pkg:maven/io.swagger.core.v3/swagger-annotations@2.2.31?type=jar",
+      "version": "3.0.0",
+      "purl": "pkg:maven/io.swagger.core.v3/swagger-annotations@3.0.0?type=jar",
       "maven": {
         "direct": false,
         "scopes": [
@@ -2101,10 +2101,6 @@
         }
       ],
       "externalReferences": [
-        {
-          "type": "distribution-intake",
-          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
-        },
         {
           "type": "issue-tracker",
           "url": "https://github.com/swagger-api/swagger-core/issues"
@@ -2124,6 +2120,80 @@
       ]
     },
     {
+      "coordinate": "io.swagger.core.v3:swagger-core:3.0.0",
+      "group": "io.swagger.core.v3",
+      "artifact": "swagger-core",
+      "version": "3.0.0",
+      "purl": "pkg:maven/io.swagger.core.v3/swagger-core@3.0.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/swagger-api/swagger-core/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://groups.google.com/forum/#!forum/swagger-swaggersocket"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-core"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-core"
+        }
+      ]
+    },
+    {
+      "coordinate": "io.swagger.core.v3:swagger-models:3.0.0",
+      "group": "io.swagger.core.v3",
+      "artifact": "swagger-models",
+      "version": "3.0.0",
+      "purl": "pkg:maven/io.swagger.core.v3/swagger-models@3.0.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/swagger-api/swagger-core/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://groups.google.com/forum/#!forum/swagger-swaggersocket"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-models"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-models"
+        }
+      ]
+    },
+    {
       "coordinate": "jakarta.activation:jakarta.activation-api:2.1.4",
       "group": "jakarta.activation",
       "artifact": "jakarta.activation-api",
@@ -2132,7 +2202,7 @@
       "maven": {
         "direct": false,
         "scopes": [
-          "test"
+          "compile"
         ]
       },
       "licenses": [
@@ -2259,7 +2329,7 @@
       "maven": {
         "direct": false,
         "scopes": [
-          "test"
+          "compile"
         ]
       },
       "licenses": [
@@ -2662,7 +2732,7 @@
       "maven": {
         "direct": false,
         "scopes": [
-          "test"
+          "compile"
         ]
       },
       "licenses": [
@@ -4169,6 +4239,56 @@
       ]
     },
     {
+      "coordinate": "org.springdoc:springdoc-openapi-starter-common:3.3.0",
+      "group": "org.springdoc",
+      "artifact": "springdoc-openapi-starter-common",
+      "version": "3.3.0",
+      "purl": "pkg:maven/org.springdoc/springdoc-openapi-starter-common@3.3.0?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://springdoc.org/springdoc-openapi-starter-common/"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0",
+      "group": "org.springdoc",
+      "artifact": "springdoc-openapi-starter-webmvc-api",
+      "version": "3.3.0",
+      "purl": "pkg:maven/org.springdoc/springdoc-openapi-starter-webmvc-api@3.3.0?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://springdoc.org/springdoc-openapi-starter-webmvc-api/"
+        }
+      ]
+    },
+    {
       "coordinate": "org.springframework.ai:spring-ai-commons:2.1.1",
       "group": "org.springframework.ai",
       "artifact": "spring-ai-commons",
@@ -4227,6 +4347,35 @@
       ]
     },
     {
+      "coordinate": "org.springframework.ai:spring-ai-ollama:2.1.1",
+      "group": "org.springframework.ai",
+      "artifact": "spring-ai-ollama",
+      "version": "2.1.1",
+      "purl": "pkg:maven/org.springframework.ai/spring-ai-ollama@2.1.1?type=jar",
+      "maven": {
+        "direct": true,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-ai/models/spring-ai-ollama"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-ai"
+        }
+      ]
+    },
+    {
       "coordinate": "org.springframework.ai:spring-ai-openai:2.1.1",
       "group": "org.springframework.ai",
       "artifact": "spring-ai-openai",
@@ -4248,6 +4397,64 @@
         {
           "type": "vcs",
           "url": "https://github.com/spring-projects/spring-ai/models/spring-ai-openai"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-ai"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.ai:spring-ai-retry:2.1.1",
+      "group": "org.springframework.ai",
+      "artifact": "spring-ai-retry",
+      "version": "2.1.1",
+      "purl": "pkg:maven/org.springframework.ai/spring-ai-retry@2.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-ai/spring-ai-retry"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-ai"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework.ai:spring-ai-systemone:2.1.1",
+      "group": "org.springframework.ai",
+      "artifact": "spring-ai-systemone",
+      "version": "2.1.1",
+      "purl": "pkg:maven/org.springframework.ai/spring-ai-systemone@2.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-ai"
         },
         {
           "type": "website",
@@ -6171,6 +6378,39 @@
       "artifact": "spring-web",
       "version": "7.1.1",
       "purl": "pkg:maven/org.springframework/spring-web@7.1.1?type=jar",
+      "maven": {
+        "direct": false,
+        "scopes": [
+          "compile"
+        ]
+      },
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-framework/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-framework"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-framework"
+        }
+      ]
+    },
+    {
+      "coordinate": "org.springframework:spring-webflux:7.1.1",
+      "group": "org.springframework",
+      "artifact": "spring-webflux",
+      "version": "7.1.1",
+      "purl": "pkg:maven/org.springframework/spring-webflux@7.1.1?type=jar",
       "maven": {
         "direct": false,
         "scopes": [

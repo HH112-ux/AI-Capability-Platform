@@ -105,7 +105,9 @@ public record ModelProperties(String mode, String baseUrl, String apiKey, String
             return;
         }
         if (mode.equals("deepseek") && !apiKey.isBlank()) return;
-        if (!stub() && (apiKey.isBlank() || !baseUrl.startsWith("https://") || baseUrl.contains("@"))) {
+        boolean loopback = "local".equals(apiKey) && (baseUrl.startsWith("http://127.0.0.1:")
+                || baseUrl.startsWith("http://localhost:") || baseUrl.startsWith("http://[::1]:"));
+        if (!stub() && (apiKey.isBlank() || !baseUrl.startsWith("https://") && !loopback || baseUrl.contains("@"))) {
             throw new io.github.hh112ux.platform.common.ApiException(
                     org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "MODEL_CONFIGURATION_INVALID",
                     "A model endpoint and credential have not been configured.");

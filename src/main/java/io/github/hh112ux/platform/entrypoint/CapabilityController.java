@@ -1,36 +1,33 @@
 package io.github.hh112ux.platform.entrypoint;
 
-import java.net.URI;
 import java.util.List;
 import java.util.Map;
 
 import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.access.CallerResolver;
+import io.github.hh112ux.platform.catalog.BindingCandidateRequest;
+import io.github.hh112ux.platform.catalog.BindingHistory;
+import io.github.hh112ux.platform.catalog.BindingPromotionRequest;
 import io.github.hh112ux.platform.catalog.BindingRollbackRequest;
 import io.github.hh112ux.platform.catalog.BindingUpdate;
 import io.github.hh112ux.platform.catalog.BindingView;
-import io.github.hh112ux.platform.catalog.BindingCandidateRequest;
-import io.github.hh112ux.platform.catalog.BindingPromotionRequest;
 import io.github.hh112ux.platform.catalog.CapabilityDescriptor;
 import io.github.hh112ux.platform.catalog.CapabilityRelease;
 import io.github.hh112ux.platform.catalog.CapabilityService;
 import io.github.hh112ux.platform.catalog.PublishRequest;
+import io.github.hh112ux.platform.inference.ModelRoutes;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -45,6 +42,7 @@ public class CapabilityController {
     }
 
     @GetMapping("/health")
+    @SecurityRequirements
     public Map<String, String> health() {
         return Map.of("status", "UP", "service", "ai-capability-platform", "displayName", "AI Capability Platform");
     }
@@ -81,6 +79,18 @@ public class CapabilityController {
         Caller caller = callerResolver.require(applicationId, authentication);
         caller.require("platform.catalog.manage");
         return service.limits(caller);
+    }
+
+    @GetMapping("/apps/{applicationId}/admin/apps/{targetApplicationId}/deployments")
+    public List<ModelRoutes.DeploymentSummary> grantedDeployments(@PathVariable String applicationId,
+            @PathVariable String targetApplicationId, Authentication authentication) {
+        return service.deployments(callerResolver.require(applicationId, authentication), targetApplicationId);
+    }
+
+    @GetMapping("/apps/{applicationId}/admin/apps/{targetApplicationId}/capabilities/{capabilityId}/bindings")
+    public BindingHistory bindingHistory(@PathVariable String applicationId, @PathVariable String targetApplicationId,
+                                         @PathVariable String capabilityId, Authentication authentication) {
+        return service.bindings(callerResolver.require(applicationId, authentication), targetApplicationId, capabilityId);
     }
 
     @PostMapping("/apps/{applicationId}/admin/capabilities/releases")

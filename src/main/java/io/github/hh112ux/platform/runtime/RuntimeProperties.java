@@ -9,7 +9,7 @@ public record RuntimeProperties(Duration runTimeout, Duration leaseDuration,
                                 Duration workerPollInterval, Duration eventRetention,
                                 Duration idempotencyRetention, Duration synchronousWait,
                                 int maximumInputCharacters, int maximumParallelRuns,
-                                Duration leaseRenewInterval) {
+                                Duration leaseRenewInterval, Duration sseHeartbeatInterval) {
 
     public RuntimeProperties {
         runTimeout = positive(runTimeout, Duration.ofMinutes(5));
@@ -19,6 +19,7 @@ public record RuntimeProperties(Duration runTimeout, Duration leaseDuration,
         idempotencyRetention = positive(idempotencyRetention, Duration.ofDays(30));
         synchronousWait = positive(synchronousWait, Duration.ofSeconds(3));
         leaseRenewInterval = positive(leaseRenewInterval, Duration.ofSeconds(8));
+        sseHeartbeatInterval = positive(sseHeartbeatInterval, Duration.ofSeconds(15));
         maximumInputCharacters = Math.clamp(maximumInputCharacters, 256, 48000);
         maximumParallelRuns = maximumParallelRuns <= 0 ? 8 : Math.min(maximumParallelRuns, 256);
         if (leaseRenewInterval.compareTo(leaseDuration) >= 0) {

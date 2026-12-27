@@ -56,10 +56,10 @@
     },
     "component": {
       "type": "library",
-      "bom-ref": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.3.0?type=jar",
+      "bom-ref": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.4.0-beta.1?type=jar",
       "group": "io.github.hh112ux",
       "name": "ai-capability-platform",
-      "version": "0.3.0",
+      "version": "0.4.0-beta.1",
       "description": "面向多产品复用的 AI 能力中台",
       "licenses": [
         {
@@ -69,7 +69,7 @@
           }
         }
       ],
-      "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.3.0?type=jar",
+      "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.4.0-beta.1?type=jar",
       "externalReferences": [
         {
           "type": "website",
@@ -99,7 +99,7 @@
         "value": "enabled"
       }
     ],
-    "timestamp": "2026-12-22T05:54:56Z"
+    "timestamp": "2026-12-27T03:32:23Z"
   },
   "components": [
     {
@@ -4127,44 +4127,44 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:maven/io.swagger.core.v3/swagger-annotations@2.2.31?type=jar",
+      "bom-ref": "pkg:maven/io.swagger.core.v3/swagger-annotations@3.0.0?type=jar",
       "group": "io.swagger.core.v3",
       "name": "swagger-annotations",
-      "version": "2.2.31",
+      "version": "3.0.0",
       "description": "swagger-annotations",
       "scope": "required",
       "hashes": [
         {
           "alg": "MD5",
-          "content": "54855a704f7b72f2689c47ec16139036"
+          "content": "2da1ea2a5584439b874d647fed135d89"
         },
         {
           "alg": "SHA-1",
-          "content": "6f9ffc1fbfce9d1d37420eef795821353a77b6af"
+          "content": "737eb69a30831c0a41b552c8a6116db484cdb405"
         },
         {
           "alg": "SHA-256",
-          "content": "8cb2155211480e5fbd24388a6dc81baeea6dd50f8fcc6504cf4f39e4e3acf96c"
+          "content": "74abdeba223f8038a0708c85b99596334bfb244393a7157c504bf404dfc0350b"
         },
         {
           "alg": "SHA-512",
-          "content": "950abb3943cc5207824e167bf6e71205115773b84522d35c5da9e349d6ba107b20fc98e4ae13894567bdbee36e887c5877cc74619399fbcbb127a1e65ed6ec7f"
+          "content": "4a57898226af0562c87fe2c4334d0d30f090df263243ac946d3b46d7706329b3c064a2da63fec77b4c2fdb69814870db603d7cc8ec64741f2c32a28200f8c8f3"
         },
         {
           "alg": "SHA-384",
-          "content": "f18208a2d651b1df4cc5bd8dea67e840b356ab27358f7c4dbeda7198cb8194887ab140e1bb5fe4876cc4973cd3dc6d0b"
+          "content": "54032040ebbaa18c37cf75148bc3ba3d43a789c186b0afc5b104f56ed343c78399ab467b808f87233cc0c9099ec371ea"
         },
         {
           "alg": "SHA3-384",
-          "content": "f439c6372820f560b65cf78a6db84b88bd70539afc88e27de505912dea9a6fdaab01dfdaf80c1502e620a4a3efe0d3ff"
+          "content": "e76013f7f554d23a1d1efe4edad8762aae238a5fc9f71268e8c189ab33f8a4c05acbcf24d2737b9714b24ad9907bf670"
         },
         {
           "alg": "SHA3-256",
-          "content": "0427bf0a353002343c447d802a3e4a4154f7e2362eb630e30c371d97a0e854d4"
+          "content": "63709e91f5507e92b45874cf972687e4e01680996fdb7309b70265aedbb3f59c"
         },
         {
           "alg": "SHA3-512",
-          "content": "c2882076cf214d15bc7d730c0393a298842f815b65ce37824d30089224f0a43b9cee002830b6831bc327484df28e12dc4c10e7ba5d8166941e8e8cc934005134"
+          "content": "1a0bb204f9f8beb923216f36200d31045bd497926f70a13c382ef42f3b12227ee5cd0f8672509d05b851e41362e66a1be4e63045901454a719da48b7f5482e70"
         }
       ],
       "licenses": [
@@ -4175,15 +4175,11 @@
           }
         }
       ],
-      "purl": "pkg:maven/io.swagger.core.v3/swagger-annotations@2.2.31?type=jar",
+      "purl": "pkg:maven/io.swagger.core.v3/swagger-annotations@3.0.0?type=jar",
       "externalReferences": [
         {
           "type": "website",
           "url": "https://github.com/swagger-api/swagger-core/modules/swagger-annotations"
-        },
-        {
-          "type": "distribution-intake",
-          "url": "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
         },
         {
           "type": "issue-tracker",
@@ -4291,6 +4287,166 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:maven/io.swagger.core.v3/swagger-core@3.0.0?type=jar",
+      "group": "io.swagger.core.v3",
+      "name": "swagger-core",
+      "version": "3.0.0",
+      "description": "swagger-core",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "f58917e8c6a64834debb11a5c9cfd966"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "4efef63b784493fbcf28cb62cd6d9b1ae8c29c75"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "398eb38f51e3d3b3142c58d5ea35f798b177b48ba894fa5fd65fece97381fc3c"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "86905e85b8e9d90a3957e8bf767adbb4f66ba6dcb45942b4bf6f69efeb11c16e243a8aaaebb2937ab007ce77d19bd5beb8d0f20c5f4eba86c5240d817d26e32b"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "31d2f4f745f615e845f076ff2d8cd50cf377b2f1596d091617ccd9dca7c271c2b60b8a1e9f3f0078dad68d3118e1e0f0"
+        },
+        {
+          "alg": "SHA3-384",
+          "content": "7ec98bf81b87d23e3a25957229ce39506461fba375ec1671345e8b88822d94fb62167807fde0ca3f06f58845f75d1607"
+        },
+        {
+          "alg": "SHA3-256",
+          "content": "90399f23e60b50964c3a7d88d0608762879fcf1c269b93406619a3ecf94efda8"
+        },
+        {
+          "alg": "SHA3-512",
+          "content": "bcfb91365990ba08e644840cd43c3e7ab34725159b1e60169f6797713bf4aa96417b1f88928bb93632b491997e212648005f7e5ace657661ad25cadde2a2898a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "url": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:maven/io.swagger.core.v3/swagger-core@3.0.0?type=jar",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-core"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/swagger-api/swagger-core/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://groups.google.com/forum/#!forum/swagger-swaggersocket"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-core"
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform.maven.direct",
+          "value": "false"
+        },
+        {
+          "name": "platform.maven.scopes",
+          "value": "compile"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.swagger.core.v3/swagger-models@3.0.0?type=jar",
+      "group": "io.swagger.core.v3",
+      "name": "swagger-models",
+      "version": "3.0.0",
+      "description": "swagger-models",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "3cbff61a26c28629e82b4c1385396679"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "a03fe3bd130d9c906bb3a1c22a0ddb4c5ac03da1"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "322e2c6a6daad6f9cd8d038fba3ff6fbf50e6f9064355f9b412fe8b4346494b5"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "cd772bb08b63c675e6bdce0bce7b66cf50040ed13c4cc6cc75cb97114975cccc3649a88a2a0a0d3b5e93decd887280f5436342c78ace196dc87505ca1e23982f"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "41120541bed83a21ed76aa24e4e0e7e5fddd13d39b74b23dcb525441e8723fe08c84dc43440def4c33bc1f6879eb99b3"
+        },
+        {
+          "alg": "SHA3-384",
+          "content": "13137bcde96da3e7f6a2fdd5255fc760be2e6251de4057d09e8302df3d6d4e74429a69e4e4766eea19d37993d3456910"
+        },
+        {
+          "alg": "SHA3-256",
+          "content": "9c7862adde5370ba279b17851c7930bfbbbf3f4436e0e8d69ab70dfb2ccf4f69"
+        },
+        {
+          "alg": "SHA3-512",
+          "content": "1f7fc3a4a3ec2d1028ce8783a5d1e7f105c404ec212c3fd9f69374b4194702a879a9a68ae57ae47902eda9a94123d0a9d3e608fffd21ad445920bff47bbfd53d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "url": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:maven/io.swagger.core.v3/swagger-models@3.0.0?type=jar",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-models"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/swagger-api/swagger-core/issues"
+        },
+        {
+          "type": "mailing-list",
+          "url": "https://groups.google.com/forum/#!forum/swagger-swaggersocket"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/swagger-api/swagger-core/modules/swagger-models"
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform.maven.direct",
+          "value": "false"
+        },
+        {
+          "name": "platform.maven.scopes",
+          "value": "compile"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:maven/jakarta.activation/jakarta.activation-api@2.1.4?type=jar",
       "publisher": "Eclipse Foundation",
       "group": "jakarta.activation",
@@ -4370,7 +4526,7 @@
         },
         {
           "name": "platform.maven.scopes",
-          "value": "test"
+          "value": "compile"
         }
       ]
     },
@@ -4631,7 +4787,7 @@
         },
         {
           "name": "platform.maven.scopes",
-          "value": "test"
+          "value": "compile"
         }
       ]
     },
@@ -5528,7 +5684,7 @@
         },
         {
           "name": "platform.maven.scopes",
-          "value": "test"
+          "value": "compile"
         }
       ]
     },
@@ -8998,6 +9154,142 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:maven/org.springdoc/springdoc-openapi-starter-common@3.3.0?type=jar",
+      "group": "org.springdoc",
+      "name": "springdoc-openapi-starter-common",
+      "version": "3.3.0",
+      "description": "Spring openapi documentation",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "5a3bccae10811559d60642ba05d55b4d"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "f61ba4b62f7ea0fbb1fd9a67224327b465ef79d4"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "e3f8ced3686fff73b4d821a4cf657444b9c1b3fad0dd5d56bdd39689f5139f8d"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ebfd8a54f321e2d4602ccff0876bd25b0139dc52410ec58b8fde7e601d0ed31cbec4e6205e6cf9d14e491c26acf2c131209cdfdb2cf6b2a356f9e16abaf2d175"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "4e1c14c5c4fd6a2dd8660a0359994e1157e311e0cdd6eb6911607cbd4e3dbe592af1596bb85ddb029d5b36c1e81eebe3"
+        },
+        {
+          "alg": "SHA3-384",
+          "content": "f91170f1b875caea494d8adfd6ed1fda52fc19d2ef14298bd5430bcf013618cc843bf1c177b8432792672d31c0e82ac5"
+        },
+        {
+          "alg": "SHA3-256",
+          "content": "3cc4c8d228d805c09c934a7d6de36c081be5a27f7df7a73608660822d44f35f3"
+        },
+        {
+          "alg": "SHA3-512",
+          "content": "a8812a4ba16bd774fa5097b205c07b4557bdae8ba4e2d2503b7ac96a230ff656fa796da42d8ad8e293815fd3b7af097a89453d6bd835946689f66b00ab5ed0d0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "url": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:maven/org.springdoc/springdoc-openapi-starter-common@3.3.0?type=jar",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://springdoc.org/springdoc-openapi-starter-common/"
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform.maven.direct",
+          "value": "false"
+        },
+        {
+          "name": "platform.maven.scopes",
+          "value": "compile"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springdoc/springdoc-openapi-starter-webmvc-api@3.3.0?type=jar",
+      "group": "org.springdoc",
+      "name": "springdoc-openapi-starter-webmvc-api",
+      "version": "3.3.0",
+      "description": "Spring openapi documentation",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "18d9af6b4f17efbba6f86b309756d6e5"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "ad21c21741a0527b35c93168f5172914d6226038"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "6a5d9a4ad78fa8d40223e358c292803cf0cee48274dadd7917eb2a2a5d8e25fe"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "802453382478f0b709ab5f674db3332be0d1649e06f16c2d097aa8f5e238323110897679f626f0f6023abf9997a3d3c2d123fb86686454ab8122a60379921162"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "0d945c78578e9c3b077623bbe6330b862dce23f17aa2d84d8d652ee8349d2491027e194bff01601224ccd1f4192613c1"
+        },
+        {
+          "alg": "SHA3-384",
+          "content": "30cc759db7c9ac93187f654e4f84d9249fc08a420e2cbfe4a6333f5cc8d44a0e9e46adba20c706c1270d47eb9aae1921"
+        },
+        {
+          "alg": "SHA3-256",
+          "content": "863e0f2eabf14177c161be5be6be3ee663accf88d19be63de9889d997058e006"
+        },
+        {
+          "alg": "SHA3-512",
+          "content": "62a005eeb67a05fa58acb73322fe957931ac9f4a3750f42d573280551e9d77ba8e5736b8812a3d81d73449a0f1830e77964c8e8cd518f0e88c942807e356d127"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "url": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:maven/org.springdoc/springdoc-openapi-starter-webmvc-api@3.3.0?type=jar",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://springdoc.org/springdoc-openapi-starter-webmvc-api/"
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform.maven.direct",
+          "value": "true"
+        },
+        {
+          "name": "platform.maven.scopes",
+          "value": "compile"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:maven/org.springframework/spring-aop@7.1.1?type=jar",
       "publisher": "Spring IO",
       "group": "org.springframework",
@@ -9845,6 +10137,83 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:maven/org.springframework/spring-webflux@7.1.1?type=jar",
+      "publisher": "Spring IO",
+      "group": "org.springframework",
+      "name": "spring-webflux",
+      "version": "7.1.1",
+      "description": "Spring WebFlux",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "9fb955e319b6747c9a8cad37396c0b46"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "c03e9c99131ff20357ed1fa1cdf79e62c6a02d0b"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "9a1a302c5f82dfb913cf0315496d4e784431f6f6274f9a6db2a2cef725f34e36"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "d9113892432d8d6bfe568b3b4ad71a0e7e72b0be87ed45ae265f989c98731d8ee6097018026442cfc47ab31a6d622794a841967eead41faf73d036433151618d"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "a5c4b9e502bb81a5c42498f9dd173b77c1be8e1bbe6898c872b434390c81d67a1043513c47efeffdf95020043e19b0ab"
+        },
+        {
+          "alg": "SHA3-384",
+          "content": "43de46494bbbe5468c04bbc77fdf6d8ac9e2c11dff1b3c94a57cd628b0be5cc43a8ad6034616c5de0ba34fd074a37b2d"
+        },
+        {
+          "alg": "SHA3-256",
+          "content": "9d51ac65f0022718b982b18136fbd37a7a5514b68c476ebe7d31a6875dcca677"
+        },
+        {
+          "alg": "SHA3-512",
+          "content": "83c0f9d4e074723c9a56a821245bd9d17c4952efe091fc38a65110c52db75d50911373b6e02ff05f997d0bf39b0e68dd9624e1ed74db79761498abbae20e60b5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "url": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:maven/org.springframework/spring-webflux@7.1.1?type=jar",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-framework"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/spring-projects/spring-framework/issues"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-framework"
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform.maven.direct",
+          "value": "false"
+        },
+        {
+          "name": "platform.maven.scopes",
+          "value": "compile"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:maven/org.springframework/spring-webmvc@7.1.1?type=jar",
       "publisher": "Spring IO",
       "group": "org.springframework",
@@ -10068,6 +10437,79 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.ai/spring-ai-ollama@2.1.1?type=jar",
+      "publisher": "Broadcom Inc.",
+      "group": "org.springframework.ai",
+      "name": "spring-ai-ollama",
+      "version": "2.1.1",
+      "description": "Ollama models support",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "bf5d65212993d2f13ea1a20b77a1f222"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "fc23342682154018a2d985156022d4b1ddb14dd2"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "1ff24db33f95cbceb5e739d45909f77bad6949594be6d16639e7dc5020c7d0c0"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "1c178af9690a335f15c5346c92481376750def898cd06d4d90a4ce5bd7cca0364b5ff760a0e2c3fa1880aa4d2e473c55c87132c7d4caa301bcdbd6781bfdf01c"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "06f73aa86a789e9759f858dcd97e22e4cbeed1c3493cfa1a491fb34ce1469ceea81a56a486cec20a3eed210f3f3828f3"
+        },
+        {
+          "alg": "SHA3-384",
+          "content": "359e277fc6535f2c68e80253995f0f3cf825477a997ab526ee9ab7f830365b34a66f8c7e7340d5867f9b0aa9d983c6c7"
+        },
+        {
+          "alg": "SHA3-256",
+          "content": "724643bd38434ffda55507a39c386b102d4e81fbe551cee822490d0e4a191c8c"
+        },
+        {
+          "alg": "SHA3-512",
+          "content": "e1a56bee821c36de5036121712f041bbc20d5397f8160f21bf58c6a8561b3ae4362aaa6d0e4f74bb7331a0b87d0e89dba3aadbeb3bf5bdae8da8647c38729cf3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "url": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.ai/spring-ai-ollama@2.1.1?type=jar",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-ai"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-ai/models/spring-ai-ollama"
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform.maven.direct",
+          "value": "true"
+        },
+        {
+          "name": "platform.maven.scopes",
+          "value": "compile"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:maven/org.springframework.ai/spring-ai-openai@2.1.1?type=jar",
       "publisher": "Broadcom Inc.",
       "group": "org.springframework.ai",
@@ -10132,6 +10574,152 @@
         {
           "name": "platform.maven.direct",
           "value": "true"
+        },
+        {
+          "name": "platform.maven.scopes",
+          "value": "compile"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.ai/spring-ai-retry@2.1.1?type=jar",
+      "publisher": "Broadcom Inc.",
+      "group": "org.springframework.ai",
+      "name": "spring-ai-retry",
+      "version": "2.1.1",
+      "description": "Spring AI utility project helping with remote call retry",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "3d848e580e68306e1bceac44272775f9"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "ad2cff172b406195ce9792f64b7fcec162d687cd"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "7092200640023fdd06f3dec34ac9bd4ea3f74bbc100492d4ac3440ec712f682e"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "402aa8d90c1ab520bcce993e1f034be3c112b384e99fe4782c2a674e782c38a604dfebc5f76d69c496083180e1c14a13ae7716ef97b96466ef843dd2d91a7812"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "2fc7a920fe8fde6bb4aeacb30595dc2b08b2d9ff4ed13c72ed4b0e14f0c982d36ec9ae7111361b6b181485ac432231c0"
+        },
+        {
+          "alg": "SHA3-384",
+          "content": "c65a513d2413d1a5f2c42ee9f251c57e038cf200849b59763ed4730c4982cf5a2ff0942dab7f0e68cb7dbfc5ffc77764"
+        },
+        {
+          "alg": "SHA3-256",
+          "content": "3a2e33280d25fe458cddeb195d8f06f03a58e32b2d3c656ab75c4262fce82239"
+        },
+        {
+          "alg": "SHA3-512",
+          "content": "85cb1293cbb51b1335050bd7960b329b16f3a8cc6e47fe470e54ffd8ac74f2531827765f746661e1a4bd4adc5d007f1b64c87f9f8ce2d1a804602ac6c3df6dd2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "url": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.ai/spring-ai-retry@2.1.1?type=jar",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-ai"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-ai/spring-ai-retry"
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform.maven.direct",
+          "value": "false"
+        },
+        {
+          "name": "platform.maven.scopes",
+          "value": "compile"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.ai/spring-ai-systemone@2.1.1?type=jar",
+      "publisher": "Broadcom Inc.",
+      "group": "org.springframework.ai",
+      "name": "spring-ai-systemone",
+      "version": "2.1.1",
+      "description": "System One decision model support and the client of the /v1/systemone protocol",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "MD5",
+          "content": "21c040068704dff0d2975ae688ce1bfa"
+        },
+        {
+          "alg": "SHA-1",
+          "content": "2ad7c89113d01376cd982c58e118ea49fe67dd4a"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "36cd913045204b033512119f42e2da0bd5f2a31673b83c181f74aa1b077f0c9e"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "b80e075590411e88905c98a9d83131e28b4544225f685b69a539fcbc84afc0ea764d7a421e35c00378377e7af1e89eae2ec593bd2fd1a4e19d3afd2e582eaded"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "f69198277e83cd5f3356c2a9e02a4932bbc1da0b6abfc055b741fe706946e16f3886434217f7e86bc1871f05aeeeff6d"
+        },
+        {
+          "alg": "SHA3-384",
+          "content": "ce3a6fc4baa5c6f4fec14b5761babe247af77fe1696a579cea425349dbc075cf193d4de9514b2c581b84223aacdf03f1"
+        },
+        {
+          "alg": "SHA3-256",
+          "content": "d2053cc68077f5d81aa0adb05958ac7b9c59d9f4e9215feecbd185be65c0843f"
+        },
+        {
+          "alg": "SHA3-512",
+          "content": "33a3c2b27cebf090a268a4922d9f9fc16c64e147f7c9f4c05044042dc60de9cd2ecc98954da80140a81c2375fa133456a74e5e15e0a71e807fa7864dfbfd690e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "url": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:maven/org.springframework.ai/spring-ai-systemone@2.1.1?type=jar",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/spring-projects/spring-ai"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/spring-projects/spring-ai"
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform.maven.direct",
+          "value": "false"
         },
         {
           "name": "platform.maven.scopes",
@@ -14747,7 +15335,6 @@
         "pkg:maven/com.github.victools/jsonschema-module-jackson@5.0.0?type=jar",
         "pkg:maven/com.github.victools/jsonschema-module-swagger-2@5.0.0?type=jar",
         "pkg:maven/com.google.errorprone/error_prone_annotations@2.33.0?type=jar",
-        "pkg:maven/io.swagger.core.v3/swagger-annotations@2.2.31?type=jar",
         "pkg:maven/org.jetbrains.kotlin/kotlin-reflect@2.4.21?type=jar",
         "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib-jdk8@2.4.21?type=jar"
       ]
@@ -14805,7 +15392,7 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.3.0?type=jar",
+      "ref": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.4.0-beta.1?type=jar",
       "dependsOn": [
         "pkg:maven/com.networknt/json-schema-validator@3.0.9?type=jar",
         "pkg:maven/com.tngtech.archunit/archunit@1.5.1?type=jar",
@@ -14814,6 +15401,8 @@
         "pkg:maven/org.apache.poi/poi-scratchpad@6.0.1?type=jar",
         "pkg:maven/org.flywaydb/flyway-database-postgresql@12.11.0?type=jar",
         "pkg:maven/org.postgresql/postgresql@42.7.15?type=jar",
+        "pkg:maven/org.springdoc/springdoc-openapi-starter-webmvc-api@3.3.0?type=jar",
+        "pkg:maven/org.springframework.ai/spring-ai-ollama@2.1.1?type=jar",
         "pkg:maven/org.springframework.ai/spring-ai-openai@2.1.1?type=jar",
         "pkg:maven/org.springframework.boot/spring-boot-micrometer-tracing-opentelemetry@4.2.1?type=jar",
         "pkg:maven/org.springframework.boot/spring-boot-starter-actuator@4.2.1?type=jar",
@@ -14981,8 +15570,27 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:maven/io.swagger.core.v3/swagger-annotations@2.2.31?type=jar",
+      "ref": "pkg:maven/io.swagger.core.v3/swagger-annotations@3.0.0?type=jar",
       "dependsOn": []
+    },
+    {
+      "ref": "pkg:maven/io.swagger.core.v3/swagger-core@3.0.0?type=jar",
+      "dependsOn": [
+        "pkg:maven/com.fasterxml.jackson.core/jackson-annotations@2.21?type=jar",
+        "pkg:maven/io.swagger.core.v3/swagger-annotations@3.0.0?type=jar",
+        "pkg:maven/io.swagger.core.v3/swagger-models@3.0.0?type=jar",
+        "pkg:maven/jakarta.validation/jakarta.validation-api@3.1.1?type=jar",
+        "pkg:maven/jakarta.xml.bind/jakarta.xml.bind-api@4.0.5?type=jar",
+        "pkg:maven/org.slf4j/slf4j-api@2.0.20?type=jar",
+        "pkg:maven/tools.jackson.core/jackson-databind@3.1.9?type=jar",
+        "pkg:maven/tools.jackson.dataformat/jackson-dataformat-yaml@3.1.9?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/io.swagger.core.v3/swagger-models@3.0.0?type=jar",
+      "dependsOn": [
+        "pkg:maven/com.fasterxml.jackson.core/jackson-annotations@2.21?type=jar"
+      ]
     },
     {
       "ref": "pkg:maven/jakarta.activation/jakarta.activation-api@2.1.4?type=jar",
@@ -15330,6 +15938,26 @@
       "dependsOn": []
     },
     {
+      "ref": "pkg:maven/org.springdoc/springdoc-openapi-starter-common@3.3.0?type=jar",
+      "dependsOn": [
+        "pkg:maven/io.swagger.core.v3/swagger-core@3.0.0?type=jar",
+        "pkg:maven/org.apache.commons/commons-lang3@3.21.0?type=jar",
+        "pkg:maven/org.springframework.boot/spring-boot-autoconfigure@4.2.1?type=jar",
+        "pkg:maven/org.springframework.boot/spring-boot-jackson@4.2.1?type=jar",
+        "pkg:maven/org.springframework.boot/spring-boot-starter@4.2.1?type=jar",
+        "pkg:maven/org.springframework.boot/spring-boot-validation@4.2.1?type=jar",
+        "pkg:maven/tools.jackson.dataformat/jackson-dataformat-yaml@3.1.9?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/org.springdoc/springdoc-openapi-starter-webmvc-api@3.3.0?type=jar",
+      "dependsOn": [
+        "pkg:maven/org.springdoc/springdoc-openapi-starter-common@3.3.0?type=jar",
+        "pkg:maven/org.springframework.boot/spring-boot-web-server@4.2.1?type=jar",
+        "pkg:maven/org.springframework.boot/spring-boot-webmvc@4.2.1?type=jar"
+      ]
+    },
+    {
       "ref": "pkg:maven/org.springframework.ai/spring-ai-commons@2.1.1?type=jar",
       "dependsOn": [
         "pkg:maven/com.knuddels/jtokkit@1.1.0?type=jar",
@@ -15356,6 +15984,16 @@
       ]
     },
     {
+      "ref": "pkg:maven/org.springframework.ai/spring-ai-ollama@2.1.1?type=jar",
+      "dependsOn": [
+        "pkg:maven/org.springframework.ai/spring-ai-model@2.1.1?type=jar",
+        "pkg:maven/org.springframework.ai/spring-ai-retry@2.1.1?type=jar",
+        "pkg:maven/org.springframework.ai/spring-ai-systemone@2.1.1?type=jar",
+        "pkg:maven/org.springframework/spring-webflux@7.1.1?type=jar",
+        "pkg:maven/tools.jackson.core/jackson-databind@3.1.9?type=jar"
+      ]
+    },
+    {
       "ref": "pkg:maven/org.springframework.ai/spring-ai-openai@2.1.1?type=jar",
       "dependsOn": [
         "pkg:maven/com.openai/openai-java-core@4.101.0?type=jar",
@@ -15364,6 +16002,20 @@
         "pkg:maven/io.micrometer/micrometer-core@1.18.1?type=jar",
         "pkg:maven/org.springframework.ai/spring-ai-model@2.1.1?type=jar",
         "pkg:maven/org.springframework/spring-context-support@7.1.1?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/org.springframework.ai/spring-ai-retry@2.1.1?type=jar",
+      "dependsOn": [
+        "pkg:maven/org.springframework/spring-web@7.1.1?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/org.springframework.ai/spring-ai-systemone@2.1.1?type=jar",
+      "dependsOn": [
+        "pkg:maven/org.springframework.ai/spring-ai-model@2.1.1?type=jar",
+        "pkg:maven/org.springframework/spring-web@7.1.1?type=jar",
+        "pkg:maven/tools.jackson.core/jackson-databind@3.1.9?type=jar"
       ]
     },
     {
@@ -15679,7 +16331,10 @@
     },
     {
       "ref": "pkg:maven/org.springframework.boot/spring-boot-web-server@4.2.1?type=jar",
-      "dependsOn": []
+      "dependsOn": [
+        "pkg:maven/org.springframework.boot/spring-boot@4.2.1?type=jar",
+        "pkg:maven/org.springframework/spring-web@7.1.1?type=jar"
+      ]
     },
     {
       "ref": "pkg:maven/org.springframework.boot/spring-boot-webmvc@4.2.1?type=jar",
@@ -15839,6 +16494,15 @@
         "pkg:maven/io.micrometer/micrometer-observation@1.18.1?type=jar",
         "pkg:maven/org.springframework/spring-beans@7.1.1?type=jar",
         "pkg:maven/org.springframework/spring-core@7.1.1?type=jar"
+      ]
+    },
+    {
+      "ref": "pkg:maven/org.springframework/spring-webflux@7.1.1?type=jar",
+      "dependsOn": [
+        "pkg:maven/io.projectreactor/reactor-core@3.9.1?type=jar",
+        "pkg:maven/org.springframework/spring-beans@7.1.1?type=jar",
+        "pkg:maven/org.springframework/spring-core@7.1.1?type=jar",
+        "pkg:maven/org.springframework/spring-web@7.1.1?type=jar"
       ]
     },
     {

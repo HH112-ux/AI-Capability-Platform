@@ -1,54 +1,37 @@
 package io.github.hh112ux.platform.inference;
 
+import io.github.hh112ux.platform.kernel.CapabilityExecutor.Dispatch;
+
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.time.Duration;
+import java.time.Instant;
 
 import io.github.hh112ux.platform.catalog.ApplicationCapability;
-import io.github.hh112ux.platform.catalog.CapabilityKind;
 import io.github.hh112ux.platform.catalog.CapabilityRelease;
 import io.github.hh112ux.platform.common.ApiException;
+import io.github.hh112ux.platform.kernel.StructuredDelta;
 import io.github.hh112ux.platform.runtime.BillingProperties;
-import org.springframework.ai.chat.messages.AssistantMessage;
-import org.springframework.ai.chat.messages.SystemMessage;
-import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.metadata.Usage;
-import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.ai.openai.OpenAiChatModel;
-import org.springframework.ai.openai.OpenAiChatOptions;
-import org.springframework.ai.chat.prompt.ChatOptions;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
+import java.util.function.Consumer;
 import org.springframework.stereotype.Service;
 
 @Service
-public class ModelGateway {
-
+public class ModelGateway implements PlatformModel {
     private final ModelProperties properties;
     private final BillingProperties billing;
-    private final ObjectProvider<ChatModel> chatModelProvider;
     private final ChatCompletionClient client;
     private final ModelCallExecutor executor;
+    private final ModelRoutes routes;
+    private final java.util.concurrent.ConcurrentMap<String, Instant> unhealthyUntil = new java.util.concurrent.ConcurrentHashMap<>();
 
-    @Autowired
-    public ModelGateway(ChatCompletionClient client, ModelProperties properties, BillingProperties billing,
-                        ObjectProvider<ChatModel> chatModelProvider,
-                        ModelCallExecutor executor) {
+    ModelGateway(ChatCompletionClient client, ModelProperties properties, BillingProperties billing,
+                 ModelRoutes routes, ModelCallExecutor executor) {
         this.client = client;
         this.properties = properties;
         this.billing = billing;
-        this.chatModelProvider = chatModelProvider;
+        this.routes = routes;
         this.executor = executor;
-    }
-
-    public ModelGateway(ChatCompletionClient client, ModelProperties properties, BillingProperties billing,
-                        ObjectProvider<ChatModel> chatModelProvider,
-                        java.util.concurrent.Semaphore semaphore) {
-        this(client, properties, billing, chatModelProvider,
-                new ModelCallExecutor(properties, semaphore, new io.micrometer.core.instrument.simple.SimpleMeterRegistry()));
     }
 
     /** Invoked after acquiring a slot for every dispatch, including retries and fallback. */
@@ -58,123 +41,162 @@ public class ModelGateway {
     }
 
     /** A later dispatch was denied. Keep the safe error codes from the calls already sent. */
-    public static final class RetryBlocked extends ApiException {
-        private final List<String> failureCodes;
-
+    public static final class RetryBlocked extends io.github.hh112ux.platform.kernel.DispatchDenied {
         RetryBlocked(ApiException denial, List<String> failureCodes) {
-            super(denial.status(), denial.code(), denial.getMessage());
-            this.failureCodes = List.copyOf(failureCodes);
-        }
-
-        public List<String> failureCodes() {
-            return failureCodes;
+            super(denial, failureCodes);
         }
     }
 
     public Completion complete(CapabilityRelease release, ApplicationCapability binding,
                                String systemPrompt, String userPrompt, String schema,
                                Duration remaining, DispatchGuard beforeProviderCall) {
-        String requestedModel = release.kind() == CapabilityKind.STRUCTURED_EXTRACTION
-                ? binding.extractionModel() : binding.textModel();
-        properties.requireAllowed(requestedModel);
-        if (properties.stub()) {
-            beforeProviderCall.check(true);
-            String sourceText = release.kind() == CapabilityKind.STRUCTURED_EXTRACTION ? userPrompt : "";
-            return new Completion(requestedModel, deterministic(release.kind(), userPrompt, sourceText, schema),
+        return invoke(new Request("", binding.applicationId(), schema == null ? binding.textModel() : binding.extractionModel(),
+                schema == null ? Task.GENERATE : Task.EXTRACT, systemPrompt, userPrompt, schema,
+                binding.maximumOutputTokens(), binding.budgetLimit(), java.time.Instant.now().plus(remaining)),
+                dispatch -> beforeProviderCall.check(dispatch.first()), null, null);
+    }
+
+    @Override
+    public Completion invoke(Request request, Consumer<Dispatch> guard, Runnable checkpoint, Consumer<String> delta) {
+        return invokeInternal(request, guard, checkpoint, request.task() == Task.GENERATE ? delta : null, null);
+    }
+
+    @Override
+    public Completion invokeStructured(Request request, Consumer<Dispatch> guard, Runnable checkpoint,
+                                       Consumer<StructuredDelta> delta) {
+        if (request.schema() == null) throw new IllegalArgumentException("A candidate stream requires a schema.");
+        return invokeInternal(request, guard, checkpoint, null, delta);
+    }
+
+    private Completion invokeInternal(Request request, Consumer<Dispatch> guard, Runnable checkpoint,
+                                      Consumer<String> textDelta, Consumer<StructuredDelta> structuredDelta) {
+        var route = routes.resolve(request, executor);
+        String requestedModel = route.primary();
+        String userPrompt = request.input();
+        boolean named = requestedModel.startsWith("@");
+        if (!request.deadline().isAfter(Instant.now())) {
+            throw ApiException.unavailable("RUN_TIMEOUT", "The model deadline has expired.");
+        }
+        checkBudget(request, route);
+        if (!named && properties.stub()) {
+            guard.accept(new Dispatch(requestedModel, 1, properties.mode(), requestedModel));
+            String response = deterministic(userPrompt, request.schema());
+            if (structuredDelta != null) new StructuredJsonDeltaParser(structuredDelta).accept(response);
+            return new Completion(requestedModel, response,
                     Math.max(1, Math.ceilDiv(userPrompt.length(), 4)),
                     Math.max(1, Math.ceilDiv(userPrompt.length(), 8)), 0, true, false, requestedModel);
         }
-        ChatModel chatModel = chatModelProvider.getIfAvailable();
-        boolean direct = properties.mode().equals("deepseek") || properties.mode().equals("ollama");
-        if (!direct && chatModel == null) {
-            throw ApiException.unavailable("MODEL_UNAVAILABLE", "The configured model provider is unavailable.");
-        }
+        var remaining = Duration.between(java.time.Instant.now(), request.deadline());
+        boolean stream = textDelta != null || structuredDelta != null;
         try {
-            if (direct) {
-                ModelCallExecutor.Execution<ChatCompletionClient.Reply> execution = executor.execute(
-                        requestedModel, remaining, beforeProviderCall,
-                        (model, timeout) -> client.call(model, systemPrompt, userPrompt, schema,
-                                binding.maximumOutputTokens(), timeout));
-                ChatCompletionClient.Reply reply = execution.value();
-                boolean missing = reply.input() < 0 || reply.output() < 0;
-                long input = reply.input() < 0
-                        ? Math.max(1, Math.ceilDiv(userPrompt.length() + systemPrompt.length(), 4)) : reply.input();
-                long output = reply.output() < 0
-                        ? Math.max(1, Math.ceilDiv(reply.text().length(), 4)) : reply.output();
-                return completion(execution, reply.text(), input, output, missing, reply.id());
+            // Short passive cooldown after exhausting all retries on a single deployment.
+            var health = unhealthyUntil.get(requestedModel);
+            if (health != null && health.isAfter(Instant.now()) && route.fallback() == null) {
+                throw ApiException.unavailable("MODEL_UNAVAILABLE", "The deployment is cooling down.");
             }
-            ModelCallExecutor.Execution<AiReply> execution = executor.execute(
-                    requestedModel, remaining, beforeProviderCall,
-                    (model, timeout) -> openAiReply(chatModel, model, systemPrompt, userPrompt, schema,
-                            binding.maximumOutputTokens(), timeout));
-            AiReply reply = execution.value();
-            return completion(execution, reply.text(), reply.input(), reply.output(), reply.estimated(),
-                    reply.providerRequestId());
+            var execution = route.calls().execute(requestedModel, remaining, attempt -> {
+                String id = attempt.resource();
+                guard.accept(new Dispatch(id, attempt.number(), named ? routes.provider(id) : properties.mode(),
+                        named ? routes.model(id) : id));
+            }, checkpoint, (target, timeout) -> {
+                var adapter = named ? routes.client(target) : client;
+                String model = named ? routes.model(target) : target;
+                if (!stream) return completeWithin(adapter, model, request, timeout, checkpoint);
+                // The first delta is persisted synchronously. From then on even a retryable
+                // transport error is terminal. No second provider can append to this answer.
+                var visible = new java.util.concurrent.atomic.AtomicBoolean();
+                try {
+                    if (structuredDelta != null) {
+                        var parser = new StructuredJsonDeltaParser(part -> {
+                            visible.set(true);
+                            structuredDelta.accept(part);
+                        });
+                        return adapter.stream(model, request.system(), userPrompt, request.schema(),
+                                request.maximumTokens(), timeout, checkpoint, parser);
+                    }
+                    return adapter.stream(model, request.system(), userPrompt,
+                            request.maximumTokens(), timeout, checkpoint, part -> {
+                                visible.set(true);
+                                textDelta.accept(part);
+                            });
+                } catch (ModelCallFailure failure) {
+                    if (visible.get()) throw ModelCallFailure.invalidResponse("STREAM_INTERRUPTED");
+                    throw failure;
+                }
+            });
+            unhealthyUntil.remove(execution.model());
+            var reply = execution.value();
+            boolean missing = reply.input() < 0 || reply.output() < 0;
+            if (stream && missing) throw ApiException.unavailable("USAGE_UNKNOWN", "Stream ended without usage.");
+            long input = reply.input() < 0 ? Math.max(1, Math.ceilDiv(userPrompt.length() + request.system().length(), 4)) : reply.input();
+            long output = reply.output() < 0 ? Math.max(1, Math.ceilDiv(reply.text().length(), 4)) : reply.output();
+            return completion(route.calls(), execution, reply.text(), input, output, missing, reply.id());
         } catch (ModelCallFailure failure) {
+            if (named && failure.retryable() && route.fallback() == null) {
+                unhealthyUntil.put(requestedModel, Instant.now().plusSeconds(2));
+            }
             throw ApiException.unavailable(failure.code(), "The model provider did not complete the request.");
         }
     }
 
-    private Completion completion(ModelCallExecutor.Execution<?> execution, String text,
+    private ChatCompletionClient.Reply completeWithin(ChatCompletionClient adapter, String model, Request request,
+                                                        Duration timeout, Runnable checkpoint) {
+        long deadline = System.nanoTime() + timeout.toNanos();
+        var future = new java.util.concurrent.FutureTask<>(() -> adapter.call(model, request.system(), request.input(),
+                request.schema(), request.maximumTokens(), timeout));
+        Thread.startVirtualThread(future);
+        try {
+            while (true) {
+                long remaining = deadline - System.nanoTime();
+                if (remaining <= 0) throw ModelCallFailure.timeout("MODEL_TIMEOUT");
+                try {
+                    return future.get(Math.min(remaining, 150_000_000L), java.util.concurrent.TimeUnit.NANOSECONDS);
+                } catch (java.util.concurrent.TimeoutException waiting) {
+                    if (checkpoint != null) checkpoint.run();
+                }
+            }
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+            throw ModelCallFailure.interrupted();
+        } catch (java.util.concurrent.ExecutionException failure) {
+            throw ModelCallFailure.from(failure);
+        } finally {
+            future.cancel(true);
+        }
+    }
+
+    private void checkBudget(Request request, ModelRoutes.Route route) {
+        long bound = (long) request.input().getBytes(java.nio.charset.StandardCharsets.UTF_8).length
+                + request.system().getBytes(java.nio.charset.StandardCharsets.UTF_8).length
+                + (request.schema() == null ? 0 : request.schema().getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
+        try {
+            long primary = billing.cost(route.primary(), bound, request.maximumTokens());
+            long fallback = route.fallback() == null || route.primary().equals(route.fallback()) ? 0
+                    : billing.cost(route.fallback(), bound, request.maximumTokens());
+            long required = Math.addExact(Math.multiplyExact(primary, properties.retryAttempts() + 1L), fallback);
+            if (request.budget() > 0 && required <= request.budget()) return;
+        } catch (ArithmeticException overflow) {
+            // An unrepresentable cost cannot fit any binding.
+        }
+        throw ApiException.conflict("BUDGET_EXCEEDED", "The model plan exceeds the remaining reservation.");
+    }
+
+    private Completion completion(ModelCallExecutor calls, ModelCallExecutor.Execution<?> execution, String text,
                                   long inputTokens, long outputTokens, boolean usageEstimated,
                                   String providerRequestId) {
         boolean attemptedModelsPriced = execution.attemptedModels().stream().allMatch(billing::ratesConfigured);
         boolean estimated = usageEstimated || execution.failedProviderAttempts() > 0 || !attemptedModelsPriced;
         long cost = billing.ratesConfigured(execution.model())
                 ? billing.cost(execution.model(), inputTokens, outputTokens) : 0;
-        executor.recordUsage(execution, inputTokens, outputTokens, cost, estimated, attemptedModelsPriced);
+        calls.recordUsage(execution, inputTokens, outputTokens, cost, estimated, attemptedModelsPriced);
         return new Completion(execution.model(), text, inputTokens, outputTokens, cost, estimated,
                 attemptedModelsPriced, providerRequestId == null ? "" : providerRequestId,
                 execution.requestedModel(), execution.providerAttempts(), execution.failedProviderAttempts(),
                 execution.fallbackUsed(), execution.degraded(), execution.failureCodes());
     }
 
-    private AiReply openAiReply(ChatModel chatModel, String model, String systemPrompt, String userPrompt,
-                                String schema, int maximumOutputTokens, Duration timeout) {
-        try {
-            ChatOptions requestOptions = openAiOptions(model, maximumOutputTokens, schema, timeout);
-            ChatResponse response = chatModel.call(new Prompt(List.of(new SystemMessage(systemPrompt),
-                    new UserMessage(userPrompt)), requestOptions));
-            if (response == null || response.getResult() == null
-                    || response.getResult().getOutput() == null
-                    || response.getResult().getOutput().getText() == null) {
-                throw ModelCallFailure.invalidResponse("MODEL_EMPTY_RESPONSE");
-            }
-            String text = response.getResult().getOutput().getText();
-            if (text.length() > properties.maximumResponseCharacters()) {
-                throw ModelCallFailure.invalidResponse("MODEL_RESPONSE_TOO_LARGE");
-            }
-            Usage usage = response.getMetadata() == null ? null : response.getMetadata().getUsage();
-            boolean known = usage != null && usage.getPromptTokens() != null && usage.getCompletionTokens() != null
-                    && (usage.getPromptTokens() > 0 || usage.getCompletionTokens() > 0);
-            long inputTokens = known ? usage.getPromptTokens()
-                    : Math.max(1, Math.ceilDiv(userPrompt.length() + systemPrompt.length(), 4));
-            long outputTokens = known ? usage.getCompletionTokens()
-                    : Math.max(1, Math.ceilDiv(text.length(), 4));
-            String providerRequestId = response.getMetadata() == null || response.getMetadata().getId() == null
-                    ? "" : response.getMetadata().getId();
-            return new AiReply(text, inputTokens, outputTokens, !known, providerRequestId);
-        } catch (ModelCallFailure failure) {
-            throw failure;
-        } catch (RuntimeException failure) {
-            throw ModelCallFailure.from(failure);
-        }
-    }
-
-    private ChatOptions openAiOptions(String model, int maximumTokens, String schema, Duration timeout) {
+    private String deterministic(String prompt, String schema) {
         if (schema == null) {
-            return OpenAiChatOptions.builder().model(model).maxTokens(maximumTokens)
-                    .maxRetries(0).timeout(timeout).build();
-        }
-        return OpenAiChatOptions.builder().model(model).maxTokens(maximumTokens)
-                .responseFormat(OpenAiChatModel.ResponseFormat.builder()
-                        .type(OpenAiChatModel.ResponseFormat.Type.JSON_SCHEMA)
-                        .jsonSchema(schema).strict(true).build())
-                .maxRetries(0).timeout(timeout).build();
-    }
-
-    private String deterministic(CapabilityKind kind, String prompt, String source, String schema) {
-        if (kind == CapabilityKind.TEXT_GENERATION) {
             String cleaned = prompt == null ? "" : prompt.strip();
             return tools.jackson.databind.json.JsonMapper.builder().build().createObjectNode()
                     .put("text", "离线模型桩已收到请求：" + cleaned).toString();
@@ -182,6 +204,12 @@ public class ModelGateway {
         try {
             tools.jackson.databind.json.JsonMapper mapper = tools.jackson.databind.json.JsonMapper.builder().build();
             tools.jackson.databind.JsonNode root = mapper.readTree(prompt);
+            if (CourseProfileExecutor.usesOutputSchema(schema)) {
+                return deterministicCourseProfile(mapper, root);
+            }
+            if (root.has("scene") && root.has("fields")) {
+                return deterministicTextCandidates(mapper, root);
+            }
             String text = root.path("text").asString("");
             tools.jackson.databind.node.ObjectNode fields = mapper.createObjectNode();
             for (tools.jackson.databind.JsonNode field : root.path("fields")) {
@@ -242,6 +270,146 @@ public class ModelGateway {
         }
     }
 
+    private String deterministicCourseProfile(tools.jackson.databind.json.JsonMapper mapper,
+                                              tools.jackson.databind.JsonNode root) {
+        String title = clampCodePoints(root.path("title").asString(""), 1, 60, "本课程");
+        String category = clampCodePoints(root.path("categoryName").asString(""), 1, 30, "职业技能");
+        String summary = clampCodePoints(
+                "本课程《" + title + "》围绕" + category + "主题，结合课程章节与课时内容，系统讲解核心概念、方法与典型应用，"
+                        + "帮助学员建立清晰的知识框架，并通过循序渐进的学习路径完成实践练习，提升解决实际问题的能力。",
+                80, 300, "课程内容结构完整，适合按章节逐步学习与巩固，帮助学员持续积累实践经验。");
+        String audience = "希望系统学习" + category + "相关知识与实践技能的初学者及进阶学习者";
+        var output = mapper.createObjectNode();
+        output.put("summary", summary);
+        output.put("audience", audience);
+        var objectives = output.putArray("objectives");
+        objectives.add("理解课程核心概念与整体知识框架");
+        objectives.add("掌握课程关键方法与实际操作步骤");
+        objectives.add("能够结合课程内容完成练习与应用");
+        var outline = output.putArray("outline");
+        var items = new java.util.LinkedHashSet<String>();
+        if (root.path("lessons").isArray()) {
+            for (tools.jackson.databind.JsonNode lesson : root.path("lessons")) {
+                if (lesson.isObject()) {
+                    String adapted = adaptOutlineTitle(lesson.path("title").asString(""));
+                    if (adapted != null) {
+                        items.add(adapted);
+                    }
+                }
+                if (items.size() >= 6) {
+                    break;
+                }
+            }
+        }
+        if (items.size() < 3 && root.path("chapters").isArray()) {
+            for (tools.jackson.databind.JsonNode chapter : root.path("chapters")) {
+                if (chapter.isObject()) {
+                    String adapted = adaptOutlineTitle(chapter.path("title").asString(""));
+                    if (adapted != null) {
+                        items.add(adapted);
+                    }
+                }
+                if (items.size() >= 6) {
+                    break;
+                }
+            }
+        }
+        for (String fallback : List.of("课程导入与学习目标", "核心知识讲解与案例", "综合练习与学习总结")) {
+            if (items.size() >= 3) {
+                break;
+            }
+            items.add(fallback);
+        }
+        items.forEach(outline::add);
+        int level = root.path("level").isIntegralNumber() ? root.path("level").asInt() : 1;
+        output.put("difficulty", Math.clamp(level, 1, 3));
+        return output.toString();
+    }
+
+    private static String adaptOutlineTitle(String raw) {
+        String title = raw == null ? "" : raw.strip();
+        int length = title.codePointCount(0, title.length());
+        if (length < 4) {
+            return null;
+        }
+        if (length > 60) {
+            return title.substring(0, title.offsetByCodePoints(0, 60));
+        }
+        return title;
+    }
+
+    private static String clampCodePoints(String value, int min, int max, String fallback) {
+        String candidate = value == null ? "" : value;
+        if (candidate.codePointCount(0, candidate.length()) < min && fallback != null) {
+            candidate = fallback;
+        }
+        int length = candidate.codePointCount(0, candidate.length());
+        if (length > max) {
+            candidate = candidate.substring(0, candidate.offsetByCodePoints(0, max));
+        }
+        return candidate;
+    }
+
+    private String deterministicTextCandidates(tools.jackson.databind.json.JsonMapper mapper,
+                                               tools.jackson.databind.JsonNode root) {
+        TextCandidatesRules.Scene scene = TextCandidatesRules.scene(root);
+        if (scene == null) {
+            throw ApiException.unavailable("STUB_MODEL_ERROR",
+                    "The deterministic model adapter could not read the text candidates contract.");
+        }
+        int target = Math.clamp(TextCandidatesRules.effectiveLength(root),
+                scene.minimumCharacters(), scene.maximumCharacters());
+        var forbidden = TextCandidatesRules.effectiveForbiddenTerms(root);
+        var required = TextCandidatesRules.effectiveRequiredTerms(root);
+        var snippets = new java.util.ArrayList<String>();
+        tools.jackson.databind.JsonNode fields = root.path("fields");
+        for (String name : fields.propertyNames()) {
+            tools.jackson.databind.JsonNode value = fields.get(name);
+            if (value.isString()) addCandidateSnippet(snippets, value.asString(), forbidden);
+            else if (value.isArray()) {
+                for (tools.jackson.databind.JsonNode item : value) {
+                    if (item.isString()) addCandidateSnippet(snippets, item.asString(), forbidden);
+                }
+            }
+        }
+        String requiredPart = String.join("，", required);
+        var openings = List.of("推荐版一：", "关注版二：", "了解版三：");
+        var candidates = mapper.createArrayNode();
+        for (int index = 0; index < 3; index++) {
+            StringBuilder builder = new StringBuilder(openings.get(index));
+            if (!requiredPart.isBlank()) {
+                builder.append(requiredPart).append("。");
+            }
+            for (String snippet : snippets) {
+                String addition = snippet + "。";
+                if (TextCandidatesRules.codePoints(builder.toString()) +
+                        TextCandidatesRules.codePoints(addition) <= target) {
+                    builder.append(addition);
+                }
+            }
+            String text = TextCandidatesRules.prefixByCodePoints(builder.toString(), target);
+            String filler = "课程内容实用，欢迎了解。";
+            while (TextCandidatesRules.codePoints(text) < target) {
+                int remaining = target - TextCandidatesRules.codePoints(text);
+                text += TextCandidatesRules.prefixByCodePoints(filler, remaining);
+            }
+            candidates.addObject().put("text", text).put("length", TextCandidatesRules.codePoints(text));
+        }
+        var output = mapper.createObjectNode();
+        output.set("candidates", candidates);
+        return output.toString();
+    }
+
+    private void addCandidateSnippet(java.util.List<String> snippets, String value,
+                                     java.util.List<String> forbiddenTerms) {
+        String snippet = value == null ? "" : value.strip();
+        if (snippet.isEmpty() || snippets.contains(snippet) || snippets.size() >= 6) return;
+        for (String term : forbiddenTerms) {
+            if (TextCandidatesRules.containsTerm(snippet, term)) return;
+        }
+        snippets.add(snippet);
+    }
+
     private String textAfterLabel(String source, String fieldName, String description) {
         var labels = new java.util.LinkedHashSet<String>();
         addLabel(labels, fieldName);
@@ -287,14 +455,11 @@ public class ModelGateway {
         }
     }
 
-    private record AiReply(String text, long input, long output, boolean estimated, String providerRequestId) {
-    }
-
     public record Completion(String model, String text, long inputTokens, long outputTokens,
                              long costMicrounits, boolean usageEstimated, boolean pricingConfigured,
                              String providerRequestId, String requestedModel, int providerAttempts,
                              int failedProviderAttempts, boolean fallbackUsed, boolean degraded,
-                             List<String> failureCodes) {
+                             List<String> failureCodes) implements PlatformModel.Result {
         public Completion(String model, String text, long inputTokens, long outputTokens,
                           long costMicrounits, boolean usageEstimated, boolean pricingConfigured,
                           String providerRequestId) {

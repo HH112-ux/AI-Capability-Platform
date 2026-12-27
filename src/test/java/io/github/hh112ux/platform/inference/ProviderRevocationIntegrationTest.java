@@ -12,6 +12,7 @@ import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.access.SubjectAccessService;
 import io.github.hh112ux.platform.access.TenantScope;
 import io.github.hh112ux.platform.common.ApiException;
+import io.github.hh112ux.platform.TestPostgresContainers;
 import io.github.hh112ux.platform.evaluation.EvaluationCaseRequest;
 import io.github.hh112ux.platform.evaluation.EvaluationDatasetRequest;
 import io.github.hh112ux.platform.evaluation.EvaluationRepository;
@@ -69,7 +70,7 @@ class ProviderRevocationIntegrationTest {
     private final List<String> dispatched = new ArrayList<>();
 
     @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.6")
+    static final PostgreSQLContainer POSTGRES = TestPostgresContainers.create("postgres:18.6")
             .withDatabaseName("ai_platform").withUsername("ai_platform_owner")
             .withInitScript("db/test-roles.sql");
 
@@ -134,6 +135,9 @@ class ProviderRevocationIntegrationTest {
             if (MODEL.equals(model)) throw ModelCallFailure.http(503, null);
             return new ChatCompletionClient.Reply("ok", 7, 2, "receipt");
         });
+        when(transport.stream(anyString(), anyString(), anyString(), anyInt(), any(Duration.class), any(), any()))
+                .thenAnswer(call -> transport.call(call.getArgument(0), call.getArgument(1), call.getArgument(2),
+                        null, call.getArgument(3), call.getArgument(4)));
         backoff.action = () -> assertEquals(1, slots.availablePermits());
     }
 
@@ -168,6 +172,10 @@ class ProviderRevocationIntegrationTest {
         assertTrue(usage.path("estimated").asBoolean());
         assertEquals(MODEL, usage.path("model").asString());
         assertEquals(stopAfter, usage.path("providerAttempts").asInt());
+        assertEquals("UNKNOWN", usage.path("usageStatus").asString());
+        assertEquals("UNKNOWN", usage.path("costStatus").asString());
+        assertEquals(stopAfter, usage.path("calls").size());
+        assertEquals("SUBJECT_ACCESS_REVOKED", usage.path("stoppedBy").asString());
         assertEquals(stopAfter, usage.path("failedProviderAttempts").asInt());
         assertEquals(stopAfter, usage.path("failureCodes").size());
         assertEquals("MODEL_HTTP_503", usage.path("failureCodes").get(0).asString());
@@ -232,6 +240,13 @@ class ProviderRevocationIntegrationTest {
         var usage = mapper.valueToTree(result.usage());
         assertEquals("backup", usage.path("model").asString());
         assertEquals(3, usage.path("providerAttempts").asInt());
+        assertEquals(3, usage.path("calls").size());
+        for (int i = 0; i < dispatched.size(); i++) {
+            var call = usage.path("calls").path(i);
+            assertEquals(dispatched.get(i), call.path("modelVersion").asString());
+            assertEquals(i + 1, call.path("number").asInt());
+            assertEquals("ollama", call.path("provider").asString());
+        }
         assertEquals(List.of("SUCCEEDED"), attempts(run));
         assertEquals(List.of("RESERVATION", "SETTLEMENT"), ledger(run));
     }
@@ -253,6 +268,9 @@ class ProviderRevocationIntegrationTest {
         assertEquals(List.of(MODEL), dispatched);
         assertEquals("SUBJECT_ACCESS_STALE", evaluationRepository.requireRun(ADMIN, work.evaluationRunId()).errorCode());
         assertTrue(evaluationRepository.results(ADMIN, work.evaluationRunId()).isEmpty());
+        var pending = evaluationRepository.requireRun(ADMIN, work.evaluationRunId()).pendingUsage().path("usage");
+        assertEquals("UNKNOWN", pending.path("costStatus").asString());
+        assertEquals(MODEL, pending.path("calls").path(0).path("modelVersion").asString());
     }
 
     @Test
@@ -305,5 +323,43 @@ class ProviderRevocationIntegrationTest {
                      where tenant_id = :tenant and application_id = :app
                     """).param("tenant", ADMIN.tenantId()).param("app", ADMIN.applicationId()).query(Long.class).single();
         });
+    }
+
+    @Test
+    void firstDeltaFencesRetriesAndExpiryRetainsTheCursorForReconciliation() {
+        var run = claim();
+        var fragments = new java.util.ArrayList<String>();
+        org.mockito.Mockito.doAnswer(invocation -> {
+            java.util.function.Consumer<String> sink = invocation.getArgument(6);
+            sink.accept("first");
+            fragments.add("first");
+            transactions.executeWithoutResult(tx -> {
+                scope.activate(ADMIN);
+                jdbc.sql("update ai_runs set deadline_at=clock_timestamp()-interval '1 second' where run_id=:id")
+                        .param("id", run.runId()).update();
+            });
+            sink.accept("too late".repeat(50));
+            fail("expired delta must fail closed");
+            return null;
+        }).when(transport).stream(anyString(), anyString(), anyString(), anyInt(), any(), any(), any());
+        assertTrue(runs.execute(run, WORKER));
+        var result = runs.get(ADMIN, run.runId());
+        assertEquals("TIMED_OUT", result.status().name());
+        assertEquals("INTERRUPTED", result.outcome());
+        assertEquals("STREAM_INTERRUPTED", result.errorCode());
+        var events = runs.events(ADMIN, run.runId(), 0);
+        var deltas = events.stream().filter(e -> e.type().equals("delta")).toList();
+        assertEquals(fragments, deltas.stream().map(e -> e.data().path("text").asString()).toList());
+        assertEquals(result.lastDeltaEventId(), deltas.getFirst().sequence());
+        assertEquals(result.lastDeltaEventId(), events.getLast().data().path("lastDeltaEventId").asLong());
+        assertEquals(List.of("RECONCILIATION", "RESERVATION"), ledger(run));
+        transactions.executeWithoutResult(tx -> {
+            scope.activate(ADMIN);
+            jdbc.sql("update ai_runs set completed_at=clock_timestamp()-interval '8 days' where run_id=:id")
+                    .param("id", run.runId()).update();
+        });
+        assertEquals("EVENT_CURSOR_EXPIRED", assertThrows(ApiException.class,
+                () -> runs.events(ADMIN, run.runId(), 0)).code());
+        assertEquals("INTERRUPTED", runs.get(ADMIN, run.runId()).outcome());
     }
 }

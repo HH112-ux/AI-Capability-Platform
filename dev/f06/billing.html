@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>用量与预算 · AI 能力平台</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/admin.css">
+<script type="module" src="/billing.js"></script>
+</head>
+<body>
+<header><div class="wrap line"><strong>AI 能力平台　管理后台</strong><span class="badge replay" id="mode">{{mode}}</span></div></header>
+<main class="wrap bill">
+  <div class="title line">
+    <h1>用量与预算</h1>
+    <label>管理身份 <select id="actor"><option>product-a</option><option>product-b</option><option>demo-orders</option></select></label>
+  </div>
+  <form id="range" class="filters" autocomplete="off">
+    <label>授权应用<select id="target"></select></label>
+    <label>起始日期 (UTC)<input id="from" type="date" required value="{{from}}" min="0001-01-01" max="9999-12-31"></label>
+    <label>结束日期 (UTC)<input id="to" type="date" required value="{{to}}" min="0001-01-01" max="9999-12-31"></label>
+    <button class="go" id="load">查询</button>
+  </form>
+  <p id="notice" role="status" hidden></p>
+  <div id="workspace" hidden>
+    <section class="panel">
+      <div class="line head"><h2>单笔核对</h2><small>按 Run ID 查询，不受日期限制</small></div>
+      <form id="lookup" autocomplete="off">
+        <input id="run" aria-label="Run ID" placeholder="从任务详情进入，或输入完整 Run ID" required>
+        <button>查账本</button>
+      </form>
+      <div id="receipt" aria-live="polite"></div>
+    </section>
+    <section class="panel">
+      <div class="line head"><h2>分币种账本</h2><small>按任务创建日统计</small></div>
+      <div id="currencies"></div>
+      <small class="note">费率估算与内部结算有重叠，不可相加。预留和待核对金额不计消费，实际费用以供应商账单为准。</small>
+    </section>
+    <section class="panel">
+      <div class="line head"><h2>当前预算</h2><small id="clock"></small></div>
+      <p id="warning" hidden></p>
+      <div id="balances"></div>
+      <small class="note">剩余 = 上限 − 已用 − 预留。日期筛选不改变当前余额。新任务的预留还需满足单次上限，以服务端受理为准。</small>
+    </section>
+  </div>
+</main>
+<dialog aria-labelledby="editTitle">
+  <div class="line head"><h2 id="editTitle">调整绑定上限</h2><button id="close">关闭</button></div>
+  <form id="change" class="panel" autocomplete="off">
+    <p id="basis"></p>
+    <small id="models"></small>
+    <div class="pair">
+      <label>单次上限<input id="single" required inputmode="decimal"></label>
+      <label>每日上限<input id="daily" required inputmode="decimal"></label>
+    </div>
+    <small>使用原币单位，范围 0.000001 至 100，最多 6 位小数。新修订将立即生效。</small>
+    <label>系统提示词<textarea id="prompt" required maxlength="24000" placeholder="请填写已核对的完整提示词"></textarea></label>
+    <label class="check"><input id="confirm" type="checkbox" required>我已核对完整配置，确认用上述提示词替换原值。接口不返回原提示词。</label>
+    <p id="conflict" role="alert" hidden></p>
+    <button id="activate" class="go">确认并激活新修订</button>
+  </form>
+</dialog>
+</body>
+</html>

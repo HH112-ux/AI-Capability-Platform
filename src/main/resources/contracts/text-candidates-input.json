@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["scene", "fields", "candidateCount", "maxCharacters"],
+  "properties": {
+    "scene": {
+      "enum": ["COURSE_DETAIL", "NOTICE", "BANNER", "COUPON"]
+    },
+    "fields": {
+      "type": "object"
+    },
+    "style": {
+      "enum": ["专业", "亲切", "简洁", "活泼"],
+      "default": "专业"
+    },
+    "length": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 500
+    },
+    "candidateCount": {
+      "const": 3
+    },
+    "maxCharacters": {
+      "type": "integer",
+      "minimum": 10
+    },
+    "forbiddenTerms": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "pattern": "\\S"
+      }
+    },
+    "requiredTerms": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "pattern": "\\S"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {"scene": {"const": "COURSE_DETAIL"}},
+        "required": ["scene"]
+      },
+      "then": {
+        "properties": {
+          "length": {"minimum": 200, "maximum": 500},
+          "maxCharacters": {"const": 500},
+          "fields": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["courseName", "categoryName", "levelName"],
+            "properties": {
+              "courseName": {"type": "string", "minLength": 1, "maxLength": 120},
+              "categoryName": {"type": "string", "minLength": 1, "maxLength": 60},
+              "levelName": {"enum": ["入门", "进阶", "高级"]},
+              "subtitle": {"type": "string", "maxLength": 200},
+              "instructorName": {"type": "string", "maxLength": 60},
+              "description": {"type": "string", "maxLength": 1200},
+              "chapterTitles": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {"type": "string", "minLength": 1, "maxLength": 120}
+              },
+              "lessonTitles": {
+                "type": "array",
+                "maxItems": 40,
+                "items": {"type": "string", "minLength": 1, "maxLength": 120}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"scene": {"const": "NOTICE"}},
+        "required": ["scene"]
+      },
+      "then": {
+        "properties": {
+          "length": {"minimum": 100, "maximum": 300},
+          "maxCharacters": {"const": 300},
+          "fields": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["noticeType", "title", "keyPoints"],
+            "properties": {
+              "noticeType": {"enum": ["开课", "更新", "活动", "其他"]},
+              "title": {"type": "string", "minLength": 1, "maxLength": 120},
+              "keyPoints": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 5,
+                "items": {"type": "string", "minLength": 1, "maxLength": 120}
+              },
+              "deadlineText": {"type": "string", "maxLength": 60},
+              "courseName": {"type": "string", "maxLength": 120}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"scene": {"const": "BANNER"}},
+        "required": ["scene"]
+      },
+      "then": {
+        "properties": {
+          "length": {"minimum": 10, "maximum": 30},
+          "maxCharacters": {"const": 30},
+          "fields": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["activityName", "sellingPoints"],
+            "properties": {
+              "activityName": {"type": "string", "minLength": 1, "maxLength": 60},
+              "sellingPoints": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 2,
+                "items": {"type": "string", "minLength": 1, "maxLength": 40}
+              },
+              "ctaText": {"type": "string", "maxLength": 12},
+              "deadlineText": {"type": "string", "maxLength": 60}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"scene": {"const": "COUPON"}},
+        "required": ["scene"]
+      },
+      "then": {
+        "properties": {
+          "length": {"minimum": 15, "maximum": 50},
+          "maxCharacters": {"const": 50},
+          "fields": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["couponName", "couponType", "discountText", "validityText"],
+            "properties": {
+              "couponName": {"type": "string", "minLength": 1, "maxLength": 64},
+              "couponType": {"enum": ["满减", "折扣"]},
+              "discountText": {"type": "string", "minLength": 1, "maxLength": 40},
+              "validityText": {"type": "string", "minLength": 1, "maxLength": 60},
+              "thresholdText": {"type": "string", "maxLength": 40},
+              "scopeText": {"type": "string", "maxLength": 60}
+            }
+          }
+        }
+      }
+    }
+  ]
+}

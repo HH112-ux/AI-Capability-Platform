@@ -11,7 +11,7 @@ RUN ./mvnw -B -ntp -Dmaven.test.skip=true package
 
 FROM ${JRE_IMAGE}
 WORKDIR /app
-ARG VERSION=0.3.0
+ARG VERSION=0.4.0-beta.1
 ARG VCS_REF=unknown
 LABEL org.opencontainers.image.title="AI Capability Platform" \
       org.opencontainers.image.version="${VERSION}" \

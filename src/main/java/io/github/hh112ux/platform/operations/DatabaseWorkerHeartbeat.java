@@ -73,7 +73,7 @@ public class DatabaseWorkerHeartbeat implements WorkerHeartbeat {
                     }
                 });
             } catch (RuntimeException exception) {
-                log.warn("Worker heartbeat persistence failed", exception);
+                log.warn("Worker heartbeat persistence failed errorCategory=internal");
                 return;
             }
             try {
@@ -86,7 +86,7 @@ public class DatabaseWorkerHeartbeat implements WorkerHeartbeat {
                                 .param("retentionSeconds", properties.workerHeartbeatRetention().toSeconds())
                                 .update());
             } catch (RuntimeException exception) {
-                log.warn("Expired worker heartbeat cleanup failed", exception);
+                log.warn("Expired worker heartbeat cleanup failed errorCategory=internal");
             }
         }
     }
@@ -124,7 +124,7 @@ public class DatabaseWorkerHeartbeat implements WorkerHeartbeat {
                             .param("workerId", workerId)
                             .update());
         } catch (RuntimeException exception) {
-            log.warn("Worker heartbeat removal failed", exception);
+            log.warn("Worker heartbeat removal failed errorCategory=internal");
         }
     }
 

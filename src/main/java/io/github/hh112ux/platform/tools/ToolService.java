@@ -3,6 +3,7 @@ package io.github.hh112ux.platform.tools;
 import java.util.List;
 import java.util.UUID;
 
+import io.github.hh112ux.platform.common.FailureCode;
 import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.catalog.CapabilityRepository;
 import io.github.hh112ux.platform.common.ApiException;
@@ -89,12 +90,12 @@ public class ToolService {
             JsonNode validation = validation(outputValidation);
             if (!outputValidation.valid()) {
                 return repository.fail(caller, started.response().invocationId(), "TOOL_OUTPUT_INVALID",
-                        String.join(" ", outputValidation.errors()), call.providerStatus(), validation, started.leaseEpoch());
+                        "The tool output did not satisfy its contract.", call.providerStatus(), validation, started.leaseEpoch());
             }
             return repository.complete(caller, started.response().invocationId(), output, validation, call.providerStatus(), started.leaseEpoch());
         } catch (ApiException exception) {
-            return repository.fail(caller, started.response().invocationId(), exception.code(), exception.getMessage(), null,
-                    validation(false, List.of(exception.getMessage())), started.leaseEpoch());
+            return repository.fail(caller, started.response().invocationId(), FailureCode.safe(exception.code()), "The tool invocation failed.", null,
+                    validation(false, List.of("The tool invocation failed.")), started.leaseEpoch());
         } catch (RuntimeException exception) {
             return repository.fail(caller, started.response().invocationId(), "TOOL_EXECUTION_FAILED",
                     "The tool call failed while applying its registered contract.", null,

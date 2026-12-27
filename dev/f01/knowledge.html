@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知识库 · AI 能力平台</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/admin.css">
+<link rel="stylesheet" href="/knowledge.css">
+<script type="module" src="/knowledge.js"></script>
+</head>
+<body>
+<header><div class="wrap line">
+  <a href="/admin" class="manage">← 应用与能力管理</a>
+  <strong>AI 能力平台</strong><span class="badge replay">隔离开发桩 · 仅合成材料</span>
+</div></header>
+<main class="wrap">
+  <div class="title line"><h1>知识库</h1>
+    <label>应用 <select id="identity"><option>product-a</option><option>product-b</option></select></label>
+  </div>
+  <div id="notice" role="status" hidden></div>
+  <div id="workspace" inert>
+    <section class="panel bar">
+      <label>空间<select id="space"></select></label>
+      <div><strong id="active"></strong><small id="description"></small></div>
+      <button id="refresh">刷新</button><button id="newSpace" class="go">＋ 新建空间</button>
+    </section>
+    <form id="create" class="panel choices" autocomplete="off" hidden>
+      <label>空间标识<input required id="key" pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]{0,127}" placeholder="orders"></label>
+      <label>说明<input id="summary" maxlength="2000" placeholder="订单与配送"></label>
+      <button class="go">创建空间</button>
+    </form>
+    <div id="view" hidden>
+      <aside>
+        <section class="panel">
+          <div class="head line"><h2>可见文档 <span id="count" class="badge"></span></h2><small>显示最新修订</small></div>
+          <div id="docs"></div>
+        </section>
+        <section id="controls" class="panel">
+          <nav aria-label="知识管理">
+            <button data-panel="edit">录入文档</button><button data-panel="tasks">上传任务</button>
+            <button data-panel="acl">可见范围</button><button data-panel="index">索引切换</button>
+          </nav>
+          <form id="edit" autocomplete="off">
+            <div class="pair">
+              <label>来源标识<input id="source" required maxlength="128" placeholder="delivery"></label>
+              <label>标题<input id="docTitle" required maxlength="200"></label>
+            </div>
+            <small>同一来源写入新内容将更新修订，并自动切换索引。</small>
+            <label>录入方式<select id="kind"><option value="text">直接输入文本</option><option value="file">异步上传文件</option></select></label>
+            <label id="textBox">正文<textarea id="content" maxlength="60000" required></textarea></label>
+            <label id="fileBox" hidden>合成文件 · 最大 1 MB，无 OCR<input type="file" id="file" accept=".txt,.md,.pdf,.docx"></label>
+            <label class="check"><input type="checkbox" id="restricted" checked>仅当前主体可读（覆盖原 ACL）</label>
+            <small>取消勾选时，新文档应用内可读，已有文档沿用原权限。</small>
+            <button class="go" id="save">保存文本修订</button>
+          </form>
+          <form id="tasks" hidden autocomplete="off">
+            <label>上传任务 ID<input id="taskId" required maxlength="36"></label>
+            <button>查询进度</button>
+            <div id="progress" role="status"></div>
+            <button type="button" id="cancel" hidden>取消任务</button>
+            <button type="button" id="retry" hidden>重试此任务</button>
+          </form>
+          <form id="acl" hidden autocomplete="off">
+            <label>文档 ID<input id="documentId" required maxlength="36"></label>
+            <small id="subject"></small>
+            <label>替换后的范围<select id="scope">
+              <option value="list">仅指定读者</option><option value="none">撤销全部读取权限</option><option value="all">本应用所有读者</option>
+            </select></label>
+            <label id="readerBox">主体标识，每行一个<textarea id="readers" required></textarea></label>
+            <small>接口不返回现有名单。保存会整体替换，撤权前请保留文档 ID 以便恢复。</small>
+            <button class="go">替换 ACL</button>
+          </form>
+          <form id="index" hidden autocomplete="off">
+            <label>目标索引修订<input type="number" id="revision" required min="1" max="9007199254740991"></label>
+            <small>使用已知修订号切换全空间检索快照。仅返回仍为最新修订且可读的文档。切回旧索引不会恢复旧正文。</small>
+            <button class="go">切换活动索引</button>
+          </form>
+        </section>
+      </aside>
+      <aside>
+        <form id="ask" class="panel" autocomplete="off">
+          <h2>检索试问</h2>
+          <label>问题或关键词<input id="question" required maxlength="1000" placeholder="配送时效"></label>
+          <div class="pair"><button value="search">检索片段</button><button class="go" value="answers">试问并引用</button></div>
+          <small>抽取式问答 · 仅检索活动索引中当前可见的内容</small>
+        </form>
+        <section class="panel pad" id="results" aria-live="polite" hidden></section>
+        <section class="panel pad" id="cost">
+          <h2>未入 Run 账本的成本</h2>
+          <div class="line">同步向量计算<strong>未知</strong></div>
+          <div class="line">选证与检索<strong>未知</strong></div>
+          <small>本桩关闭外部向量与模型选证。缺少费用回执，不计作零或汇入任务金额。</small>
+        </section>
+      </aside>
+    </div>
+  </div>
+</main>
+</body>
+</html>

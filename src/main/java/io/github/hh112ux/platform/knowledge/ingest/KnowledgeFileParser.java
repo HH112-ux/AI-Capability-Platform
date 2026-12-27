@@ -16,13 +16,14 @@ import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 
 import io.github.hh112ux.platform.common.ApiException;
+import io.github.hh112ux.platform.spi.DocumentParserSpi;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.poi.hwpf.HWPFDocument;
 import org.apache.poi.hwpf.usermodel.Range;
 import org.springframework.http.HttpStatus;
 
-class KnowledgeFileParser {
+class KnowledgeFileParser implements DocumentParserSpi {
     static final int MAX_FILE_BYTES = 10 * 1024 * 1024;
     static final int MAX_TEXT = 1_000_000;
     private static final int MAX_PDF_PAGES = 250;
@@ -33,6 +34,12 @@ class KnowledgeFileParser {
             "http://purl.oclc.org/ooxml/wordprocessingml/main");
 
     record Parsed(String mediaType, String text) {}
+
+    @Override
+    public ParsedDocument parseDocument(String filename, byte[] content) {
+        Parsed parsed = parse(filename, content);
+        return new ParsedDocument(parsed.mediaType(), parsed.text());
+    }
 
     static String extension(String filename) {
         if (filename == null || filename.length() > 255 || filename.indexOf('/') >= 0 || filename.indexOf('\\') >= 0

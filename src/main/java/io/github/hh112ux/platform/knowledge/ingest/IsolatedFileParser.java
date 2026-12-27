@@ -14,14 +14,16 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 
+import io.github.hh112ux.platform.common.FailureCode;
 import io.github.hh112ux.platform.common.ApiException;
+import io.github.hh112ux.platform.spi.DocumentParserSpi;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
-final class IsolatedFileParser implements ParserProtocol.Handler {
+final class IsolatedFileParser implements ParserProtocol.Handler, DocumentParserSpi {
     private final ParserProperties config;
     private final Semaphore slots;
     private final MeterRegistry metrics;
@@ -60,12 +62,18 @@ final class IsolatedFileParser implements ParserProtocol.Handler {
             result = "success";
             return parsed;
         } catch (ApiException error) {
-            result = error.code();
+            result = FailureCode.safe(error.code());
             throw error;
         } finally {
             slots.release();
             sample.stop(metrics.timer("knowledge.parser.duration", "result", result));
         }
+    }
+
+    @Override
+    public ParsedDocument parseDocument(String filename, byte[] content) {
+        KnowledgeFileParser.Parsed parsed = parse(filename, content);
+        return new ParsedDocument(parsed.mediaType(), parsed.text());
     }
 
     private KnowledgeFileParser.Parsed execute(String extension, byte[] bytes) {

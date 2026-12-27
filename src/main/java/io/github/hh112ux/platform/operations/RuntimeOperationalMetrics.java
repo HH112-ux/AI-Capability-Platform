@@ -73,7 +73,7 @@ public class RuntimeOperationalMetrics {
             available.set(true);
         } catch (RuntimeException exception) {
             available.set(false);
-            log.warn("Runtime operational metrics refresh failed", exception);
+            log.warn("Runtime operational metrics refresh failed errorCategory=internal");
         }
     }
 

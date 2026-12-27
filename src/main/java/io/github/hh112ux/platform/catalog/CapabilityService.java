@@ -5,11 +5,10 @@ import java.util.Map;
 
 import io.github.hh112ux.platform.access.Caller;
 import io.github.hh112ux.platform.access.TenantScope;
-import io.github.hh112ux.platform.common.ApiException;
+import io.github.hh112ux.platform.inference.ModelRoutes;
 import io.github.hh112ux.platform.runtime.JsonSchemaService;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
-import java.util.UUID;
+import io.github.hh112ux.platform.kernel.ExecutorRegistry;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -18,15 +17,15 @@ public class CapabilityService {
 
     private final CapabilityRepository repository;
     private final JsonSchemaService schemas;
-    private final ObjectMapper mapper;
+    private final ExecutorRegistry registry;
     private final TransactionTemplate transactions;
     private final TenantScope tenantScope;
 
     public CapabilityService(CapabilityRepository repository, JsonSchemaService schemas,
-                             ObjectMapper mapper, TransactionTemplate transactions, TenantScope tenantScope) {
+                             ExecutorRegistry registry, TransactionTemplate transactions, TenantScope tenantScope) {
         this.repository = repository;
         this.schemas = schemas;
-        this.mapper = mapper;
+        this.registry = registry;
         this.transactions = transactions;
         this.tenantScope = tenantScope;
     }
@@ -76,12 +75,27 @@ public class CapabilityService {
         return repository.catalogLimits();
     }
 
+    public List<ModelRoutes.DeploymentSummary> deployments(Caller caller, String target) {
+        caller.require("platform.catalog.manage");
+        return transactions.execute(status -> {
+            tenantScope.activate(caller.tenantId(), target);
+            repository.requireTarget(caller.tenantId(), target);
+            return repository.deployments(caller.tenantId(), target);
+        });
+    }
+
+    public BindingHistory bindings(Caller caller, String target, String capabilityId) {
+        caller.require("platform.catalog.manage");
+        return transactions.execute(status -> {
+            tenantScope.activate(caller.tenantId(), target);
+            repository.requireTarget(caller.tenantId(), target);
+            return repository.bindings(caller.tenantId(), target, capabilityId);
+        });
+    }
+
     public BindingView activate(Caller caller, String applicationId, String capabilityId,
                                 int version, BindingUpdate update) {
         caller.require("platform.catalog.manage");
-        if (!caller.applicationId().equals(applicationId) && !caller.can("platform.catalog.manage")) {
-            throw ApiException.forbidden("A platform catalog manager is required.");
-        }
         return transactions.execute(status -> {
             tenantScope.activateTenantWide(caller.tenantId());
             return repository.activate(caller.tenantId(), applicationId,
@@ -123,8 +137,7 @@ public class CapabilityService {
         JsonNode output = schemas.parseSchema(release.outputSchema());
         return new CapabilityDescriptor(release.capabilityId(), release.version(), release.name(), release.kind(),
                 binding == null ? release.contentHash() : binding.contractHash(), input, output,
-                release.kind() == CapabilityKind.STRUCTURED_EXTRACTION
-                        ? List.of("COMPLETE", "PARTIAL", "INSUFFICIENT_EVIDENCE") : List.of("COMPLETE"),
+                registry.resolve(release).contract().outcomes(),
                 binding == null ? 8192 : binding.maximumOutputTokens(), 48000,
                 binding == null ? 300 : binding.timeoutSeconds());
     }
