@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-JAR = "target/ai-capability-platform-0.4.0-beta.1.jar"
+JAR = "target/ai-capability-platform-0.4.0-beta.2.jar"
 ASSETS = HERE / "f06"
 
 

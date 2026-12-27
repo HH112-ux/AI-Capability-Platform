@@ -5,7 +5,7 @@ import json, os, re, subprocess, zipfile
 from xml.etree import ElementTree
 
 base=Path(__file__).resolve().parents[2]
-jar="target/ai-capability-platform-0.4.0-beta.1.jar"
+jar="target/ai-capability-platform-0.4.0-beta.2.jar"
 expected=sha256((base/jar).read_bytes()).hexdigest()
 assert __debug__
 

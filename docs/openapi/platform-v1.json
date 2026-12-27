@@ -7,7 +7,7 @@
       "name" : "MIT",
       "url" : "https://opensource.org/license/mit"
     },
-    "version" : "0.4.0-beta.1"
+    "version" : "0.4.0-beta.2"
   },
   "servers" : [ {
     "url" : "/",
@@ -2265,6 +2265,74 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/KnowledgeDocumentView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/knowledge/{spaceKey}/documents/{documentId}/revisions/{revision}/pages" : {
+      "get" : {
+        "tags" : [ "scan-page-controller" ],
+        "operationId" : "pages",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "revision",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "startOffset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "endOffset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ScanPage"
                   }
                 }
               }
@@ -4564,6 +4632,45 @@
           "lastDeltaEventId" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "ScanPage" : {
+        "type" : "object",
+        "properties" : {
+          "pageNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "startOffset" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "endOffset" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lowQuality" : {
+            "type" : "boolean"
+          },
+          "citation" : {
+            "$ref" : "#/components/schemas/ScanPageCitation"
+          }
+        }
+      },
+      "ScanPageCitation" : {
+        "type" : "object",
+        "properties" : {
+          "pageStartOffset" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageEndOffset" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

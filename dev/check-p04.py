@@ -57,7 +57,7 @@ def submit(token, key, status=202, text="hidden-synthetic-input"):
 def worker(state, db, first, second):
     env = {"PATH": os.environ["PATH"], **db}
     java = Path(os.environ["JAVA_HOME"]) / "bin/java"
-    jar = ROOT / "target/ai-capability-platform-0.4.0-beta.1.jar"
+    jar = ROOT / "target/ai-capability-platform-0.4.0-beta.2.jar"
     with (state / "worker.log").open("w") as log:
         subprocess.run([java, "-Dloader.main=io.github.hh112ux.platform.runtime.BillingReceiptFixture",
                         "-Dloader.path=" + str(ROOT / "target/test-classes"), "-cp", jar,

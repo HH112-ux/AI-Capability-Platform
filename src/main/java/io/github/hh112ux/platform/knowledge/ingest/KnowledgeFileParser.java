@@ -33,6 +33,16 @@ class KnowledgeFileParser implements DocumentParserSpi {
             "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
             "http://purl.oclc.org/ooxml/wordprocessingml/main");
 
+    private final String ocrExecutable;
+
+    KnowledgeFileParser() {
+        this("");
+    }
+
+    KnowledgeFileParser(String ocrExecutable) {
+        this.ocrExecutable = ocrExecutable;
+    }
+
     record Parsed(String mediaType, String text) {}
 
     @Override
@@ -113,7 +123,11 @@ class KnowledgeFileParser implements DocumentParserSpi {
             var stripper = new PDFTextStripper();
             stripper.setLineSeparator("\n");
             stripper.writeText(pdf, out);
-            return out.toString();
+            String text = out.toString();
+            if (text.isBlank() && !ocrExecutable.isEmpty()) {
+                return ScanRecognition.read(pdf, ocrExecutable);
+            }
+            return text;
         }
     }
 

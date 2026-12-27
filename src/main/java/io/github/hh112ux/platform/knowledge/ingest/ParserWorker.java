@@ -26,7 +26,8 @@ public final class ParserWorker {
                 case "--parse-once" -> {
                     var response = System.out;
                     System.setOut(new PrintStream(OutputStream.nullOutputStream()));
-                    ParserProtocol.serve(System.in, response, new KnowledgeFileParser()::parse);
+                    var parser = new KnowledgeFileParser(System.getenv().getOrDefault("PLATFORM_OCR_HELPER", ""));
+                    ParserProtocol.serve(System.in, response, parser::parse);
                 }
                 case "--parser-server" -> serve(Path.of("/run/parser/service.sock"));
                 default -> { return false; }

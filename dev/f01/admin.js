@@ -491,6 +491,17 @@ async function init() {
   if (!mode.admin || mode.replay) {
     $("identity").disabled = true;
     document.querySelectorAll("nav button").forEach(b => b.disabled = true);
+    if (mode.k03) {
+      notice("离线只读模式，仅开放合成数据复演。");
+      const link = node("a", "查看模型路由与降级 →", "manage");
+      link.href = "/admin/k03";
+      const guide = node("details");
+      guide.append(node("summary", "提示词对比与回滚 · 独立复演"),
+        node("p", "请在已完成构建和浏览器依赖安装的仓库根目录执行下方命令。它会用独立空库打开专用窗口，关闭标签即可结束。"),
+        node("code", "python3 -B dev/k04/replay.py --inspect"));
+      $("notice").append(" ", link, guide);
+      return;
+    }
     return notice("管理未开放。仅可从任务页查看示例目录。", true);
   }
   $("identity").onchange = () => perform(() => { reset(); return show(); });

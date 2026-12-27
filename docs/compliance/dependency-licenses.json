@@ -3,11 +3,11 @@
   "project": {
     "groupId": "io.github.hh112ux",
     "artifactId": "ai-capability-platform",
-    "version": "0.4.0-beta.1",
-    "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.4.0-beta.1?type=jar",
+    "version": "0.4.0-beta.2",
+    "purl": "pkg:maven/io.github.hh112ux/ai-capability-platform@0.4.0-beta.2?type=jar",
     "license": "MIT"
   },
-  "snapshotTimestamp": "2026-12-27T03:32:23Z",
+  "snapshotTimestamp": "2026-12-27T07:24:28Z",
   "generator": {
     "sbom": "org.cyclonedx:cyclonedx-maven-plugin:2.9.3",
     "dependencyTree": "org.apache.maven.plugins:maven-dependency-plugin:3.11.0",

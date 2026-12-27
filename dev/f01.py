@@ -75,11 +75,22 @@ class Handler(BaseHTTPRequestHandler):
         host = f"127.0.0.1:{self.server.server_port}"
         if self.headers.get("Host") != host or self.headers.get("Origin", "http://" + host) != "http://" + host:
             return self.respond(403, {})
+        k03 = getattr(self.server, "k03", None)
+        if self.command == "GET" and self.path == "/admin/k03" and k03:
+            from k03 import render_report
+            try:
+                report = render_report()
+            except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+                return self.respond(503, {"error": "请先运行 dev/k03-replay.sh 生成有效的本机报告。"})
+            return self.respond(200, report, "text/html")
         if self.command == "GET" and self.path in FILES:
             name, mime = FILES[self.path]
             return self.respond(200, (ASSETS / name).read_bytes(), mime)
         if self.command == "GET" and self.path == "/mode":
-            return self.respond(200, {"replay": self.server.api_port is None, "admin": self.server.admin})
+            mode = {"replay": self.server.api_port is None, "admin": self.server.admin}
+            if k03:
+                mode["k03"] = True
+            return self.respond(200, mode)
 
         admin = self.command in MANAGEMENT and MANAGEMENT[self.command].fullmatch(self.path)
         knowledge = self.command in KNOWLEDGE and KNOWLEDGE[self.command].fullmatch(self.path)
@@ -197,7 +208,10 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=18080)
     parser.add_argument("--api-port", type=int, help="Confirmed isolated P01 stub port on 127.0.0.1")
     parser.add_argument("--admin", action="store_true", help="Enable management on a confirmed isolated P03 fixture only")
+    parser.add_argument("--k03", action="store_true", help="Show local synthetic routing replay only")
     args = parser.parse_args()
+    if args.k03 and args.api_port is not None:
+        parser.error("--k03 requires offline replay without --api-port")
     if args.admin and not args.api_port:
         parser.error("--admin requires an isolated local API port")
     if args.api_port is not None and (args.api_port == args.port or not 1 <= args.api_port <= 65535):
@@ -207,6 +221,7 @@ if __name__ == "__main__":
         server.api_port = args.api_port
         if args.api_port is None:
             server.replay = Replay()
+            server.k03 = args.k03
         mode = "协议回放" if args.api_port is None else f"本机 API 端口 {args.api_port}"
         print(f"F01–F05 · {mode} · http://127.0.0.1:{server.server_port}/", flush=True)
         try:

@@ -19,7 +19,7 @@ from review import A02, HERE, Review, observations, sample_uuid
 
 ROOT = HERE.parents[1]
 BUILD = ROOT / "target/a03"
-JAR = ROOT / "target/ai-capability-platform-0.4.0-beta.1.jar"
+JAR = ROOT / "target/ai-capability-platform-0.4.0-beta.2.jar"
 
 
 def corpus():

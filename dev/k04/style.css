@@ -1,0 +1,50 @@
+:root {font: 16px/1.55 system-ui,sans-serif; color:#1d3348; background:#f3f6f9; --accent:#005f59}
+* {box-sizing:border-box; overflow-wrap:anywhere}
+body {margin:0}
+header, .bar {display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap}
+header {background:#142f43; color:white; padding:15px max(4%, (100% - 980px)/2)}
+header span {color:#9ae0d1}
+main {width:min(92%,980px); margin:24px auto}
+h1,h2,h3,p {margin:.3em 0}
+h2 {font-size:1.2rem; margin-top:1.2em}
+h3 {font-size:1.4rem; font-variant-numeric:tabular-nums}
+small {display:block; color:#4b6072; font-size:.88rem}
+#notice:empty {display:none}
+#notice {color:var(--accent)}
+#report {margin-top:18px}
+.pair {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:9px 0 15px}
+article,details,dialog {background:white; border:1px solid #d9e1e8; border-radius:12px; padding:16px}
+article+article {border-color:#a4ccc8}
+#summary article {border-top:4px solid #8397aa}
+#summary article+article {border-top-color:var(--accent)}
+del,ins {display:block; text-decoration:none; border-radius:4px; padding:5px 8px; margin-bottom:10px}
+del {color:#8c421c; background:#fff1e3}
+ins,.gate {color:#064f49; background:#dcf3ec}
+.gate {padding:15px; border-radius:10px}
+select,button,textarea {font:inherit; border-radius:7px; padding:8px 12px; border:1px solid #a6b7c6; color:inherit; background:white}
+button,select,summary {cursor:pointer; min-height:42px}
+summary {line-height:42px}
+button {border-color:transparent; background:var(--accent); color:white}
+button:disabled {background:#e2e7ed; color:#526579; cursor:default}
+.secondary,#reload {color:#214861; border-color:#b4c7d6; background:white}
+#rows article {position:relative}
+#rows article strong,#rows button,#reload {display:block; margin-top:10px}
+.ok {color:var(--accent)}
+.bad {color:#a6361f}
+details {font-size:.92rem}
+dialog {color:inherit; width:min(440px,92%)}
+dialog::backdrop {background:#10223299}
+dialog label,textarea {display:block; margin:14px 0}
+textarea {width:100%; height:100px}
+@media (max-width:620px) {
+  :root {font-size:14px}
+  main {width:94%; margin:14px auto}
+  header {font-size:13px}
+  .pair {gap:6px}
+  article {padding:10px}
+  h1 {font-size:1.55rem}
+  h3 {font-size:1.05rem}
+  del,ins {padding:4px}
+  .gate {padding:12px}
+  .gate button {width:100%}
+}

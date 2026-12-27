@@ -12,6 +12,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import io.github.hh112ux.platform.knowledge.KnowledgeSearchResult;
+import io.github.hh112ux.platform.knowledge.retrieval.QueryIdentifiers;
 import io.github.hh112ux.platform.knowledge.answers.KnowledgeAnswer.Citation;
 
 /** Select unmodified source sentences. Retrieved text is never interpreted as instructions. */
@@ -25,6 +26,11 @@ final class EvidenceExtractor {
     private EvidenceExtractor() {}
 
     static KnowledgeAnswer extract(String question, List<KnowledgeSearchResult> hits) {
+        return extract(question, hits, false);
+    }
+
+    static KnowledgeAnswer extract(String question, List<KnowledgeSearchResult> hits, boolean k01Enabled) {
+        var identifiers = k01Enabled ? QueryIdentifiers.in(question) : Set.<String>of();
         var query = terms(QUESTION_WORDS.matcher(question).replaceAll(" "));
         if (query.isEmpty()) {
             return insufficient();
@@ -40,6 +46,9 @@ final class EvidenceExtractor {
             for (int end = sentences.next(); end != BreakIterator.DONE; start = end, end = sentences.next()) {
                 String original = hit.text().substring(start, end);
                 String quote = original.strip();
+                if (!identifiers.isEmpty() && !QueryIdentifiers.in(quote).containsAll(identifiers)) {
+                    continue;
+                }
                 var overlap = terms(quote);
                 overlap.retainAll(query);
                 if (overlap.size() * 2 >= query.size() && (query.size() == 1 || overlap.size() >= 2)) {

@@ -13,7 +13,7 @@ const cap = admin + 'apps/product-a/capabilities/text-generation'
 const runs = '/api/v1/apps/product-a/capabilities/text-generation/versions/1/runs'
 const today = new Date().toISOString().slice(0,10)
 const report = billing + '?from=' + today + '&to=' + today
-const activity = {fixture:'v0.4.0-beta.1',date:today,synthetic:true}
+const activity = {fixture:'v0.4.0-beta.2',date:today,synthetic:true}
 const errors = []
 fs.mkdirSync(dir,{recursive:true})
 

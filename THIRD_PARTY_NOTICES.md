@@ -3,8 +3,8 @@
 > 本文件由 `scripts/generate-compliance.sh` 自动生成，请勿手工修改。
 > 更新 Maven 依赖后应重新生成并审阅差异；工程清单不构成法律意见。
 
-- 依赖快照时间（UTC）：`2026-12-27T03:32:23Z`
-- 项目：`io.github.hh112ux:ai-capability-platform:0.4.0-beta.1`
+- 依赖快照时间（UTC）：`2026-12-27T07:24:28Z`
+- 项目：`io.github.hh112ux:ai-capability-platform:0.4.0-beta.2`
 - 覆盖范围：198 个第三方 Maven 组件，其中直接依赖 20 个、传递依赖 178 个。
 - Maven 作用域：compile 150 个、runtime 9 个、test 39 个。
 - 本项目自身采用 [MIT 许可证](LICENSE)，版权署名为 Caspian；第三方组件适用各自许可证。

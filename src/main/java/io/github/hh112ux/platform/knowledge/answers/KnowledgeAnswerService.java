@@ -9,10 +9,14 @@ import io.github.hh112ux.platform.common.ApiException;
 import io.github.hh112ux.platform.knowledge.KnowledgeSearchRequest;
 import io.github.hh112ux.platform.knowledge.KnowledgeService;
 import io.github.hh112ux.platform.knowledge.KnowledgeSpaceView;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
 public class KnowledgeAnswerService implements KnowledgeAnswerPort {
+    @Value("${platform.knowledge.k01-enabled:false}")
+    private boolean k01Enabled;
+
     private final KnowledgeService knowledge;
 
     private final LocalEvidenceSelector selector;
@@ -34,8 +38,9 @@ public class KnowledgeAnswerService implements KnowledgeAnswerPort {
     public KnowledgeAnswer answer(Caller caller, String spaceKey, KnowledgeAnswerRequest request) {
         caller.require("knowledge.read");
         var query = new KnowledgeSearchRequest(request.question(), request.topK());
-        var answer = EvidenceExtractor.extract(request.question(), knowledge.search(caller, spaceKey, query));
-        if (!Boolean.TRUE.equals(request.localSelection()) || answer.citations().isEmpty()) return answer;
+        var answer = EvidenceExtractor.extract(request.question(), knowledge.search(caller, spaceKey, query), k01Enabled);
+        if (answer.citations().isEmpty()) return answer;
+        if (!Boolean.TRUE.equals(request.localSelection())) return checked(caller, spaceKey, answer);
         var refused = new KnowledgeAnswer("INSUFFICIENT_EVIDENCE", null, List.of());
         var chunks = answer.citations().stream().map(KnowledgeAnswer.Citation::chunkId).toList();
         long revision = answer.citations().getFirst().indexRevision();
@@ -54,7 +59,18 @@ public class KnowledgeAnswerService implements KnowledgeAnswerPort {
         var current = knowledge.search(caller, spaceKey, query).stream()
                 .filter(hit -> hit.chunkId().equals(selected.chunkId()) && hit.indexRevision() == selected.indexRevision())
                 .toList();
-        return EvidenceExtractor.extract(request.question(), current);
+        return checked(caller, spaceKey, EvidenceExtractor.extract(request.question(), current, k01Enabled));
+    }
+
+    // Search and extraction do not share a transaction. Recheck even when ranking changes are disabled.
+    private KnowledgeAnswer checked(Caller caller, String spaceKey, KnowledgeAnswer answer) {
+        try {
+            requireVisible(caller, spaceKey, answer);
+            return answer;
+        } catch (ApiException change) {
+            if (!"KNOWLEDGE_EVIDENCE_CHANGED".equals(change.code())) throw change;
+            return new KnowledgeAnswer("INSUFFICIENT_EVIDENCE", null, List.of());
+        }
     }
 
     public RetrievalEvaluation evaluate(Caller caller, String spaceKey, RetrievalEvaluationRequest request) {

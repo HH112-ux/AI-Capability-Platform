@@ -11,6 +11,7 @@ import io.github.hh112ux.platform.access.TenantScope;
 import io.github.hh112ux.platform.common.ApiException;
 import io.github.hh112ux.platform.knowledge.KnowledgeSearchRequest;
 import io.github.hh112ux.platform.knowledge.KnowledgeSearchResult;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -19,6 +20,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class HybridRetrievalService {
+
+    @Value("${platform.knowledge.k01-enabled:false}")
+    private boolean k01Enabled;
 
     private static final int BATCH = 32;
     // Only these rows can enter either candidate list or leave the database for embedding.
@@ -44,17 +48,25 @@ public class HybridRetrievalService {
             lexical as (
                 select v.*, greatest(coalesce(ts_rank_cd(v.search_vector, q.ts), 0),
                         case when position(lower(:query) in lower(v.content_text)) > 0 then 0.25 else 0 end)
-                        + 0.05 * matches.n as score
+                        + 0.05 * matches.n %s as score
                   from visible v cross join q
                   cross join lateral (
                      select count(*) n from unnest(string_to_array(:han, ' ')) t(term)
                       where position(t.term in v.content_text) > 0
                   ) matches
-                 where v.search_vector @@ q.ts or matches.n > 0 or position(lower(:query) in lower(v.content_text)) > 0
+                  %s
+                 where v.search_vector @@ q.ts or matches.n > 0 or position(lower(:query) in lower(v.content_text)) > 0 %s
                  order by score desc, v.document_id, v.ordinal limit :candidates
             )
             select false semantic, * from lexical
             """;
+    // Include identifier matches before the candidate limit. Skip token splitting for ordinary queries.
+    private static final String WITH_IDS = LEXICAL.formatted(
+            "+ case when ids.matched then 1 else 0 end",
+            "cross join lateral (select regexp_split_to_array(lower(v.content_text), '[^a-z0-9]+') "
+                    + "@> cast(:identifiers as text[]) as matched) ids",
+            "or ids.matched");
+    private static final String WITHOUT_IDS = LEXICAL.formatted("", "", "");
     private static final String SEMANTIC = """
             union all
             select true semantic, * from (
@@ -147,7 +159,8 @@ public class HybridRetrievalService {
         transactions.executeWithoutResult(status -> {
             scope.activate(caller);
             callers.requireStillAllowed(caller);
-            String sql = VISIBLE + LEXICAL;
+            var identifiers = k01Enabled ? QueryIdentifiers.in(query) : java.util.Set.<String>of();
+            String sql = VISIBLE + (identifiers.isEmpty() ? WITHOUT_IDS : WITH_IDS);
             if (embedding != null) {
                 sql += SEMANTIC.formatted(plan.vector() ? PGVECTOR : EXACT);
             }
@@ -157,6 +170,9 @@ public class HybridRetrievalService {
                     .param("han", terms.stream().filter(t -> Character.UnicodeScript.of(t.codePointAt(0))
                             == Character.UnicodeScript.HAN).collect(Collectors.joining(" ")))
                     .param("candidates", Math.max(topK * 3, 20));
+            if (!identifiers.isEmpty()) {
+                statement.param("identifiers", identifiers.toArray(String[]::new));
+            }
             if (embedding != null) {
                 statement.param("model", settings.modelId()).param("embedding", embedding);
             }
@@ -168,7 +184,7 @@ public class HybridRetrievalService {
                         row.getInt("start_offset"), row.getInt("end_offset"), row.getDouble("score")));
             });
         });
-        return HybridReranker.rank(query, terms, topK, lexical, semantic);
+        return HybridReranker.rank(query, terms, topK, lexical, semantic, k01Enabled);
     }
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)

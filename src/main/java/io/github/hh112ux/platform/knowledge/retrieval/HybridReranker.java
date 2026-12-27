@@ -15,7 +15,8 @@ final class HybridReranker {
     private HybridReranker() {}
 
     static List<KnowledgeSearchResult> rank(String query, List<String> terms, int limit,
-                                             List<KnowledgeSearchResult> lexical, List<KnowledgeSearchResult> semantic) {
+                                             List<KnowledgeSearchResult> lexical, List<KnowledgeSearchResult> semantic,
+                                             boolean k01Enabled) {
         var hits = new HashMap<UUID, KnowledgeSearchResult>();
         var scores = new HashMap<UUID, Double>();
         for (var branch : List.of(lexical, semantic)) {
@@ -28,12 +29,18 @@ final class HybridReranker {
 
         // Rerank the union, boosting exact phrases, query coverage and relevant titles.
         String phrase = query.toLowerCase(Locale.ROOT).strip();
+        var identifiers = k01Enabled ? QueryIdentifiers.in(query) : java.util.Set.<String>of();
         var ranked = new ArrayList<KnowledgeSearchResult>();
         for (var hit : hits.values()) {
             String text = hit.text().toLowerCase(Locale.ROOT);
             String title = hit.title().toLowerCase(Locale.ROOT);
             double score = (RRF_K + 1) * scores.get(hit.chunkId());
-            score += text.contains(phrase) ? 0.5 : 0;
+            // A newly revised chunk can lack the second RRF vote until embedding catches up.
+            boolean exact = text.contains(phrase);
+            score += exact ? 0.5 : 0;
+            if (k01Enabled && (identifiers.isEmpty() ? exact : QueryIdentifiers.in(text).containsAll(identifiers))) {
+                score += 1.0;
+            }
             if (!terms.isEmpty()) {
                 score += 0.4 * terms.stream().filter(text::contains).count() / terms.size();
                 score += 0.1 * terms.stream().filter(title::contains).count() / terms.size();

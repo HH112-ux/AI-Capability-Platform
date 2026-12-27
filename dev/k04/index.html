@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>提示词复核 · K04</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/compare.js" defer></script>
+<header><strong>能力平台　/　提示词复核</strong><span>离线合成 · product-a</span></header>
+<main>
+  <div class="bar"><div><small>文本生成　/　v1　·　@k04</small><h1>课程提醒</h1></div>
+    <label>对比候选 <select id="choice"></select></label>
+  </div>
+  <p id="notice" role="status">读取评测与绑定历史…</p>
+  <section id="report" hidden>
+    <div class="bar"><strong id="dataset"></strong><span id="current"></span></div>
+    <div id="summary" class="pair"></div>
+    <div class="bar gate"><div><strong id="gate"></strong><small>门禁由服务端判定。人工复核独立记录，费用为合成估算。</small></div>
+      <button id="action"></button>
+    </div>
+    <h2>逐例复核</h2>
+    <div id="rows"></div>
+    <details id="history"><summary>活动修订与评测回执</summary><div id="trace"></div></details>
+  </section>
+  <button id="reload">重新读取</button>
+</main>
+<dialog id="review">
+  <form id="decision">
+    <h2 id="subject"></h2>
+    <p id="output"></p>
+    <label>复核结论<select id="verdict"><option value="ACCEPT">认可</option><option value="REJECT">驳回</option></select></label>
+    <label>理由（提交后不可覆盖）<textarea required maxlength="1000" id="reason"></textarea></label>
+    <div class="bar"><button type="button" id="cancel">取消</button><button>提交复核</button></div>
+  </form>
+</dialog>
+</html>
