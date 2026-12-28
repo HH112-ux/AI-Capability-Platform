@@ -19,7 +19,7 @@ READ = BASE + "knowledge/orders-demo/"
 BAD = "this is not a PDF"
 TEXT = "星河门店配送时效为三个工作日。F05_SYNTHETIC_ONLY"
 FAIL = "Upload failure state could not be persisted"
-JAR = p.ROOT / "target/ai-capability-platform-0.4.0-beta.2.jar"
+JAR = p.ROOT / "target/ai-capability-platform-0.4.0-beta.3.jar"
 
 
 def upload(name, mime, value):

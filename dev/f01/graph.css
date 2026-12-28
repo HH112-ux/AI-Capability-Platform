@@ -1,0 +1,34 @@
+#board {height:clamp(408px,54dvh,720px)}
+#catalog {padding:9px 15px;color:var(--teal);font-weight:600}
+#editor label {display:flex;align-items:center;white-space:nowrap}
+#kind {width:96px}
+#editor .card {padding:12px 14px;gap:4px;align-content:center;border-width:2px}
+.card strong {font-size:17px}
+.card small {font-size:14px}
+.card.control {background:#f2efff;border-color:#bcaff0;color:#5938a0}
+.card[data-state=SUCCEEDED] {background:#ecfaf6;border-color:#22a387;color:#075e53}
+.card[data-state=SKIPPED] {border-style:dashed;color:#697984;background:#f1f4f7}
+.card[data-state=RUNNING] {background:#fff7db;border-color:#ce8600;color:#8a5400}
+.card:is([data-state=FAILED],[data-state=CANCELLED],[data-state=TIMED_OUT]) {border-color:#c44921;background:#fff0ea}
+#evidence {margin-top:14px}
+#results {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#results .record {padding:0;border:none;min-width:0}
+#config pre {white-space:pre-wrap;margin:0}
+#state {font-size:13px}
+summary {cursor:pointer;color:var(--teal)}
+#trail {padding:10px 0}
+@media(max-width:790px) {
+  #board {height:max(565px,68dvh)}
+  #results {grid-template-columns:minmax(0,1fr)}
+  .bar .tools {flex-wrap:wrap}
+  #editor .bar button {padding:0 8px}
+  #editor .footer {padding:10px}
+  #kind {width:85px}
+  #catalog {padding:7px 12px}
+}
+.card .node-title {justify-content:start;min-height:0;font-weight:600;font-size:17px;padding:0;border:0;background:none;cursor:grab}
+#results .record {align-content:start}
+@media(max-width:790px) {
+  .card .node-title {font-size:21px}
+  .card small {font-size:17px}
+}

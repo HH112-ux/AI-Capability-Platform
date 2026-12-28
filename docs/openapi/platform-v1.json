@@ -7,7 +7,7 @@
       "name" : "MIT",
       "url" : "https://opensource.org/license/mit"
     },
-    "version" : "0.4.0-beta.2"
+    "version" : "0.4.0-beta.3"
   },
   "servers" : [ {
     "url" : "/",
@@ -652,6 +652,51 @@
               "*/*" : {
                 "schema" : {
                   "type" : "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/agents/runs" : {
+      "post" : {
+        "tags" : [ "agent-controller" ],
+        "operationId" : "submitAgent",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AgentTask"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentRunView"
                 }
               }
             }
@@ -1857,6 +1902,133 @@
         }
       }
     },
+    "/api/v1/apps/{applicationId}/workflows/runs/{workflowRunId}/children" : {
+      "get" : {
+        "tags" : [ "workflow-evidence-controller" ],
+        "operationId" : "children",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "workflowRunId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Child"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/workflows/runs/{workflowRunId}/audit" : {
+      "get" : {
+        "tags" : [ "workflow-evidence-controller" ],
+        "operationId" : "audit",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "workflowRunId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Audit"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/workflows/runs/{workflowRunId}/assessment/{datasetKey}/{revision}" : {
+      "get" : {
+        "tags" : [ "workflow-evidence-controller" ],
+        "operationId" : "assess",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "workflowRunId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "datasetKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "revision",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "object",
+                    "additionalProperties" : { }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/apps/{applicationId}/tools" : {
       "get" : {
         "tags" : [ "tool-controller" ],
@@ -2476,6 +2648,72 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CapabilityDescriptor"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/agents/runs/{id}" : {
+      "get" : {
+        "tags" : [ "agent-controller" ],
+        "operationId" : "getAgent",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentRunView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "agent-controller" ],
+        "operationId" : "cancelAgent",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentCancellation"
                 }
               }
             }
@@ -3107,6 +3345,22 @@
         },
         "required" : [ "input" ]
       },
+      "Node" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          },
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "reservation" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "WorkflowRunView" : {
         "type" : "object",
         "properties" : {
@@ -3166,6 +3420,12 @@
           "completedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "nodeStates" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/Node"
+            }
           }
         }
       },
@@ -3239,6 +3499,10 @@
           },
           "workflowStepKey" : {
             "type" : "string"
+          },
+          "agentRunId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -3465,6 +3729,135 @@
         },
         "required" : [ "input" ]
       },
+      "AgentTask" : {
+        "type" : "object",
+        "properties" : {
+          "goal" : {
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
+          },
+          "text" : {
+            "type" : "string",
+            "maxLength" : 512,
+            "minLength" : 0
+          },
+          "maxSteps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 12,
+            "minimum" : 1
+          },
+          "timeoutSeconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 600,
+            "minimum" : 1
+          },
+          "maxTokens" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 50000,
+            "minimum" : 1
+          },
+          "maxSimulatedMicrounits" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 1
+          },
+          "approvalSeconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 600,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "goal", "text" ]
+      },
+      "AgentEvent" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "actor" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "detail" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          }
+        }
+      },
+      "AgentRunView" : {
+        "type" : "object",
+        "properties" : {
+          "agentRunId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "request" : {
+            "$ref" : "#/components/schemas/AgentTask"
+          },
+          "state" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "deadlineAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "audit" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentEvent"
+            }
+          }
+        }
+      },
+      "Stage" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "[a-z][a-z0-9_-]{1,63}"
+          },
+          "branches" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "minLength" : 1
+            },
+            "maxItems" : 16,
+            "minItems" : 0
+          },
+          "field" : {
+            "type" : "string",
+            "pattern" : "[a-zA-Z][a-zA-Z0-9_]{0,63}"
+          },
+          "match" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 1
+          }
+        },
+        "required" : [ "branches", "key" ]
+      },
       "WorkflowApproval" : {
         "type" : "object",
         "properties" : {
@@ -3491,6 +3884,41 @@
           }
         },
         "required" : [ "target", "toolKey" ]
+      },
+      "WorkflowGraph" : {
+        "type" : "object",
+        "properties" : {
+          "budgetLimit" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "stages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Stage"
+            },
+            "maxItems" : 16,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "stages" ]
+      },
+      "WorkflowReadTool" : {
+        "type" : "object",
+        "properties" : {
+          "toolKey" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "[a-z][a-z0-9._-]{1,127}"
+          },
+          "toolVersion" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        },
+        "required" : [ "toolKey" ]
       },
       "WorkflowRegistrationRequest" : {
         "type" : "object",
@@ -3527,6 +3955,9 @@
             },
             "maxItems" : 16,
             "minItems" : 0
+          },
+          "graph" : {
+            "$ref" : "#/components/schemas/WorkflowGraph"
           }
         },
         "required" : [ "inputSchema", "name", "outputSchema", "steps", "workflowKey" ]
@@ -3555,6 +3986,9 @@
           },
           "approval" : {
             "$ref" : "#/components/schemas/WorkflowApproval"
+          },
+          "readTool" : {
+            "$ref" : "#/components/schemas/WorkflowReadTool"
           }
         },
         "required" : [ "capabilityId", "inputTemplate", "stepKey" ]
@@ -3585,6 +4019,9 @@
           },
           "approval" : {
             "$ref" : "#/components/schemas/WorkflowApproval"
+          },
+          "readTool" : {
+            "$ref" : "#/components/schemas/WorkflowReadTool"
           }
         }
       },
@@ -3629,6 +4066,9 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "graph" : {
+            "$ref" : "#/components/schemas/WorkflowGraph"
           }
         }
       },
@@ -4529,6 +4969,47 @@
           }
         }
       },
+      "Child" : {
+        "type" : "object",
+        "properties" : {
+          "stepKey" : {
+            "type" : "string"
+          },
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT" ]
+          },
+          "usage" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "output" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          }
+        }
+      },
+      "Audit" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "actor" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "detail" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          }
+        }
+      },
       "PendingToolProposal" : {
         "type" : "object",
         "properties" : {
@@ -5284,6 +5765,18 @@
           },
           "cancelRequested" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "AgentCancellation" : {
+        "type" : "object",
+        "properties" : {
+          "agentRunId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string"
           }
         }
       }

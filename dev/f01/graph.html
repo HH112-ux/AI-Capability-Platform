@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文档分析 · AI 能力平台</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/admin.css">
+<link rel="stylesheet" href="/workflow.css">
+<link rel="stylesheet" href="/graph.css">
+<script type="module" src="/graph.js"></script>
+</head>
+<body>
+<header><div class="wrap line"><a class="manage" href="/admin/workflows">← 订单流程</a>
+  <span class="badge">product-a · 合成身份</span></div></header>
+<main class="wrap" id="workspace">
+  <div class="line title"><h1>文档分析</h1><small>离线模型桩 · 合成文档，不上传真实文件</small></div>
+  <div id="notice" role="alert" hidden></div>
+  <section class="panel" id="editor">
+    <div class="line bar">
+      <div class="tools"><span class="badge" id="revision">草稿</span>
+        <button id="restore" class="link">恢复示例</button><button id="clear" class="link">清空连线</button></div>
+      <div class="tools">
+        <label>文档<select id="kind"><option value="scan">扫描件</option><option value="text">文本</option></select></label>
+        <button id="publish" disabled>发布版本</button><button id="execute" class="go" disabled>执行</button>
+        <button id="cancel" class="warn" hidden>取消</button>
+      </div>
+    </div>
+    <div id="studio">
+      <div id="board">
+        <div id="viewport" aria-label="文档分析画布">
+          <div id="world"><svg id="edges" aria-hidden="true"></svg><div id="cards"></div></div>
+        </div>
+        <div id="catalog" class="tools"><span id="state" role="status">等待执行</span></div>
+        <div class="tools" id="zoom">
+          <button id="minus" aria-label="缩小">−</button><output id="scale"></output>
+          <button id="plus" aria-label="放大">＋</button><button id="fit">适配视图</button><button id="reset">重置</button>
+        </div>
+        <small id="hint">拖动节点 · 端口连线 · 点线删除 · 点节点查看结果</small>
+      </div>
+      <aside id="inspector" hidden>
+        <div class="line"><h2 id="heading"></h2><button id="close" aria-label="关闭">×</button></div>
+        <div id="config"></div>
+      </aside>
+    </div>
+    <div class="line bar footer"><span id="validation"></span><small>条件首条连线匹配扫描件，第二条匹配文本</small></div>
+  </section>
+  <section id="evidence" hidden class="panel pad">
+    <div class="line"><h2>执行结果</h2><code id="runId"></code></div>
+    <div id="results"></div>
+    <details><summary>节点审计与预算预留</summary><div id="trail"></div></details>
+  </section>
+</main>
+</body>
+</html>

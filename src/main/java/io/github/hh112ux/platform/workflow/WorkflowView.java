@@ -9,7 +9,7 @@ import tools.jackson.databind.JsonNode;
 public record WorkflowView(UUID workflowId, String workflowKey, int version, String name,
                            String description, JsonNode inputSchema, JsonNode outputSchema,
                            List<WorkflowStepView> steps, String status, String createdBy,
-                           Instant createdAt) {
+                           Instant createdAt, WorkflowGraph graph) {
     public WorkflowView {
         steps = List.copyOf(steps);
     }

@@ -14,7 +14,13 @@ public record WorkflowRegistrationRequest(
         @Size(max = 2000) String description,
         @NotBlank @Size(max = 100_000) String inputSchema,
         @NotBlank @Size(max = 100_000) String outputSchema,
-        @NotEmpty @Size(max = 16) List<@Valid WorkflowStepRequest> steps) {
+        @NotEmpty @Size(max = 16) List<@Valid WorkflowStepRequest> steps,
+        @Valid WorkflowGraph graph) {
+
+    public WorkflowRegistrationRequest(String workflowKey, String name, String description,
+                                       String inputSchema, String outputSchema, List<WorkflowStepRequest> steps) {
+        this(workflowKey, name, description, inputSchema, outputSchema, steps, null);
+    }
 
     public WorkflowRegistrationRequest {
         description = description == null ? "" : description;

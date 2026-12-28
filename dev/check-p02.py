@@ -158,7 +158,7 @@ def app(state, db_env, mode, issuer_url=""):
            "PLATFORM_RUNTIME_WORKER_ENABLED": "false", **db_env}
     java_home = os.environ.get("JAVA_HOME")
     java = str(Path(java_home) / "bin/java") if java_home else "java"
-    jar = ROOT / "target/ai-capability-platform-0.4.0-beta.2.jar"
+    jar = ROOT / "target/ai-capability-platform-0.4.0-beta.3.jar"
     with (state / f"api-{mode}.log").open("w") as log:
         process = subprocess.Popen([java, "-jar", str(jar),
                                     "--spring.config.location=classpath:/application.yml"],

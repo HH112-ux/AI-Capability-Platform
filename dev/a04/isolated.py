@@ -15,7 +15,7 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BUILD = ROOT / "target/a04"
-JAR = ROOT / "target/ai-capability-platform-0.4.0-beta.2.jar"
+JAR = ROOT / "target/ai-capability-platform-0.4.0-beta.3.jar"
 CASES = json.loads((HERE / "cases.json").read_text())
 
 

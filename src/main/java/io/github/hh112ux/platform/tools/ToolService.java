@@ -16,6 +16,7 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class ToolService {
 
+    private final WorkflowToolAccess grants;
     private final ToolRepository repository;
     private final ToolGateway gateway;
     private final JsonSchemaService schemas;
@@ -23,7 +24,8 @@ public class ToolService {
     private final ToolProperties properties;
 
     public ToolService(ToolRepository repository, ToolGateway gateway, JsonSchemaService schemas,
-                       ObjectMapper mapper, ToolProperties properties) {
+                       ObjectMapper mapper, ToolProperties properties, WorkflowToolAccess grants) {
+        this.grants = grants;
         this.repository = repository;
         this.gateway = gateway;
         this.schemas = schemas;
@@ -61,6 +63,32 @@ public class ToolService {
                                          ToolInvocationRequest request) {
         caller.require("tools.execute");
         ToolView tool = repository.requireActive(caller, toolKey, version);
+        grants.requireStandalone(caller, tool.toolId());
+        return dispatch(caller, tool, idempotencyKey, request);
+    }
+
+    public ToolInvocationResponse readForStep(Caller caller, ToolView tool, String workflow, String step,
+                                               String capability, int version, long revision,
+                                               String key, ToolInvocationRequest request) {
+        grants.requireStep(caller, workflow, step, capability, version, revision, tool, null);
+        if (!tool.endpoint().equals("stub://echo")) {
+            throw ApiException.forbidden("Only the local echo check is enabled for workflow reads.");
+        }
+        return dispatch(caller, tool, key, request);
+    }
+
+    ToolInvocationResponse readForAgent(Caller caller, ToolView tool, String key, ToolInvocationRequest request) {
+        caller.require("tools.execute");
+        if (!"stub://echo".equals(tool.endpoint()) && !"stub://uppercase".equals(tool.endpoint())) {
+            throw ApiException.forbidden("Only local agent tools are enabled.");
+        }
+        return dispatch(caller, tool, key, request);
+    }
+
+    private ToolInvocationResponse dispatch(Caller caller, ToolView tool, String idempotencyKey,
+                                             ToolInvocationRequest request) {
+        String toolKey = tool.toolKey();
+        int version = tool.version();
         if (tool.effect() != ToolEffect.READ_ONLY) {
             throw ApiException.forbidden("Only READ_ONLY tools can be invoked.");
         }

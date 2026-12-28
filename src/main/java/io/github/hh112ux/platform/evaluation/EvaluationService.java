@@ -5,6 +5,9 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.ArrayList;
+import io.github.hh112ux.platform.runtime.RunSnapshot;
 import java.util.stream.Collectors;
 import tools.jackson.databind.ObjectMapper;
 import io.github.hh112ux.platform.common.FailureCode;
@@ -72,6 +75,35 @@ public class EvaluationService {
         return transactions.execute(status -> {
             tenantScope.activate(caller);
             return repository.datasets(caller);
+        });
+    }
+
+    /** Score persisted outputs in workflow order. No second execution, charge or release eligibility. */
+    public List<Map<String, Object>> assessWorkflow(Caller caller, String key, int revision,
+                                                            List<RunSnapshot> steps) {
+        caller.require("platform.catalog.manage");
+        return transactions.execute(status -> {
+            tenantScope.activate(caller);
+            var dataset = repository.dataset(caller, key, revision).orElseThrow(() ->
+                    ApiException.notFound("EVALUATION_DATASET_NOT_FOUND", "The evaluation dataset is unavailable."));
+            if (dataset.cases().size() != steps.size()) throw TaskScorer.invalid();
+            var results = new ArrayList<Map<String, Object>>();
+            for (int i = 0; i < steps.size(); i++) {
+                var step = steps.get(i);
+                var sample = dataset.cases().get(i);
+                var executor = registry.resolve(step.release());
+                executor.authorizeRead(caller, step.input(), step.output());
+                if (!sample.input().equals(step.input()) || !executor.contract().outcomes().contains(sample.expectedOutcome())
+                        || !schemas.validate(step.release().outputSchema(), sample.expectedOutput()).valid()) {
+                    throw TaskScorer.invalid();
+                }
+                scorers.validate(executor, sample);
+                var actual = new CapabilityExecutor.Result(step.output(), step.validation(), step.outcome());
+                var quality = scorers.assess(executor, sample, actual,
+                        executor.matches(sample.expectedOutcome(), sample.expectedOutput(), actual));
+                results.add(Map.of("runId", step.runId(), "caseId", sample.caseId(), "quality", quality));
+            }
+            return results;
         });
     }
 

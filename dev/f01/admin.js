@@ -488,6 +488,11 @@ function renderEvaluation(run, rows) {
 async function init() {
   const mode = await (await fetch("/mode")).json();
   $("mode").textContent = mode.replay ? "协议回放" : "隔离开发桩";
+  if (mode.workflow) {
+    const link = node("a", "订单流程", "manage");
+    link.href = "/admin/workflows";
+    $("mode").before(link);
+  }
   if (!mode.admin || mode.replay) {
     $("identity").disabled = true;
     document.querySelectorAll("nav button").forEach(b => b.disabled = true);
@@ -502,6 +507,7 @@ async function init() {
       $("notice").append(" ", link, guide);
       return;
     }
+    if (mode.workflow) return notice("订单流程已单独开放。应用和能力管理未启用。");
     return notice("管理未开放。仅可从任务页查看示例目录。", true);
   }
   $("identity").onchange = () => perform(() => { reset(); return show(); });

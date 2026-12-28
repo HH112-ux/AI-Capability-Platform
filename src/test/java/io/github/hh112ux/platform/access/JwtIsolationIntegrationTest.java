@@ -729,6 +729,20 @@ class JwtIsolationIntegrationTest extends JwtApiFixture {
                 "workflows.run workflows.read runs.read tools.propose"));
         call(201, APP + "admin/workflows", operator,
                 workflowBody(approvalWorkflowKey, schema, approvalStep).toString());
+        try (var db = DriverManager.getConnection(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword());
+             var grant = db.prepareStatement("""
+                     insert into platform_workflow_tool_grants
+                       (tenant_id, application_id, workflow_key, step_key, tool_id, capability_id,
+                        capability_version, submitter, reviewer, target)
+                     select tenant_id, application_id, ?, 'only', tool_id, 'text-generation', 1,
+                            ?, 'named-reviewer', 'ticket' from platform_tools
+                     where tenant_id = 'local-development-tenant' and application_id = 'product-a' and tool_key = ?
+                     """)) {
+            grant.setString(1, approvalWorkflowKey);
+            grant.setString(2, approvalSubject);
+            grant.setString(3, toolKey);
+            assertEquals(1, grant.executeUpdate());
+        }
         var approvalStarted = mapper.readTree(call(202,
                 APP + "workflows/" + approvalWorkflowKey + "/versions/1/runs", approvalToken, runBody.toString()));
         UUID approvalRunId = UUID.fromString(approvalStarted.path("workflowRunId").asString());

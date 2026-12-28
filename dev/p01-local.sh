@@ -2,7 +2,7 @@
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-jar="$root/target/ai-capability-platform-0.4.0-beta.2.jar"
+jar="$root/target/ai-capability-platform-0.4.0-beta.3.jar"
 if [ ! -f "$jar" ]; then
     echo "Build the beta JAR first with JDK 25: ./mvnw -o -B -ntp -DskipTests package" >&2
     exit 1

@@ -16,6 +16,7 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class ToolProposalService {
 
+    private final WorkflowToolAccess grants;
     private final ToolRepository tools;
     private final ToolProposalRepository proposals;
     private final JsonSchemaService schemas;
@@ -23,7 +24,9 @@ public class ToolProposalService {
     private final ApplicationEventPublisher events;
 
     public ToolProposalService(ToolRepository tools, ToolProposalRepository proposals,
-                               JsonSchemaService schemas, ObjectMapper mapper, ApplicationEventPublisher events) {
+                               JsonSchemaService schemas, ObjectMapper mapper, ApplicationEventPublisher events,
+                               WorkflowToolAccess grants) {
+        this.grants = grants;
         this.events = events;
         this.tools = tools;
         this.proposals = proposals;
@@ -33,20 +36,25 @@ public class ToolProposalService {
 
     @Transactional
     public ToolProposalView create(Caller caller, String toolKey, int version, String key, ToolProposalRequest request) {
-        return create(caller, toolKey, version, key, request, null, null);
+        return create(caller, toolKey, version, key, request, null, null, null);
     }
 
     @Transactional
     public ToolProposalView createForStep(Caller caller, String toolKey, int version, ToolProposalRequest request,
                                           UUID runId, String stepKey) {
         // The unique run/step constraint and workflow transition share the caller's transaction.
-        return create(caller, toolKey, version, UUID.randomUUID().toString(), request, runId, stepKey);
+        return create(caller, toolKey, version, UUID.randomUUID().toString(), request, runId, stepKey, null);
+    }
+
+    ToolProposalView proposeDraft(Caller caller, UUID agentId, ToolProposalRequest request) {
+        return create(caller, "agent-review", 1, agentId.toString(), request, null, null, agentId);
     }
 
     private ToolProposalView create(Caller caller, String toolKey, int version, String key, ToolProposalRequest request,
-                                    UUID runId, String stepKey) {
+                                    UUID runId, String stepKey, UUID agentId) {
         caller.require("tools.propose");
         ToolView tool = tools.requireActive(caller, toolKey, version);
+        if (runId == null && agentId == null) grants.requireStandalone(caller, tool.toolId());
         if (tool.effect() != ToolEffect.PROPOSAL) {
             throw ApiException.forbidden("Only PROPOSAL tools accept proposals.");
         }
@@ -64,15 +72,20 @@ public class ToolProposalService {
         if (runId != null) {
             payload.put("workflowRunId", runId.toString()).put("workflowStepKey", stepKey);
         }
+        if (agentId != null) payload.put("agentRunId", agentId.toString());
         payload.set("input", request.input());
         String hash = CapabilityRepository.sha256(CapabilityRepository.canonicalJson(payload));
-        return proposals.create(caller, tool, key, hash, request, runId, stepKey);
+        return proposals.create(caller, tool, key, hash, request, runId, stepKey, agentId);
     }
 
     @Transactional
     public ToolProposalView get(Caller caller, UUID id) {
         caller.require("tools.read");
-        return proposals.require(caller, id, false);
+        var proposal = proposals.require(caller, id, false);
+        if (!caller.subject().equals(proposal.requestedBy())) {
+            grants.requireReviewer(caller, proposal, caller.subject(), caller.issuedAt());
+        }
+        return proposal;
     }
 
     @Transactional
@@ -87,6 +100,9 @@ public class ToolProposalService {
         caller.require("tools.read");
         caller.require("tools.review");
         var proposal = proposals.require(caller, id, true);
+        if ("PENDING".equals(proposal.status()) || proposal.decidedAt() != null) {
+            grants.requireReviewer(caller, proposal, caller.subject(), caller.issuedAt());
+        }
         if (!proposal.requestHash().equals(request.requestHash())) {
             throw ApiException.conflict("PROPOSAL_HASH_MISMATCH", "The reviewed proposal digest does not match.");
         }

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>订单流程 · AI 能力平台</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/admin.css">
+<link rel="stylesheet" href="/workflow.css">
+<script type="module" src="/workflow.js"></script>
+</head>
+<body>
+<header><div class="wrap line">
+  <div class="tools"><a class="manage" href="/admin">← 返回管理</a><strong>AI 能力平台</strong></div>
+  <span id="mode" class="badge replay">正在连接</span>
+</div></header>
+<main class="wrap">
+  <div class="line title"><h1>订单答复流程</h1><span id="app"></span></div>
+  <nav aria-label="订单流程">
+    <button id="design" aria-current="page">流程编排</button>
+    <button id="historyTab">执行记录</button>
+    <a id="graphLink" class="manage" href="/admin/document-flow" hidden>文档分析 · 条件与并行 →</a>
+  </nav>
+  <div id="notice" role="status" hidden></div>
+  <div id="workspace" hidden>
+    <section id="editor" class="panel">
+      <div class="line bar">
+        <div class="tools">
+          <select id="versions" aria-label="流程版本"></select>
+          <span id="revision" class="badge"></span>
+          <button id="newFlow" class="link">＋ 新建</button>
+        </div>
+        <div class="tools">
+          <button id="publish">保存并发布新版本</button>
+          <button class="go" id="execute">▷ 执行流程</button>
+        </div>
+      </div>
+      <div id="studio">
+        <div id="board">
+          <div id="viewport" aria-label="订单流程画布">
+            <div id="world">
+              <svg id="edges" aria-hidden="true"></svg>
+              <div id="cards"></div>
+            </div>
+          </div>
+          <div id="catalog" class="tools"></div>
+          <div class="tools" id="zoom">
+            <button id="minus" aria-label="缩小">−</button><output id="scale"></output>
+            <button id="plus" aria-label="放大">＋</button>
+            <button id="fit">适配视图</button><button id="reset">重置</button>
+          </div>
+          <small id="hint"></small>
+        </div>
+        <aside id="inspector" hidden>
+          <div class="line"><h2 id="heading"></h2><button id="close" aria-label="关闭配置">×</button></div>
+          <div id="config"></div>
+        </aside>
+      </div>
+      <div class="line bar footer">
+        <span id="validation" role="status"></span>
+        <small>仅生成模拟草稿，不发送</small>
+      </div>
+    </section>
+    <div id="historyView" hidden>
+      <div class="line">
+        <label>执行记录<select id="runs"></select></label>
+        <button id="refresh">刷新状态</button>
+      </div>
+      <section class="panel pad" id="empty">暂无执行记录。请先在流程编排中保存并发布版本，再执行流程。</section>
+      <div id="details" hidden>
+        <section class="panel pad">
+          <div class="line"><h2>执行详情 <span class="badge" id="state"></span></h2><button class="warn" id="cancel">取消执行</button></div>
+          <code id="runId"></code>
+          <div id="checkpoint"></div>
+          <div id="results"></div>
+          <div id="total"></div>
+        </section>
+        <aside>
+          <section class="panel pad" id="decision">
+            <h2>具名审批</h2>
+            <div id="reviewer"></div>
+            <p>批准后继续生成草稿。拒绝后本次执行终止。</p>
+            <div class="actions"><button class="go" id="approve">批准并恢复</button><button class="warn" id="reject">拒绝</button></div>
+          </section>
+          <section class="panel pad">
+            <h2>审计记录</h2><div id="trail"></div>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </div>
+  <button id="retry" hidden>重新连接</button>
+</main>
+</body>
+</html>

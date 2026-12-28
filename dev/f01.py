@@ -9,6 +9,15 @@ from pathlib import Path
 from f01_replay import Replay
 
 ASSETS = Path(__file__).parent / "f01"
+GRAPH_FILES = {"/admin/document-flow": ("graph.html", "text/html"),
+               "/graph.js": ("graph.js", "text/javascript"),
+               "/graph.css": ("graph.css", "text/css"),
+               "/graph.json": ("graph.json", "application/json")}
+WORKFLOW_FILES = {"/admin/workflows": ("workflow.html", "text/html"),
+                  "/canvas.js": ("canvas.js", "text/javascript"),
+                  "/workflow.js": ("workflow.js", "text/javascript"),
+                  "/workflow.css": ("workflow.css", "text/css"),
+                  "/workflow-fixture.js": ("workflow-fixture.js", "text/javascript")}
 FILES = {"/knowledge": ("knowledge.html", "text/html"),
          "/knowledge.js": ("knowledge.js", "text/javascript"),
          "/knowledge.css": ("knowledge.css", "text/css"),
@@ -83,11 +92,23 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
                 return self.respond(503, {"error": "请先运行 dev/k03-replay.sh 生成有效的本机报告。"})
             return self.respond(200, report, "text/html")
+        workflow = getattr(self.server, "workflow", None)
+        if workflow == "api" and self.path.startswith("/w01/"):
+            from w01_proxy import forward
+            return forward(self, host)
+        if workflow == "api" and self.command == "GET" and self.path in GRAPH_FILES:
+            name, mime = GRAPH_FILES[self.path]
+            return self.respond(200, (ASSETS / name).read_bytes(), mime)
+        if workflow and self.command == "GET" and self.path in WORKFLOW_FILES:
+            name, mime = WORKFLOW_FILES[self.path]
+            return self.respond(200, (ASSETS / name).read_bytes(), mime)
         if self.command == "GET" and self.path in FILES:
             name, mime = FILES[self.path]
             return self.respond(200, (ASSETS / name).read_bytes(), mime)
         if self.command == "GET" and self.path == "/mode":
             mode = {"replay": self.server.api_port is None, "admin": self.server.admin}
+            if workflow:
+                mode["workflow"] = workflow
             if k03:
                 mode["k03"] = True
             return self.respond(200, mode)
@@ -209,7 +230,16 @@ if __name__ == "__main__":
     parser.add_argument("--api-port", type=int, help="Confirmed isolated P01 stub port on 127.0.0.1")
     parser.add_argument("--admin", action="store_true", help="Enable management on a confirmed isolated P03 fixture only")
     parser.add_argument("--k03", action="store_true", help="Show local synthetic routing replay only")
+    parser.add_argument("--w01", action="store_true", help="Enable synthetic workflow editor")
+    parser.add_argument("--w01-api-port", type=int, help="Isolated W02 loopback API port")
+    parser.add_argument("--w01-identities", type=Path, help="Local W02 fixture identities.json")
     args = parser.parse_args()
+    if (args.w01_api_port is None) != (args.w01_identities is None):
+        parser.error("--w01-api-port and --w01-identities must be used together")
+    if args.w01_api_port is not None:
+        if (args.w01 or args.api_port is not None or args.w01_api_port == args.port
+                or not 1 <= args.w01_api_port <= 65535 or not args.w01_identities.is_file()):
+            parser.error("Use a separate W02 port and fixture identities file without --api-port or --w01")
     if args.k03 and args.api_port is not None:
         parser.error("--k03 requires offline replay without --api-port")
     if args.admin and not args.api_port:
@@ -217,12 +247,17 @@ if __name__ == "__main__":
     if args.api_port is not None and (args.api_port == args.port or not 1 <= args.api_port <= 65535):
         parser.error("Choose a separate valid local API port")
     with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
+        server.workflow = "api" if args.w01_api_port else "fixture" if args.w01 else None
+        server.w01_port = args.w01_api_port
+        server.w01_identities = args.w01_identities
         server.admin = args.admin
         server.api_port = args.api_port
         if args.api_port is None:
             server.replay = Replay()
             server.k03 = args.k03
         mode = "协议回放" if args.api_port is None else f"本机 API 端口 {args.api_port}"
+        if server.workflow:
+            mode += f" · W01 → W02 本机端口 {args.w01_api_port}" if args.w01_api_port else " · W01 浏览器模拟"
         print(f"F01–F05 · {mode} · http://127.0.0.1:{server.server_port}/", flush=True)
         try:
             server.serve_forever()

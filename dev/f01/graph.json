@@ -1,0 +1,93 @@
+{
+  "workflowKey": "document-flow",
+  "name": "文档分析",
+  "inputSchema": "{\"$schema\": \"https://json-schema.org/draft/2020-12/schema\", \"type\": \"object\", \"required\": [\"text\", \"kind\"], \"additionalProperties\": false, \"properties\": {\"text\": {\"type\": \"string\", \"minLength\": 1}, \"kind\": {\"type\": \"string\", \"enum\": [\"scan\", \"text\"]}}}",
+  "outputSchema": "{\"$schema\": \"https://json-schema.org/draft/2020-12/schema\", \"type\": \"object\", \"required\": [\"summary\", \"keywords\"], \"additionalProperties\": false, \"properties\": {\"summary\": {\"type\": \"object\"}, \"keywords\": {\"type\": \"object\"}}}",
+  "steps": [
+    {
+      "stepKey": "ocr",
+      "capabilityId": "text-generation",
+      "capabilityVersion": 1,
+      "inputTemplate": {
+        "text": {
+          "$from": "input.text"
+        }
+      }
+    },
+    {
+      "stepKey": "parse",
+      "capabilityId": "text-generation",
+      "capabilityVersion": 1,
+      "inputTemplate": {
+        "text": {
+          "$from": "input.text"
+        }
+      }
+    },
+    {
+      "stepKey": "analysis",
+      "capabilityId": "text-generation",
+      "capabilityVersion": 1,
+      "inputTemplate": {
+        "text": {
+          "$from": "steps.route.text"
+        }
+      }
+    },
+    {
+      "stepKey": "summary",
+      "capabilityId": "text-generation",
+      "capabilityVersion": 1,
+      "inputTemplate": {
+        "text": {
+          "$from": "steps.analysis.text"
+        }
+      }
+    },
+    {
+      "stepKey": "keywords",
+      "capabilityId": "structured-extraction",
+      "capabilityVersion": 1,
+      "inputTemplate": {
+        "text": {
+          "$from": "steps.analysis.text"
+        },
+        "fields": [
+          {
+            "name": "keyword",
+            "type": "string",
+            "description": "关键词",
+            "required": true
+          }
+        ]
+      }
+    }
+  ],
+  "graph": {
+    "stages": [
+      {
+        "key": "route",
+        "branches": [
+          "ocr",
+          "parse"
+        ],
+        "field": "kind",
+        "match": "scan"
+      },
+      {
+        "key": "content",
+        "branches": [
+          "analysis"
+        ]
+      },
+      {
+        "key": "join",
+        "branches": [
+          "summary",
+          "keywords"
+        ]
+      }
+    ],
+    "budgetLimit": 1000000000
+  }
+}

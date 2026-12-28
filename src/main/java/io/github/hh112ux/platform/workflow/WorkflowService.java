@@ -19,10 +19,14 @@ import io.github.hh112ux.platform.runtime.RunRequest;
 import io.github.hh112ux.platform.runtime.RunService;
 import io.github.hh112ux.platform.runtime.RunSnapshot;
 import io.github.hh112ux.platform.tools.ToolEffect;
+import io.github.hh112ux.platform.tools.ToolInvocationRequest;
+import io.github.hh112ux.platform.tools.ToolService;
+import io.github.hh112ux.platform.tools.WorkflowToolAccess;
 import io.github.hh112ux.platform.tools.ToolProposalRequest;
 import io.github.hh112ux.platform.tools.ToolProposalService;
 import io.github.hh112ux.platform.tools.ToolRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -43,12 +47,17 @@ public class WorkflowService {
     private final TenantScope tenantScope;
     private final ToolRepository tools;
     private final ToolProposalService proposals;
+    private final WorkflowToolAccess grants;
+    private final ToolService toolService;
 
     public WorkflowService(WorkflowRepository repository, CapabilityRepository capabilities,
                            RunService runs, JsonSchemaService schemas, ObjectMapper mapper,
                            TransactionTemplate transactions, WorkflowProperties properties,
                            TenantScope tenantScope, ToolRepository tools, ToolProposalService proposals,
-                         ApplicationAccess access, SubjectAccessService subjectAccess) {
+                           ApplicationAccess access, SubjectAccessService subjectAccess,
+                           WorkflowToolAccess grants, ToolService toolService) {
+        this.grants = grants;
+        this.toolService = toolService;
         this.access = access;
         this.subjectAccess = subjectAccess;
         this.tools = tools;
@@ -84,12 +93,30 @@ public class WorkflowService {
         return repository.require(caller, workflowKey, version);
     }
 
+    private void checkTools(Caller caller, String key, WorkflowStepView step) {
+        if (step.approval() != null) {
+            var gate = step.approval();
+            var tool = tools.requireActive(caller, gate.toolKey(), gate.toolVersion());
+            grants.requireStep(caller, key, step.stepKey(), step.capabilityId(), step.capabilityVersion(),
+                    step.bindingRevision(), tool, gate.target());
+        }
+        if (step.readTool() != null) {
+            var read = step.readTool();
+            var tool = tools.requireActive(caller, read.toolKey(), read.toolVersion());
+            grants.requireStep(caller, key, step.stepKey(), step.capabilityId(), step.capabilityVersion(),
+                    step.bindingRevision(), tool, null);
+        }
+    }
+
+    @Transactional
     public WorkflowRunView start(Caller caller, String workflowKey, int version,
                                  String idempotencyKey, WorkflowRunRequest request) {
         caller.require("workflows.run");
         WorkflowView workflow = repository.require(caller, workflowKey, version);
-        if (workflow.steps().stream().anyMatch(step -> step.approval() != null)) {
-            caller.require("tools.propose");
+        for (var step : workflow.steps()) {
+            if (step.approval() != null) caller.require("tools.propose");
+            if (step.readTool() != null) caller.require("tools.execute");
+            checkTools(caller, workflowKey, step);
         }
         JsonSchemaService.ValidationResult valid = schemas.validate(workflow.inputSchema().toString(), request.input());
         if (!valid.valid()) {
@@ -148,6 +175,10 @@ public class WorkflowService {
                         work.applicationId(), snapshot.submittedBy()));
                 return;
             }
+            if (definition.graph() != null) {
+                transactions.executeWithoutResult(status -> tick(work, snapshot, definition));
+                return;
+            }
             if (snapshot.currentStep() >= definition.steps().size()) {
                 repository.fail(work, "WORKFLOW_STATE_INVALID", "The workflow cursor is outside its published step plan.");
                 return;
@@ -183,6 +214,7 @@ public class WorkflowService {
                         Set.of("tools.propose"));
                 transactions.executeWithoutResult(status -> {
                     requireActorAccess(snapshot);
+                    checkTools(author, snapshot.workflowKey(), step);
                     var proposal = proposals.createForStep(author, gate.toolKey(), gate.toolVersion(),
                             new ToolProposalRequest(gate.target(), input, gate.ttlSeconds()),
                             snapshot.workflowRunId(), step.stepKey());
@@ -196,9 +228,21 @@ public class WorkflowService {
                 if (step.approval() != null) {
                     requireApprovedInput(worker, snapshot, step, input);
                 }
+                UUID invocationId = null;
+                if (step.readTool() != null) {
+                    var read = step.readTool();
+                    var tool = tools.requireActive(worker, read.toolKey(), read.toolVersion());
+                    var receipt = toolService.readForStep(worker, tool, snapshot.workflowKey(), step.stepKey(),
+                            step.capabilityId(), step.capabilityVersion(), step.bindingRevision(),
+                            runKey, new ToolInvocationRequest(input));
+                    invocationId = receipt.invocationId();
+                    if (!"SUCCEEDED".equals(receipt.status()) || !input.equals(receipt.output())) {
+                        throw ApiException.conflict("WORKFLOW_READ_FAILED", "The local input check failed.");
+                    }
+                }
                 var accepted = runs.submitPinned(worker, step.capabilityId(), step.capabilityVersion(), runKey,
                         new RunRequest(input, Map.of(), RunMode.ASYNC), step.bindingRevision());
-                repository.attachCurrentRun(work, accepted.snapshot().runId());
+                repository.attachCurrentRun(work, accepted.snapshot().runId(), step.stepKey(), invocationId);
                 return accepted.snapshot();
             });
             if (!current.status().terminal()) {
@@ -216,13 +260,117 @@ public class WorkflowService {
         }
     }
 
+    private void tick(WorkflowRepository.Work work, WorkflowRepository.WorkSnapshot snapshot, WorkflowView definition) {
+        var states = repository.lockGraph(work);
+        requireActorAccess(snapshot);
+        var owner = new Caller(work.tenantId(), work.applicationId(), snapshot.submittedBy(),
+                Set.of("runs.create", "runs.read", "run_owner_only"));
+        var worker = new Caller(work.tenantId(), work.applicationId(), "workflow-worker", Set.of());
+        var graph = definition.graph();
+        int cursor = snapshot.currentStep();
+        var stage = graph.stages().get(cursor);
+        var results = new java.util.LinkedHashMap<>(snapshot.stepResults());
+        var id = work.workflowRunId();
+        var barrier = new WorkflowGraph.Node("RUNNING", null, 0);
+        repository.transition(worker, id, states, stage.key(), barrier);
+        long remaining = graph.budgetLimit() - states.values().stream().mapToLong(WorkflowGraph.Node::reservation).sum();
+        boolean waiting = false;
+        String failure = null;
+        boolean cancelled = false;
+        var joined = mapper.createObjectNode();
+        JsonNode value = null;
+        for (var step : definition.steps()) {
+            var key = step.stepKey();
+            if (!stage.branches().contains(key)) continue;
+            if (!stage.selected(key, snapshot.input())) {
+                repository.transition(worker, id, states, key, barrier.finish("SKIPPED"));
+                continue;
+            }
+            var node = states.get(key);
+            if (node == null) {
+                var input = render(step.inputTemplate(), snapshot.input(), snapshot.stepResults());
+                var child = runs.submitPinned(owner, step.capabilityId(), step.capabilityVersion(),
+                        workflowStepIdempotencyKey(id, step), new RunRequest(input, Map.of(), RunMode.ASYNC),
+                        step.bindingRevision()).snapshot();
+                // Roll back the whole fan-out before workers can see any over-budget child.
+                if (child.reservation() > remaining) throw ApiException.conflict("BUDGET_EXCEEDED", "Graph budget exhausted.");
+                remaining -= child.reservation();
+                repository.transition(worker, id, states, key, new WorkflowGraph.Node("RUNNING", child.runId(), child.reservation()));
+                waiting = true;
+                continue;
+            }
+            if ("RUNNING".equals(node.status())) {
+                var child = runs.get(owner, node.runId());
+                if (!child.status().terminal()) {
+                    waiting = true;
+                    continue;
+                }
+                repository.transition(worker, id, states, key, node.finish(child.status().name()));
+                if (child.status() != io.github.hh112ux.platform.runtime.RunStatus.SUCCEEDED) {
+                    cancelled |= child.status() == io.github.hh112ux.platform.runtime.RunStatus.CANCELLED;
+                    failure = child.errorCode() == null ? "WORKFLOW_STEP_FAILED" : FailureCode.safe(child.errorCode());
+                    continue;
+                }
+                results.put(key, child.output());
+            }
+            value = mapper.valueToTree(results.get(key));
+            joined.set(key, value);
+        }
+        if (failure != null) {
+            repository.checkpoint(work, states, results, cursor, null);
+            if (cancelled) repository.cancel(owner, id);
+            else repository.fail(work, failure, "A branch failed.");
+            return;
+        }
+        JsonNode output = null;
+        if (!waiting) {
+            if (!stage.conditional() && stage.branches().size() > 1) value = joined;
+            results.put(stage.key(), value);
+            repository.transition(worker, id, states, stage.key(), barrier.finish("SUCCEEDED"));
+            if (++cursor == graph.stages().size()) {
+                output = resolveWorkflowOutput(definition.outputSchema(), results, value);
+                if (!schemas.validate(definition.outputSchema().toString(), output).valid()) {
+                    repository.checkpoint(work, states, results, cursor, null);
+                    repository.fail(work, "WORKFLOW_OUTPUT_INVALID", "Invalid joined result.");
+                    return;
+                }
+            }
+        }
+        repository.checkpoint(work, states, results, cursor, output);
+        if (output == null) repository.release(work, waiting ? properties.retryDelayMilliseconds() : 0);
+    }
+
+    private void validateGraph(WorkflowRegistrationRequest request, JsonNode input, Map<String, JsonNode> outputs,
+                               Map<String, JsonNode> inputs) {
+        request.graph().validate(request.steps(), input, outputs);
+        var available = new java.util.LinkedHashMap<String, JsonNode>();
+        int index = 0;
+        for (var stage : request.graph().stages()) {
+            var joined = mapper.createObjectNode().put("type", "object");
+            var properties = joined.putObject("properties");
+            var first = outputs.get(stage.branches().getFirst());
+            for (var key : stage.branches()) {
+                var step = request.steps().get(index++);
+                validateMapping(step.inputTemplate(), inputs.get(key), input, available);
+                if (stage.conditional() && !first.equals(outputs.get(key))) throw WorkflowGraph.invalid();
+                properties.set(key, outputs.get(key));
+            }
+            if (!stage.conditional()) stage.branches().forEach(key -> available.put(key, outputs.get(key)));
+            available.put(stage.key(), stage.conditional() || stage.branches().size() == 1 ? first : joined);
+        }
+    }
+
     private void requireApprovedInput(Caller worker, WorkflowRepository.WorkSnapshot snapshot,
                                       WorkflowStepView step, JsonNode input) {
         var gate = step.approval();
         var reader = new Caller(worker.tenantId(), worker.applicationId(), worker.subject(), Set.of("tools.read"));
         var proposal = proposals.get(reader, snapshot.currentProposalId());
+        grants.requireReviewer(reader, proposal, proposal.decidedBy(), proposal.decidedAt());
+        if (!proposal.expiresAt().isAfter(java.time.Instant.now())) {
+            throw ApiException.conflict("APPROVAL_EXPIRED", "The step approval expired before dispatch.");
+        }
         var tool = tools.requireActive(reader, gate.toolKey(), gate.toolVersion());
-        if (!"APPROVED".equals(proposal.status()) || !snapshot.workflowRunId().equals(proposal.workflowRunId())
+        if (!worker.subject().equals(proposal.requestedBy()) || !"APPROVED".equals(proposal.status()) || !snapshot.workflowRunId().equals(proposal.workflowRunId())
                 || !step.stepKey().equals(proposal.workflowStepKey()) || !gate.target().equals(proposal.target())
                 || tool.effect() != ToolEffect.PROPOSAL || !gate.toolKey().equals(proposal.toolKey())
                 || gate.toolVersion() != proposal.toolVersion() || !input.equals(proposal.input())) {
@@ -314,7 +462,10 @@ public class WorkflowService {
     }
 
     private JsonNode copyValue(JsonNode source, String field) {
-        JsonNode value = field.isBlank() ? source : source.path(field);
+        JsonNode value = source;
+        if (!field.isEmpty()) {
+            for (String part : field.split("\\.", -1)) value = value.path(part);
+        }
         if (value.isMissingNode()) {
             throw ApiException.badRequest("INVALID_WORKFLOW_TEMPLATE", "A workflow input reference does not exist in its source value.");
         }
@@ -323,18 +474,35 @@ public class WorkflowService {
 
     private void validateDefinition(Caller caller, WorkflowRegistrationRequest request) {
         JsonNode inputSchema = mapper.readTree(request.inputSchema());
-        var stepKeys = new LinkedHashSet<String>();
+        var outputs = new java.util.LinkedHashMap<String, JsonNode>();
+        if (request.graph() != null && request.steps().stream().anyMatch(s -> s.approval() != null || s.readTool() != null)) {
+            throw WorkflowGraph.invalid();
+        }
+        var inputs = new java.util.LinkedHashMap<String, JsonNode>();
         for (WorkflowStepRequest step : request.steps()) {
-            if (!stepKeys.add(step.stepKey())) {
+            if (outputs.containsKey(step.stepKey())) {
                 throw ApiException.badRequest("INVALID_WORKFLOW", "Workflow step keys must be unique.");
-            }
-            for (String path : references(step.inputTemplate())) {
-                validateReference(caller, path, inputSchema, stepKeys.stream()
-                        .filter(key -> !key.equals(step.stepKey())).collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new)), request.steps());
             }
             var release = capabilities.release(caller.tenantId(), step.capabilityId(), step.capabilityVersion())
                     .orElseThrow(() -> ApiException.notFound("VERSION_NOT_FOUND", "A workflow step capability is unavailable."));
             validateTemplateShape(step.inputTemplate(), release.inputSchema());
+            if (request.graph() == null) {
+                validateMapping(step.inputTemplate(), mapper.readTree(release.inputSchema()), inputSchema, outputs);
+            } else {
+                inputs.put(step.stepKey(), mapper.readTree(release.inputSchema()));
+            }
+            if (step.readTool() != null) {
+                if (step.approval() == null) {
+                    throw ApiException.badRequest("INVALID_APPROVAL_TOOL", "Workflow tool reads require a named approval.");
+                }
+                caller.require("tools.read");
+                var tool = tools.requireActive(caller, step.readTool().toolKey(), step.readTool().toolVersion());
+                if (tool.effect() != ToolEffect.READ_ONLY || !"stub://echo".equals(tool.endpoint())) {
+                    throw ApiException.badRequest("INVALID_READ_TOOL", "Expected a local read-only echo tool.");
+                }
+                validateTemplateShape(step.inputTemplate(), tool.inputSchema().toString());
+                validateMapping(step.inputTemplate(), tool.inputSchema(), inputSchema, outputs);
+            }
             if (step.approval() != null) {
                 caller.require("tools.read");
                 var gate = step.approval();
@@ -343,55 +511,64 @@ public class WorkflowService {
                     throw ApiException.badRequest("INVALID_APPROVAL_TOOL", "Approval steps require a PROPOSAL tool.");
                 }
                 validateTemplateShape(step.inputTemplate(), tool.inputSchema().toString());
+                validateMapping(step.inputTemplate(), tool.inputSchema(), inputSchema, outputs);
             }
+            var output = mapper.readTree(release.outputSchema());
+            if ("structured-extraction".equals(step.capabilityId()) && step.inputTemplate().path("fields").isArray()
+                    && output.path("properties").path("fields") instanceof tools.jackson.databind.node.ObjectNode fieldSchema) {
+                var fields = mapper.createObjectNode();
+                for (var field : step.inputTemplate().path("fields")) {
+                    var name = field.path("name").asString("");
+                    if (name.isBlank() || fields.has(name)) throw invalidMapping();
+                    fields.putObject(name).put("type", field.path("type").asString(""));
+                }
+                fieldSchema.set("properties", fields);
+            }
+            outputs.put(step.stepKey(), output);
         }
+        if (request.graph() != null) validateGraph(request, inputSchema, outputs, inputs);
     }
 
-    private Set<String> references(JsonNode value) {
-        var references = new LinkedHashSet<String>();
-        collectReferences(value, references);
-        return references;
-    }
-
-    private void collectReferences(JsonNode value, Set<String> result) {
+    private void validateMapping(JsonNode value, JsonNode target, JsonNode input, Map<String, JsonNode> outputs) {
+        if (value.has("$from")) {
+            if (value.size() != 1 || !value.path("$from").isTextual()) throw invalidMapping();
+            String[] path = value.path("$from").asString().split("\\.", -1);
+            if (path.length < 2) throw invalidMapping();
+            boolean fromInput = "input".equals(path[0]);
+            JsonNode source = fromInput ? input : "steps".equals(path[0]) ? outputs.get(path[1]) : null;
+            if (source == null) throw invalidMapping();
+            for (int i = fromInput ? 1 : 2; i < path.length; i++) {
+                source = source.path("properties").path(path[i]);
+                if (path[i].isBlank() || source.isMissingNode()) throw invalidMapping();
+            }
+            var type = source.path("type").asString("");
+            var expected = target.path("type").asString("");
+            if (!expected.isEmpty() && !expected.equals(type)
+                    && !("number".equals(expected) && "integer".equals(type))) throw invalidMapping();
+            return;
+        }
         if (value.isObject()) {
-            if (value.size() == 1 && value.path("$from").isTextual()) {
-                result.add(value.path("$from").asString());
-                return;
+            if (!"object".equals(target.path("type").asString("object"))) throw invalidMapping();
+            for (var required : target.path("required")) if (!value.has(required.asString())) throw invalidMapping();
+            for (var field : value.properties()) {
+                var property = target.path("properties").path(field.getKey());
+                if (property.isMissingNode() && !target.path("additionalProperties").asBoolean(true)) throw invalidMapping();
+                validateMapping(field.getValue(), property, input, outputs);
             }
-            value.forEach(child -> collectReferences(child, result));
         } else if (value.isArray()) {
-            value.forEach(child -> collectReferences(child, result));
+            if (!"array".equals(target.path("type").asString("array"))
+                    || value.size() < target.path("minItems").asInt(0)
+                    || value.size() > target.path("maxItems").asInt(Integer.MAX_VALUE)) throw invalidMapping();
+            value.forEach(item -> validateMapping(item, target.path("items"), input, outputs));
+        } else if (target.isObject()) {
+            var schema = mapper.createObjectNode().put("$schema", "https://json-schema.org/draft/2020-12/schema");
+            schema.setAll((tools.jackson.databind.node.ObjectNode) target);
+            if (!schemas.validate(schema.toString(), value).valid()) throw invalidMapping();
         }
     }
 
-    private void validateReference(Caller caller, String path, JsonNode workflowInputSchema,
-                                   Set<String> currentKeys, List<WorkflowStepRequest> allSteps) {
-        String[] parts = path.split("\\.", 3);
-        if (parts.length < 2) {
-            throw ApiException.badRequest("INVALID_WORKFLOW_TEMPLATE", "Workflow references use input.field or steps.stepKey.field.");
-        }
-        if ("input".equals(parts[0])) {
-            if (!workflowInputSchema.path("properties").has(parts[1])) {
-                throw ApiException.badRequest("INVALID_WORKFLOW_TEMPLATE", "A workflow input reference is absent from the workflow input schema.");
-            }
-            return;
-        }
-        if ("steps".equals(parts[0])) {
-            if (!currentKeys.contains(parts[1])) {
-                throw ApiException.badRequest("INVALID_WORKFLOW_TEMPLATE", "Workflow steps can only refer to earlier step keys.");
-            }
-            WorkflowStepRequest source = allSteps.stream().filter(candidate -> candidate.stepKey().equals(parts[1]))
-                    .findFirst().orElseThrow();
-            var release = capabilities.release(caller.tenantId(), source.capabilityId(), source.capabilityVersion())
-                    .orElseThrow(() -> ApiException.notFound("VERSION_NOT_FOUND", "A workflow step capability is unavailable."));
-            JsonNode schema = mapper.readTree(release.outputSchema());
-            if (parts.length == 3 && !schema.path("properties").has(parts[2])) {
-                throw ApiException.badRequest("INVALID_WORKFLOW_TEMPLATE", "A workflow step reference is absent from the preceding step output schema.");
-            }
-            return;
-        }
-        throw ApiException.badRequest("INVALID_WORKFLOW_TEMPLATE", "Workflow references must start with input or steps.");
+    private ApiException invalidMapping() {
+        return ApiException.badRequest("INVALID_WORKFLOW_TEMPLATE", "The source path or value does not match the step contract.");
     }
 
     private void validateTemplateShape(JsonNode template, String capabilityInputSchema) {

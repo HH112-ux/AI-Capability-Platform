@@ -13,7 +13,13 @@ public record WorkflowStepRequest(
         @NotBlank @Pattern(regexp = "[a-z][a-z0-9-]{1,63}") String capabilityId,
         @Min(1) @Max(1000) int capabilityVersion,
         @NotNull JsonNode inputTemplate,
-        @Valid WorkflowApproval approval) {
+        @Valid WorkflowApproval approval,
+        @Valid WorkflowReadTool readTool) {
+
+    public WorkflowStepRequest(String stepKey, String capabilityId, int capabilityVersion, JsonNode inputTemplate,
+                               WorkflowApproval approval) {
+        this(stepKey, capabilityId, capabilityVersion, inputTemplate, approval, null);
+    }
 
     public WorkflowStepRequest(String stepKey, String capabilityId, int capabilityVersion, JsonNode inputTemplate) {
         this(stepKey, capabilityId, capabilityVersion, inputTemplate, null);

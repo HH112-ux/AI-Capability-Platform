@@ -15,7 +15,7 @@ class WorkflowLoggingTest {
     void errorFieldsDiscardUntrustedCodeAndMessage() {
         var repository = mock(WorkflowRepository.class);
         var service = new WorkflowService(repository, null, null, null, null, null,
-                null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null);
         var work = new WorkflowRepository.Work(UUID.randomUUID(), "tenant", "app", 1, "worker");
         when(repository.snapshot(work)).thenThrow(ApiException.badRequest(LogProbe.MARKER, LogProbe.MARKER));
         service.execute(work);

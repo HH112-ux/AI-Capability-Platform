@@ -878,6 +878,23 @@ class PlatformRuntimeIntegrationTests {
         template.putObject("text").put("$from", "input.text");
         var step = new WorkflowStepRequest("draft", "text-generation", 1, template,
                 new WorkflowApproval(tool.toolKey(), 1, "draft reply", ttl));
+        try (var connection = java.sql.DriverManager.getConnection(POSTGRES.getJdbcUrl(),
+                POSTGRES.getUsername(), POSTGRES.getPassword());
+             var grant = connection.prepareStatement("""
+                     insert into platform_workflow_tool_grants
+                       (tenant_id, application_id, workflow_key, step_key, tool_id, capability_id,
+                        capability_version, submitter, reviewer, target)
+                     values (?, 'product-a', ?, 'draft', ?, 'text-generation', 1, ?, ?, 'draft reply')
+                     """)) {
+            grant.setString(1, TENANT);
+            grant.setString(2, key);
+            grant.setObject(3, tool.toolId());
+            grant.setString(4, workflowAuthor.subject());
+            grant.setString(5, workflowReviewer.subject());
+            assertEquals(1, grant.executeUpdate());
+        } catch (java.sql.SQLException exception) {
+            throw new AssertionError(exception);
+        }
         workflows.register(workflowAuthor, new WorkflowRegistrationRequest(key, "Review", "", schema, schema, List.of(step)));
         var request = new WorkflowRunRequest(mapper.createObjectNode().put("text", "confirm contents"));
         var unauthorized = new Caller(TENANT, "product-a", "other", Set.of("workflows.run"));
@@ -966,7 +983,7 @@ class PlatformRuntimeIntegrationTests {
         var result = workflows.getRun(workflowAuthor, waiting.workflowRunId());
         assertEquals("SUCCEEDED", result.status(), result.errorMessage());
         assertEquals(1, countRuns("workflow-" + waiting.workflowRunId() + "-1"));
-        assertEquals(List.of("queued", "approval_requested", "approval_granted", "completed"),
+        assertEquals(List.of("queued", "approval_requested", "approval_granted", "child_started", "completed"),
                 workflows.events(workflowAuthor, waiting.workflowRunId(), 0).stream().map(e -> e.type()).toList());
         assertEquals(receipt, proposals.decide(workflowReviewer, proposal.proposalId(), choice));
         assertTrue(workflowRepository.claim("replay", 30).isEmpty());

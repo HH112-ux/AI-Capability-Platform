@@ -1,6 +1,6 @@
 # AI Capability Platform
 
-> **v0.4.0-beta.2 预发布**　[检索、扫描页、模拟路由与提示词对比](docs/phase2/README.md) · [本地复演与限制](docs/beta.md) · [OpenAPI](docs/openapi/platform-v1.json) · [数据看板](docs/dashboard-contract.md)。本分支含开发后台、应用管理、知识入库、账本和结构化流。仅用隔离空库和合成数据。下文正式版记录仍对应 v0.3.0。
+> **v0.4.0-beta.3 预发布**　[工作流画布与审批](docs/phase3/README.md) · [条件和并行分支](docs/w03-contract.md) · [受控多步骤 Agent](docs/w04-contract.md) · [OpenAPI](docs/openapi/platform-v1.json) · [本地复演与限制](docs/beta.md)。试用暂停，仅供隔离环境合成验证。下文正式版记录仍对应 v0.3.0。
 
 [![CI](https://github.com/HH112-ux/AI-Capability-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/HH112-ux/AI-Capability-Platform/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)

@@ -10,5 +10,5 @@ public record WorkflowRunView(UUID workflowRunId, String workflowKey, int workfl
                               String status, int currentStep, UUID currentRunId, UUID currentProposalId, JsonNode output,
                               Map<String, JsonNode> stepResults, long lastEventId,
                               String errorCode, String errorMessage, Instant createdAt,
-                              Instant updatedAt, Instant completedAt) {
+                              Instant updatedAt, Instant completedAt, Map<String, WorkflowGraph.Node> nodeStates) {
 }
