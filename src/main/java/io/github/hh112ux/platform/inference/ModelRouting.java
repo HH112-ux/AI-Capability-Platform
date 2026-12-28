@@ -21,7 +21,7 @@ public record ModelRouting(Map<String, Deployment> deployments, Set<String> loca
     public record Deployment(String provider, String url, String model, String apiKey,
                              Set<String> grants, boolean disabled) {
         public Deployment {
-            if (!Set.of("openai", "ollama", "deepseek").contains(provider)
+            if (provider == null || !Set.of("openai", "ollama", "deepseek", "vllm").contains(provider)
                     || model == null || model.isBlank() || model.length() > 160 || grants == null || grants.isEmpty()) {
                 throw new IllegalArgumentException("Incomplete deployment");
             }
@@ -33,6 +33,11 @@ public record ModelRouting(Map<String, Deployment> deployments, Set<String> loca
             URI endpoint = URI.create(url);
             if (endpoint.getHost() == null) throw new IllegalArgumentException("Invalid endpoint");
             boolean local = Set.of("127.0.0.1", "localhost", "[::1]").contains(endpoint.getHost());
+            if ("vllm".equals(provider) && (!local || endpoint.getPort() < 1 || endpoint.getPort() > 65535
+                    || !"/v1".equals(endpoint.getRawPath()) || model.startsWith("@") || model.contains("|")
+                    || model.codePoints().anyMatch(c -> Character.isWhitespace(c) || Character.isISOControl(c)))) {
+                throw new IllegalArgumentException("vLLM requires a loopback /v1 endpoint with port and a served model name");
+            }
             if (endpoint.getUserInfo() != null || endpoint.getQuery() != null || endpoint.getFragment() != null
                     || !("https".equals(endpoint.getScheme()) || local && "http".equals(endpoint.getScheme()))
                     || "ollama".equals(provider) && (!local || apiKey != null && !apiKey.isBlank())

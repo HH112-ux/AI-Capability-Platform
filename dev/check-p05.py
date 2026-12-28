@@ -15,7 +15,7 @@ import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
-JAR = ROOT / "target/ai-capability-platform-0.4.0-beta.3.jar"
+JAR = ROOT / "target/ai-capability-platform-0.4.0-beta.4.jar"
 APP = "/api/v1/apps/product-a"
 SUBMIT = APP + "/capabilities/text-generation/versions/1/runs"
 MARK = "SYNTHETIC_P05_" + secrets.token_hex(12)

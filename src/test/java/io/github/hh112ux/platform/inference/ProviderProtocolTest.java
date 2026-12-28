@@ -144,7 +144,8 @@ class ProviderProtocolTest {
     }
 
     private ModelRouting.Deployment deployment(String provider, String model, String app) {
-        return new ModelRouting.Deployment(provider, url, model, null, Set.of("tenant/" + app), false);
+        String endpoint = "vllm".equals(provider) ? url + "/v1" : url;
+        return new ModelRouting.Deployment(provider, endpoint, model, null, Set.of("tenant/" + app), false);
     }
 
     private ModelGateway gateway(String provider) {
@@ -174,7 +175,7 @@ class ProviderProtocolTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ollama", "deepseek", "openai"})
+    @ValueSource(strings = {"ollama", "deepseek", "openai", "vllm"})
     void structuredTaskStreamsWithSchemaAndDecodesCandidateDeltas(String provider) {
         structuredJson = "{\"candidates\":[{\"text\":\"第一条候选\",\"length\":5},"
                 + "{\"length\":6,\"text\":\"第二条\\n候选\"},"
@@ -207,7 +208,7 @@ class ProviderProtocolTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ollama", "deepseek", "openai"})
+    @ValueSource(strings = {"ollama", "deepseek", "openai", "vllm"})
     void structuredStreamStopsRetryAfterFirstVisibleCandidateDelta(String provider) {
         structuredJson = "{\"candidates\":[{\"text\":\"第一段候选\",\"length\":5},"
                 + "{\"text\":\"第二段候选\",\"length\":5},{\"text\":\"第三段候选\",\"length\":5}]}";
@@ -224,7 +225,7 @@ class ProviderProtocolTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ollama", "deepseek", "openai"})
+    @ValueSource(strings = {"ollama", "deepseek", "openai", "vllm"})
     void springAiWritesTheProviderContractAndReadsTrailingUsage(String provider) {
         var gateway = gateway(provider);
         var deltas = new ArrayList<String>();
@@ -248,7 +249,7 @@ class ProviderProtocolTest {
             assertFalse(stream.path("think").asBoolean(true));
             assertEquals("object", body.at("/format/type").asString());
         } else {
-            assertEquals("/chat/completions", paths.getFirst());
+            assertEquals("vllm".equals(provider) ? "/v1/chat/completions" : "/chat/completions", paths.getFirst());
             assertTrue(stream.at("/stream_options/include_usage").asBoolean());
             assertEquals(64, body.path("max_tokens").asInt());
             if ("deepseek".equals(provider)) {
@@ -263,7 +264,7 @@ class ProviderProtocolTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ollama", "deepseek", "openai"})
+    @ValueSource(strings = {"ollama", "deepseek", "openai", "vllm"})
     void noSecondAttemptAfterVisiblePrefix(String provider) {
         truncate = true;
         var output = new ArrayList<String>();
@@ -276,7 +277,7 @@ class ProviderProtocolTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ollama", "deepseek", "openai"})
+    @ValueSource(strings = {"ollama", "deepseek", "openai", "vllm"})
     void fallbackBeforeVisiblePrefix(String provider) {
         unavailable = true;
         var gateway = gateway(provider);

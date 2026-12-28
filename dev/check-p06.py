@@ -91,7 +91,7 @@ if __name__ == "__main__":
         raise SystemExit("Requires assertions")
     p.API_PORT, p.DB_PORT = port(), port()
     assert p.API_PORT != p.DB_PORT
-    jar = p.ROOT / "target/ai-capability-platform-0.4.0-beta.3.jar"
+    jar = p.ROOT / "target/ai-capability-platform-0.4.0-beta.4.jar"
     with tempfile.TemporaryDirectory(prefix="p06-") as directory:
         root = Path(directory)
         with p.database(root) as (env, _), p.issuer() as (url, issue):

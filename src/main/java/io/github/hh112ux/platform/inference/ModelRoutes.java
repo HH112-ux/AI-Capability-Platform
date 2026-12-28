@@ -43,7 +43,9 @@ public final class ModelRoutes {
     }
 
     private ModelProperties settings(ModelRouting.Deployment d, String primary, String fallback) {
-        return new ModelProperties(d.provider(), d.url(), d.apiKey() == null || d.apiKey().isBlank() ? "local" : d.apiKey(),
+        // Share the wire protocol only. Routing, grants and dispatch snapshots keep the provider identity.
+        String protocol = "vllm".equals(d.provider()) ? "openai" : d.provider();
+        return new ModelProperties(protocol, d.url(), d.apiKey() == null || d.apiKey().isBlank() ? "local" : d.apiKey(),
                 primary, defaults.connectTimeout(), defaults.requestTimeout(), defaults.retryAttempts(),
                 defaults.maximumResponseCharacters(), defaults.maximumConcurrentRequests(),
                 fallback == null ? List.of(primary) : List.of(primary, fallback),

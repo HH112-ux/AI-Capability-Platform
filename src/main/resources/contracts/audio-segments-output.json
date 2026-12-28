@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["objectId", "sha256", "durationMs", "segments", "simulatedMicrounits"],
+  "properties": {
+    "objectId": {"type": "string", "format": "uuid"},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "durationMs": {"type": "integer", "minimum": 1, "maximum": 30000},
+    "simulatedMicrounits": {"type": "integer", "minimum": 1, "maximum": 30},
+    "segments": {
+      "type": "array", "minItems": 1, "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["startMs", "endMs", "peak", "label"],
+        "properties": {
+          "startMs": {"type": "integer", "minimum": 0, "maximum": 29000},
+          "endMs": {"type": "integer", "minimum": 1, "maximum": 30000},
+          "peak": {"type": "integer", "minimum": 0, "maximum": 32768},
+          "label": {"enum": ["SILENCE", "SIGNAL"]}
+        }
+      }
+    }
+  }
+}

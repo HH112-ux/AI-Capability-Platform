@@ -1,6 +1,6 @@
 # 三期联合候选验收 · 工作项 48
 
-> 下文记录来源工作区的历史验收。发布分支使用 0.4.0-beta.3，复演命令已切换为该版本。发布分支的联合清单同步更新了本报告、进度与 OpenAPI 的摘要。原始运行标识、截图与候选 JAR 摘要仅对应来源验收。发布验证见[工程进度](../progress.md)。
+> 下文记录来源工作区的历史验收。发布分支使用 0.4.0-beta.4，复演命令已切换为该版本。发布分支的联合清单同步更新了本报告、进度与 OpenAPI 的摘要。原始运行标识、截图与候选 JAR 摘要仅对应来源验收。发布验证见[工程进度](../progress.md)。
 
 ## 候选范围
 
@@ -60,7 +60,7 @@ mkdir -p target/w02 target/w04 target/full
 shasum -a 256 -c docs/phase3/full-integration.sha256
 npm install --offline --prefix target/w01 --ignore-scripts --no-fund --no-audit playwright-core@1.58.2
 ./mvnw -o -B -ntp -Dtest='Workflow*Test,WorkerServiceTest,JsonSchemaServiceTest' package
-shasum -a 256 target/ai-capability-platform-0.4.0-beta.3.jar >target/full/jar.sha256
+shasum -a 256 target/ai-capability-platform-0.4.0-beta.4.jar >target/full/jar.sha256
 python3 -B dev/w03.py
 python3 -B dev/w03.py --upgrade
 python3 -B dev/w04.py

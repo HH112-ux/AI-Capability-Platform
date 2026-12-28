@@ -7,7 +7,7 @@
       "name" : "MIT",
       "url" : "https://opensource.org/license/mit"
     },
-    "version" : "0.4.0-beta.3"
+    "version" : "0.4.0-beta.4"
   },
   "servers" : [ {
     "url" : "/",
@@ -659,6 +659,47 @@
         }
       }
     },
+    "/api/v1/apps/{applicationId}/analytics/queries" : {
+      "post" : {
+        "tags" : [ "analytics-controller" ],
+        "description" : "Synthetic snapshot only. Requires analytics.read and for paid_amount analytics.revenue. Supply both dates (inclusive UTC) or neither. Maximum 2048 bytes.",
+        "operationId" : "queryMetrics",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "oneOf" : [ {
+                  "$ref" : "#/components/schemas/NaturalQuestion"
+                }, {
+                  "$ref" : "#/components/schemas/MetricQuestion"
+                } ]
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QueryResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/apps/{applicationId}/agents/runs" : {
       "post" : {
         "tags" : [ "agent-controller" ],
@@ -1241,6 +1282,55 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/KnowledgeDocumentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/admin/knowledge/{spaceKey}/audio" : {
+      "post" : {
+        "tags" : [ "audio-sample-controller" ],
+        "operationId" : "uploadAudio",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "spaceKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AudioSample"
                 }
               }
             }
@@ -2655,6 +2745,66 @@
         }
       }
     },
+    "/api/v1/apps/{applicationId}/audio/{objectId}" : {
+      "get" : {
+        "tags" : [ "audio-sample-controller" ],
+        "operationId" : "audioMetadata",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "objectId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AudioSample"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/{applicationId}/analytics/catalog" : {
+      "get" : {
+        "tags" : [ "analytics-controller" ],
+        "operationId" : "analyticsCatalog",
+        "parameters" : [ {
+          "name" : "applicationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MetricCatalog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/apps/{applicationId}/agents/runs/{id}" : {
       "get" : {
         "tags" : [ "agent-controller" ],
@@ -3729,6 +3879,170 @@
         },
         "required" : [ "input" ]
       },
+      "NaturalQuestion" : {
+        "type" : "object",
+        "additionalProperties" : false,
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "example" : "华东的支付订单数是多少？"
+          },
+          "maxSimulatedMicrounits" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        },
+        "required" : [ "question" ]
+      },
+      "MetricQuestion" : {
+        "type" : "object",
+        "additionalProperties" : false,
+        "properties" : {
+          "metric" : {
+            "type" : "string",
+            "enum" : [ "paid_orders", "paid_amount" ]
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "region" : {
+            "type" : "string",
+            "enum" : [ "华东", "华北" ]
+          },
+          "maxSimulatedMicrounits" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        },
+        "required" : [ "metric" ]
+      },
+      "Metric" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "definition" : {
+            "type" : "string"
+          }
+        }
+      },
+      "QueryPlan" : {
+        "type" : "object",
+        "properties" : {
+          "metric" : {
+            "type" : "string"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "region" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        }
+      },
+      "QueryResult" : {
+        "type" : "object",
+        "properties" : {
+          "queryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "plan" : {
+            "$ref" : "#/components/schemas/QueryPlan"
+          },
+          "metric" : {
+            "$ref" : "#/components/schemas/Metric"
+          },
+          "value" : {
+            "type" : "number"
+          },
+          "source" : {
+            "$ref" : "#/components/schemas/Source"
+          },
+          "usage" : {
+            "$ref" : "#/components/schemas/QueryUsage"
+          }
+        }
+      },
+      "QueryUsage" : {
+        "type" : "object",
+        "properties" : {
+          "rowsScanned" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rowsMatched" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tokens" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "simulatedMicrounits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "costStatus" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Source" : {
+        "type" : "object",
+        "properties" : {
+          "reference" : {
+            "type" : "string"
+          },
+          "asOf" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "firstDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lastDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "timeZone" : {
+            "type" : "string"
+          },
+          "regions" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
       "AgentTask" : {
         "type" : "object",
         "properties" : {
@@ -4489,6 +4803,53 @@
         },
         "required" : [ "content", "sourceKey", "title" ]
       },
+      "AudioSample" : {
+        "type" : "object",
+        "properties" : {
+          "objectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "spaceKey" : {
+            "type" : "string"
+          },
+          "sourceKey" : {
+            "type" : "string"
+          },
+          "revision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "filename" : {
+            "type" : "string"
+          },
+          "mediaType" : {
+            "type" : "string"
+          },
+          "sha256" : {
+            "type" : "string"
+          },
+          "bytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "durationMs" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "committedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "retention" : {
+            "type" : "string"
+          }
+        }
+      },
       "KnowledgeSpaceRequest" : {
         "type" : "object",
         "properties" : {
@@ -5197,6 +5558,20 @@
           "timeoutSeconds" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "MetricCatalog" : {
+        "type" : "object",
+        "properties" : {
+          "source" : {
+            "$ref" : "#/components/schemas/Source"
+          },
+          "metrics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Metric"
+            }
           }
         }
       },

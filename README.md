@@ -1,6 +1,6 @@
 # AI Capability Platform
 
-> **v0.4.0-beta.3 预发布**　[工作流画布与审批](docs/phase3/README.md) · [条件和并行分支](docs/w03-contract.md) · [受控多步骤 Agent](docs/w04-contract.md) · [OpenAPI](docs/openapi/platform-v1.json) · [本地复演与限制](docs/beta.md)。试用暂停，仅供隔离环境合成验证。下文正式版记录仍对应 v0.3.0。
+> **v0.4.0-beta.4 预发布**　[智能问数](docs/x01-contract.md) · [音频分段](docs/x02-contract.md) · [vLLM 路由](docs/x03-contract.md) · [工作流画布与审批](docs/phase3/README.md) · [条件和并行分支](docs/w03-contract.md) · [受控多步骤 Agent](docs/w04-contract.md) · [OpenAPI](docs/openapi/platform-v1.json) · [本地复演与限制](docs/beta.md)。试用暂停，仅供隔离环境合成验证。下文正式版记录仍对应 v0.3.0。
 
 [![CI](https://github.com/HH112-ux/AI-Capability-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/HH112-ux/AI-Capability-Platform/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)

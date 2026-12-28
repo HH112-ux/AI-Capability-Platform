@@ -14,7 +14,7 @@ assert __debug__ and sys.argv[1].isalnum()
 OUT.mkdir(parents=True)
 os.environ.update(JAVA_HOME=subprocess.check_output(["/usr/libexec/java_home","-v","25"],text=True).strip(),
                   NODE_PATH=str(BASE / "target/f07/node_modules"))
-JAR = "target/ai-capability-platform-0.4.0-beta.3.jar"
+JAR = "target/ai-capability-platform-0.4.0-beta.4.jar"
 def digest(paths):
     h = sha256()
     for path in paths:
